@@ -534,7 +534,7 @@
             <label class="block text-xs font-bold text-slate-700">Kode Akses Departemen HRD *</label>
             <div class="relative">
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔑</span>
-              <input type="password" id="hrdLoginPasscode" placeholder="Masukkan kode akses HRD (Default: GEL-HRD)..." class="w-full h-11 pl-10 pr-16 text-xs border border-slate-300 rounded-xl bg-white font-mono font-extrabold tracking-wider focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none transition" />
+              <input type="password" id="hrdLoginPasscode" placeholder="Masukkan kode akses HRD (Default: GEL-HRD-2026)..." class="w-full h-11 pl-10 pr-16 text-xs border border-slate-300 rounded-xl bg-white font-mono font-extrabold tracking-wider focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none transition" />
               <button type="button" onclick="const i=document.getElementById('hrdLoginPasscode');i.type=i.type==='password'?'text':'password';" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-extrabold text-amber-700 hover:underline">
                 Lihat
               </button>
@@ -595,7 +595,10 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <form onsubmit="saveNewGaPasscode(event)" class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 flex flex-col justify-between gap-2.5">
           <div>
-            <label class="block text-xs font-black text-amber-950 mb-1">🛡️ Kode Akses Dept. GA HO (All Access 8 Modul)</label>
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <label class="block text-xs font-black text-amber-950">🛡️ Kode Akses Dept. GA HO (All Access 8 Modul)</label>
+              <span id="currentGaPasscodeHint" class="text-[10px] font-mono font-extrabold text-amber-900 bg-white px-2 py-0.5 rounded border border-amber-300">Aktif di Server</span>
+            </div>
             <input type="text" id="newGaPasscodeInput" required minlength="6" placeholder="Ketik kode baru Dept. GA (min. 6 karakter)..." class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-white font-mono font-extrabold" />
           </div>
           <div class="flex items-center justify-between gap-2">
@@ -608,7 +611,7 @@
           <div>
             <div class="flex items-center justify-between gap-1 mb-1">
               <label class="block text-xs font-black text-purple-950">👥 Kode Akses Dept. HRD (Portal Onboarding)</label>
-              <span id="currentHrdPasscodeHint" class="text-[10px] font-mono font-extrabold text-purple-800 bg-white px-2 py-0.5 rounded border border-purple-200">GEL-HRD</span>
+              <span id="currentHrdPasscodeHint" class="text-[10px] font-mono font-extrabold text-purple-800 bg-white px-2 py-0.5 rounded border border-purple-200">GEL-HRD-2026</span>
             </div>
             <input type="text" id="newHrdPasscodeInput" required minlength="6" placeholder="Ketik kode baru Dept. HRD (min. 6 karakter)..." class="w-full h-9 px-3 text-xs border border-purple-300 rounded-xl bg-white font-mono font-extrabold" />
           </div>
@@ -3531,7 +3534,7 @@
       { code: 'SITE-17', name: 'Site 17 — PT GEL (HO-OPS)', hintPass: 'SITE17HO' }
     ];
     let siteAccessDirectory = JSON.parse(JSON.stringify(DEFAULT_17_SITE_KEYS));
-    let portalAccessOverrides = { gaHash: '', hrdHash: '', hrdHint: 'GEL-HRD' };
+    let portalAccessOverrides = { gaHash: '', gaHint: '', hrdHash: '', hrdHint: 'GEL-HRD-2026' };
     let records = [];
     let ptCustomLogos = {};
     let opsGelRecords = [];
@@ -4053,7 +4056,31 @@
     function renderSiteAccessCodesTable() {
       const tbody = getEl('siteAccessCodesTableBody');
       if (!tbody) return;
-      tbody.innerHTML = siteAccessDirectory.map(s => `
+      const gaHint = portalAccessOverrides?.gaHint || 'Tersimpan di Server';
+      const hrdHint = portalAccessOverrides?.hrdHint || 'GEL-HRD-2026';
+      const coreRows = `
+        <tr class="bg-amber-50/70 hover:bg-amber-100/60">
+          <td class="py-2 px-3 font-mono font-black text-amber-950">DEPT-GA</td>
+          <td class="py-2 px-3 font-extrabold text-amber-950">Departemen GA HO Jakarta (All Access 8 Modul)</td>
+          <td class="py-2 px-3 font-mono font-extrabold text-amber-900">${escapeHtml(gaHint)}</td>
+          <td class="py-2 px-3 text-center">
+            <button type="button" onclick="getEl('newGaPasscodeInput')?.focus();" class="px-2.5 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-[10px] font-extrabold">
+              ✎ Ubah Kode
+            </button>
+          </td>
+        </tr>
+        <tr class="bg-purple-50/70 hover:bg-purple-100/60">
+          <td class="py-2 px-3 font-mono font-black text-purple-950">DEPT-HRD</td>
+          <td class="py-2 px-3 font-extrabold text-purple-950">Departemen HRD (Portal Onboarding &amp; Fasilitas Pegawai)</td>
+          <td class="py-2 px-3 font-mono font-extrabold text-purple-900">${escapeHtml(hrdHint)}</td>
+          <td class="py-2 px-3 text-center">
+            <button type="button" onclick="getEl('newHrdPasscodeInput')?.focus();" class="px-2.5 py-1 rounded-lg bg-purple-200 hover:bg-purple-300 text-purple-950 text-[10px] font-extrabold">
+              ✎ Ubah Kode
+            </button>
+          </td>
+        </tr>
+      `;
+      tbody.innerHTML = coreRows + siteAccessDirectory.map(s => `
         <tr class="hover:bg-slate-50">
           <td class="py-2 px-3 font-mono font-black text-slate-900">${escapeHtml(s.code)}</td>
           <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(s.name)}</td>
@@ -4069,7 +4096,8 @@
 
     function openGaSecurityModal() {
       renderSiteAccessCodesTable();
-      setElText('currentHrdPasscodeHint', portalAccessOverrides?.hrdHint || 'GEL-HRD');
+      setElText('currentGaPasscodeHint', portalAccessOverrides?.gaHint || 'Aktif di Server');
+      setElText('currentHrdPasscodeHint', portalAccessOverrides?.hrdHint || 'GEL-HRD-2026');
       const m = getEl('gaSecurityModal');
       if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
     }
@@ -4088,6 +4116,7 @@
       }
       const newHash = await sha256Hex(val);
       portalAccessOverrides.gaHash = newHash;
+      portalAccessOverrides.gaHint = val;
       if (supabaseClient) {
         try {
           await supabaseClient.rpc('update_portal_access_code', {
@@ -4097,6 +4126,8 @@
         } catch (err) {}
       }
       saveStorage();
+      renderSiteAccessCodesTable();
+      setElText('currentGaPasscodeHint', val);
       setElVal('newGaPasscodeInput', '');
       showToast('Kode akses Departemen GA HO berhasil diperbarui & tersinkronisasi.', 'success');
     }
@@ -4120,6 +4151,7 @@
         } catch (err) {}
       }
       saveStorage();
+      renderSiteAccessCodesTable();
       setElText('currentHrdPasscodeHint', val);
       setElVal('newHrdPasscodeInput', '');
       showToast('Kode akses Departemen HRD berhasil diperbarui & tersinkronisasi!', 'success');
