@@ -608,7 +608,7 @@
           <div>
             <div class="flex items-center justify-between gap-1 mb-1">
               <label class="block text-xs font-black text-purple-950">👥 Kode Akses Dept. HRD (Portal Onboarding)</label>
-              <span id="currentHrdPasscodeHint" class="text-[10px] font-mono font-extrabold text-purple-800 bg-white px-2 py-0.5 rounded border border-purple-200">GEL-HRD-2026</span>
+              <span id="currentHrdPasscodeHint" class="text-[10px] font-mono font-extrabold text-purple-800 bg-white px-2 py-0.5 rounded border border-purple-200">GEL-HRD</span>
             </div>
             <input type="text" id="newHrdPasscodeInput" required minlength="6" placeholder="Ketik kode baru Dept. HRD (min. 6 karakter)..." class="w-full h-9 px-3 text-xs border border-purple-300 rounded-xl bg-white font-mono font-extrabold" />
           </div>
@@ -3531,7 +3531,7 @@
       { code: 'SITE-17', name: 'Site 17 — PT GEL (HO-OPS)', hintPass: 'SITE17HO' }
     ];
     let siteAccessDirectory = JSON.parse(JSON.stringify(DEFAULT_17_SITE_KEYS));
-    let portalAccessOverrides = { gaHash: '', hrdHash: '', hrdHint: 'GEL-HRD-2026' };
+    let portalAccessOverrides = { gaHash: '', hrdHash: '', hrdHint: 'GEL-HRD' };
     let records = [];
     let ptCustomLogos = {};
     let opsGelRecords = [];
@@ -4069,7 +4069,7 @@
 
     function openGaSecurityModal() {
       renderSiteAccessCodesTable();
-      setElText('currentHrdPasscodeHint', portalAccessOverrides?.hrdHint || 'GEL-HRD-2026');
+      setElText('currentHrdPasscodeHint', portalAccessOverrides?.hrdHint || 'GEL-HRD');
       const m = getEl('gaSecurityModal');
       if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
     }
