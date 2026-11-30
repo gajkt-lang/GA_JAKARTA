@@ -683,7 +683,23 @@
       </div>
 
       <nav class="px-3 space-y-1 flex-1 overflow-y-auto pb-3">
-        <!-- 1. TICKETING + DROPDOWN -->
+        <!-- 1. RAB (REKAP ANGGARAN BULANAN MULTI-TAHUN & MATA BUDGET PVR) -->
+        <div id="navGroup-rab">
+          <button type="button" id="modBtn-rab" onclick="switchPrimaryModule('rab', true)" class="ga-nav-btn uppercase tracking-wide">
+            <span class="flex items-center gap-2.5"><span class="text-base">💰</span><span>RAB BULANAN (BUDGET)</span></span>
+            <span id="arrow-rab" class="text-[10px]">▶</span>
+          </button>
+          <div id="subDrop-rab" class="ga-subdrop-box hidden">
+            <button type="button" id="sideRabBtn-rekap" onclick="switchPrimaryModule('rab'); switchRabSubTab('rekap');" class="ga-subdrop-btn active">
+              <span>📑 Tabel Template RAB</span>
+            </button>
+            <button type="button" id="sideRabBtn-input" onclick="switchPrimaryModule('rab'); switchRabSubTab('input');" class="ga-subdrop-btn">
+              <span>➕ Tambah / Edit Pos RAB</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. TICKETING + DROPDOWN -->
         <div id="navGroup-ticketing">
           <button type="button" id="modBtn-ticketing" onclick="switchPrimaryModule('ticketing', true)" class="ga-nav-btn active uppercase tracking-wide">
             <span class="flex items-center gap-2.5"><span class="text-base">✈️</span><span>TICKETING</span></span>
@@ -707,41 +723,17 @@
           </div>
         </div>
 
-        <!-- 2. OPERASIONAL GA -->
+        <!-- 3. OPERASIONAL GA -->
         <button type="button" id="modBtn-opsga" onclick="switchPrimaryModule('opsga')" class="ga-nav-btn uppercase tracking-wide">
           <span class="flex items-center gap-2.5"><span class="text-base">🏢</span><span>OPERASIONAL GA</span></span>
         </button>
 
-        <!-- 2B. PPC (PERMINTAAN PEMBAYARAN CASH) -->
+        <!-- 4. PPC (PERMINTAAN PEMBAYARAN CASH) -->
         <button type="button" id="modBtn-ppc" onclick="switchPrimaryModule('ppc')" class="ga-nav-btn uppercase tracking-wide">
           <span class="flex items-center gap-2.5"><span class="text-base">💵</span><span>PPC (PEMBAYARAN CASH)</span></span>
         </button>
 
-        <!-- 3. PERPANJANGAN STNK -->
-        <button type="button" id="modBtn-stnk" onclick="switchPrimaryModule('stnk')" class="ga-nav-btn uppercase tracking-wide">
-          <span class="flex items-center gap-2.5"><span class="text-base">🚗</span><span>PERPANJANGAN STNK</span></span>
-        </button>
-
-        <!-- 3B. KARTU AKSES GEDUNG + DROPDOWN 3 TYPE -->
-        <div id="navGroup-kartuakses">
-          <button type="button" id="modBtn-kartuakses" onclick="switchPrimaryModule('kartuakses', true)" class="ga-nav-btn uppercase tracking-wide">
-            <span class="flex items-center gap-2.5"><span class="text-base">🪪</span><span>KARTU AKSES GEDUNG</span></span>
-            <span id="arrow-kartuakses" class="text-[10px]">▶</span>
-          </button>
-          <div id="subDrop-kartuakses" class="ga-subdrop-box hidden">
-            <button type="button" id="sideKaBtn-NEW_JOIN" onclick="switchPrimaryModule('kartuakses'); switchKartuAksesType('NEW_JOIN');" class="ga-subdrop-btn active">
-              <span>🆕 Karyawan Baru Join (+ KTP)</span>
-            </button>
-            <button type="button" id="sideKaBtn-LOST_CARD" onclick="switchPrimaryModule('kartuakses'); switchKartuAksesType('LOST_CARD');" class="ga-subdrop-btn">
-              <span>🔍 Kartu Hilang (+ Wajib KTP)</span>
-            </button>
-            <button type="button" id="sideKaBtn-ADD_ACCESS" onclick="switchPrimaryModule('kartuakses'); switchKartuAksesType('ADD_ACCESS');" class="ga-subdrop-btn">
-              <span>➕ Penambahan / VIP Akses</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- 3C. FASILITAS PEGAWAI BARU (IMPORT HRD + AUTO KARTU AKSES BULAN JOIN) -->
+        <!-- 5. FASILITAS PEGAWAI + DROPDOWN (TERMASUK KARTU AKSES GEDUNG) -->
         <div id="navGroup-fasilitas">
           <button type="button" id="modBtn-fasilitas" onclick="switchPrimaryModule('fasilitas', true)" class="ga-nav-btn uppercase tracking-wide">
             <span class="flex items-center gap-2.5"><span class="text-base">💼</span><span>FASILITAS PEGAWAI</span></span>
@@ -754,26 +746,33 @@
             <button type="button" id="sideFasBtn-form" onclick="switchPrimaryModule('fasilitas'); switchFasilitasSubTab('form');" class="ga-subdrop-btn">
               <span>📋 Form Permintaan &amp; Import HRD</span>
             </button>
+            <!-- KARTU AKSES GEDUNG DI DROPDOWN FASILITAS PEGAWAI -->
+            <div id="navGroup-kartuakses" class="pt-1 border-t border-amber-300/60 space-y-1">
+              <button type="button" id="modBtn-kartuakses" onclick="switchPrimaryModule('kartuakses', true)" class="ga-subdrop-btn font-extrabold text-amber-950">
+                <span class="flex items-center gap-1.5"><span>🪪</span><span>KARTU AKSES GEDUNG</span></span>
+                <span id="arrow-kartuakses" class="text-[9px]">▶</span>
+              </button>
+              <div id="subDrop-kartuakses" class="pl-2.5 border-l-2 border-amber-400 space-y-1 hidden">
+                <button type="button" id="sideKaBtn-NEW_JOIN" onclick="switchPrimaryModule('kartuakses'); switchKartuAksesType('NEW_JOIN');" class="ga-subdrop-btn active text-[11px]">
+                  <span>🆕 Karyawan Baru Join (+ KTP)</span>
+                </button>
+                <button type="button" id="sideKaBtn-LOST_CARD" onclick="switchPrimaryModule('kartuakses'); switchKartuAksesType('LOST_CARD');" class="ga-subdrop-btn text-[11px]">
+                  <span>🔍 Kartu Hilang (+ Wajib KTP)</span>
+                </button>
+                <button type="button" id="sideKaBtn-ADD_ACCESS" onclick="switchPrimaryModule('kartuakses'); switchKartuAksesType('ADD_ACCESS');" class="ga-subdrop-btn text-[11px]">
+                  <span>➕ Penambahan / VIP Akses</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- 3D. RAB (REKAP ANGGARAN BULANAN MULTI-TAHUN & MATA BUDGET PVR) -->
-        <div id="navGroup-rab">
-          <button type="button" id="modBtn-rab" onclick="switchPrimaryModule('rab', true)" class="ga-nav-btn uppercase tracking-wide">
-            <span class="flex items-center gap-2.5"><span class="text-base">💰</span><span>RAB BULANAN (BUDGET)</span></span>
-            <span id="arrow-rab" class="text-[10px]">▶</span>
-          </button>
-          <div id="subDrop-rab" class="ga-subdrop-box hidden">
-            <button type="button" id="sideRabBtn-rekap" onclick="switchPrimaryModule('rab'); switchRabSubTab('rekap');" class="ga-subdrop-btn active">
-              <span>📑 Tabel Template RAB</span>
-            </button>
-            <button type="button" id="sideRabBtn-input" onclick="switchPrimaryModule('rab'); switchRabSubTab('input');" class="ga-subdrop-btn">
-              <span>➕ Tambah / Edit Pos RAB</span>
-            </button>
-          </div>
-        </div>
+        <!-- 6. PERPANJANGAN STNK -->
+        <button type="button" id="modBtn-stnk" onclick="switchPrimaryModule('stnk')" class="ga-nav-btn uppercase tracking-wide">
+          <span class="flex items-center gap-2.5"><span class="text-base">🚗</span><span>PERPANJANGAN STNK</span></span>
+        </button>
 
-        <!-- 4. MONITORING SEWA KENDARAAN + DROPDOWN -->
+        <!-- 7. MONITORING SEWA KENDARAAN + DROPDOWN -->
         <div id="navGroup-sewalv">
           <button type="button" id="modBtn-sewalv" onclick="switchPrimaryModule('sewalv', true)" class="ga-nav-btn uppercase tracking-wide">
             <span class="flex items-center gap-2.5"><span class="text-base">🚙</span><span>MONITORING SEWA KENDARAAN</span></span>
@@ -792,7 +791,7 @@
           </div>
         </div>
 
-        <!-- 5. MONITORING KATERING SITE + DROPDOWN -->
+        <!-- 8. MONITORING KATERING SITE + DROPDOWN -->
         <div id="navGroup-catering">
           <button type="button" id="modBtn-catering" onclick="switchPrimaryModule('catering', true)" class="ga-nav-btn uppercase tracking-wide">
             <span class="flex items-center gap-2.5"><span class="text-base">🍱</span><span>MONITORING KATERING SITE</span></span>
@@ -869,13 +868,13 @@
             <span class="font-black text-sm text-amber-300">GA GEL — PT GEL</span>
             <button type="button" onclick="toggleMobileSidebar()" class="text-slate-400 text-sm font-bold">✕</button>
           </div>
+          <button type="button" id="mobBtn-rab" onclick="switchPrimaryModule('rab');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">💰 RAB BULANAN (BUDGET)</button>
           <button type="button" id="mobBtn-ticketing" onclick="switchPrimaryModule('ticketing');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">✈️ TICKETING</button>
           <button type="button" id="mobBtn-opsga" onclick="switchPrimaryModule('opsga');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">🏢 OPERASIONAL GA</button>
           <button type="button" id="mobBtn-ppc" onclick="switchPrimaryModule('ppc');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">💵 PPC (PEMBAYARAN CASH)</button>
+          <button type="button" id="mobBtn-fasilitas" onclick="switchPrimaryModule('fasilitas');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">💼 FASILITAS PEGAWAI</button>
+          <button type="button" id="mobBtn-kartuakses" onclick="switchPrimaryModule('kartuakses');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide pl-7 text-xs">↳ 🪪 KARTU AKSES GEDUNG</button>
           <button type="button" id="mobBtn-stnk" onclick="switchPrimaryModule('stnk');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">🚗 PERPANJANGAN STNK</button>
-          <button type="button" id="mobBtn-kartuakses" onclick="switchPrimaryModule('kartuakses');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">🪪 KARTU AKSES GEDUNG</button>
-          <button type="button" id="mobBtn-fasilitas" onclick="switchPrimaryModule('fasilitas');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">💼 FASILITAS PEGAWAI BARU</button>
-          <button type="button" id="mobBtn-rab" onclick="switchPrimaryModule('rab');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">💰 RAB BULANAN (BUDGET)</button>
           <button type="button" id="mobBtn-sewalv" onclick="switchPrimaryModule('sewalv');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">🚙 MONITORING SEWA KENDARAAN</button>
           <button type="button" id="mobBtn-catering" onclick="switchPrimaryModule('catering');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">🍱 MONITORING KATERING SITE</button>
           <div class="pt-3 border-t border-white/10 space-y-1.5">
@@ -3170,11 +3169,7 @@
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <select id="ctRoleSwitch" onchange="cateringTowerState.role = this.value; ctRender();" class="px-3 py-2 rounded-xl bg-white/95 border border-amber-300 text-amber-950 text-xs font-extrabold">
-                  <option value="supervisor">GA HO (Approver Pusat)</option>
-                  <option value="site_head">Atasan Site (Approver Site)</option>
-                  <option value="pic">PIC Site (Input Harian)</option>
-                </select>
+
                 <button type="button" onclick="ctExportExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
                   Export Katering (.XLSX)
                 </button>
@@ -3457,6 +3452,20 @@
                     <input type="text" id="fasAksesLantai" value="LT 6, 26, 29, 30" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold uppercase" />
                   </div>
                   <div>
+                    <label class="block text-[11px] font-bold text-blue-900 mb-1">💻 Fasilitas Laptop (Diisi HRD) *</label>
+                    <select id="fasLaptopStatus" class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-white font-extrabold text-blue-950">
+                      <option value="ON PROSES" selected>YA (Perlu Laptop)</option>
+                      <option value="TIDAK PERLU">TIDAK (Tidak Diberi)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-amber-900 mb-1">🪪 Fasilitas Kartu Akses (Diisi HRD) *</label>
+                    <select id="fasKartuAksesStatus" class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950">
+                      <option value="ON PROSES" selected>YA (Perlu Kartu Akses)</option>
+                      <option value="TIDAK PERLU">TIDAK (Tidak Diberi)</option>
+                    </select>
+                  </div>
+                  <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">NIK KTP (Untuk Surat Kartu Akses)</label>
                     <input type="text" id="fasNikKtp" placeholder="16 Digit NIK KTP..." class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono" />
                   </div>
@@ -3595,7 +3604,7 @@
                       <th rowspan="2" class="py-2.5 px-3 border border-sky-400">KANTOR / ANAK USAHA</th>
                       <th rowspan="2" class="py-2.5 px-2.5 border border-sky-400 text-center">TGL. MULAI KERJA</th>
                       <th rowspan="2" class="py-2.5 px-2.5 border border-sky-400 text-center">BARU / REPL.</th>
-                      <th colspan="2" class="py-1.5 px-2 border border-sky-400 text-center">STATUS FASILITAS (KLIK UBAH)</th>
+                      <th colspan="2" class="py-1.5 px-2 border border-sky-400 text-center">STATUS FASILITAS DIDAPAT (DIISI HRD)</th>
                       <th id="fasThKeterangan" rowspan="2" class="py-2.5 px-3 border border-sky-400 ga-only-fas-ket">KETERANGAN</th>
                       <th rowspan="2" class="py-2.5 px-2.5 border border-sky-400 text-center">AKSI</th>
                     </tr>
@@ -4284,6 +4293,9 @@
         getEl(`modBtn-${mod}`)?.classList.toggle('hidden', !isGa);
         getEl(`mobBtn-${mod}`)?.classList.toggle('hidden', !isGa);
       });
+      if (!isGa) {
+        getEl('subDrop-kartuakses')?.classList.add('hidden');
+      }
       ['sewalv', 'catering'].forEach(mod => {
         getEl(`navGroup-${mod}`)?.classList.toggle('hidden', isHrd);
         getEl(`modBtn-${mod}`)?.classList.toggle('hidden', isHrd);
@@ -4305,12 +4317,7 @@
       setElText('sidebarSessionRoleBadge', isGa ? '● GA Verified Session' : (isHrd ? '● HRD Onboarding Session' : `● Site Session${siteLabel}`));
       setElText('sidebarActiveStaffLabel', staffName || (isGa ? 'Tim General Affair' : (isHrd ? 'Tim HRD' : `PIC ${currentSiteScope}`)));
 
-      const ctRole = getEl('ctRoleSwitch');
-      if (ctRole) {
-        ctRole.value = isGa ? 'supervisor' : 'pic';
-        ctRole.disabled = !isGa;
-        cateringTowerState.role = ctRole.value;
-      }
+      cateringTowerState.role = isGa ? 'supervisor' : 'pic';
 
       if (isSite && currentSiteScope && currentSiteScope !== 'ALL') {
         ctDashboardSiteFilter = currentSiteScope;
@@ -4630,10 +4637,16 @@
         const box = getEl(`subDrop-${d}`);
         const arr = getEl(`arrow-${d}`);
         if (!box) return;
-        const isOpen = d === modName ? (toggleDropdown ? box.classList.contains('hidden') : true) : false;
+        let isOpen = d === modName ? (toggleDropdown ? box.classList.contains('hidden') : true) : false;
+        if (d === 'fasilitas' && modName === 'kartuakses') {
+          isOpen = true;
+        }
         box.classList.toggle('hidden', !isOpen);
         if (arr) arr.textContent = isOpen ? '▼' : '▶';
       });
+      if (modName === 'kartuakses') {
+        getEl('modBtn-fasilitas')?.classList.add('active');
+      }
 
       requestAnimationFrame(fitPvrSheetsToViewport);
     }
@@ -5703,16 +5716,17 @@
       const yr = getElVal('fRabYear', getYearFromIsoDate(fallbackIso)) || '2026';
       const mo = (getElVal('fRabMonth', getMonthNameFromIsoDate(fallbackIso)) || 'NOVEMBER').toUpperCase();
 
-      let matches = rabRecords.filter(r => r.ptCode === pt && String(r.tahun) === String(yr) && String(r.bulan || '').toUpperCase() === mo);
-      let scopeHint = `${pt} • ${mo} ${yr}`;
-      if (!matches.length) {
-        const seenIds = new Set();
-        matches = rabRecords.filter(r => r.ptCode === pt && !seenIds.has(r.budgetId) && seenIds.add(r.budgetId))
-          .map(r => ({ ...r, tahun: String(yr), bulan: mo, totalBudget: 0 }));
-        scopeHint = `${pt} • ${mo} ${yr} (Template PT)`;
-      }
+      const matches = rabRecords.filter(r =>
+        r.ptCode === pt &&
+        String(r.tahun) === String(yr) &&
+        String(r.bulan || '').toUpperCase() === mo &&
+        (Number(r.totalBudget) || 0) > 0
+      );
+      const scopeHint = `${pt} • ${mo} ${yr}`;
 
-      sel.innerHTML = `<option value="">-- Pilih Budget ID RAB (${scopeHint}) --</option>` +
+      sel.innerHTML = (matches.length
+        ? `<option value="">-- Pilih Budget ID RAB (${scopeHint}) --</option>`
+        : `<option value="">-- Belum ada RAB dibuat untuk ${scopeHint} --</option>`) +
         matches.map(r => {
           const used = computePvrUsedForRabItem(r);
           const sisa = (Number(r.totalBudget) || 0) - used;
@@ -5745,16 +5759,17 @@
       const yr = getElVal('opsRabYear', getYearFromIsoDate(fallbackIso)) || '2026';
       const mo = (getElVal('opsRabMonth', getMonthNameFromIsoDate(fallbackIso)) || 'NOVEMBER').toUpperCase();
 
-      let matches = rabRecords.filter(r => r.ptCode === pt && String(r.tahun) === String(yr) && String(r.bulan || '').toUpperCase() === mo);
-      let scopeHint = `${pt} • ${mo} ${yr}`;
-      if (!matches.length) {
-        const seenIds = new Set();
-        matches = rabRecords.filter(r => r.ptCode === pt && !seenIds.has(r.budgetId) && seenIds.add(r.budgetId))
-          .map(r => ({ ...r, tahun: String(yr), bulan: mo, totalBudget: 0 }));
-        scopeHint = `${pt} • ${mo} ${yr} (Template PT)`;
-      }
+      const matches = rabRecords.filter(r =>
+        r.ptCode === pt &&
+        String(r.tahun) === String(yr) &&
+        String(r.bulan || '').toUpperCase() === mo &&
+        (Number(r.totalBudget) || 0) > 0
+      );
+      const scopeHint = `${pt} • ${mo} ${yr}`;
 
-      sel.innerHTML = `<option value="">-- Pilih Budget ID RAB (${scopeHint}) --</option>` +
+      sel.innerHTML = (matches.length
+        ? `<option value="">-- Pilih Budget ID RAB (${scopeHint}) --</option>`
+        : `<option value="">-- Belum ada RAB dibuat untuk ${scopeHint} --</option>`) +
         matches.map(r => {
           const used = computePvrUsedForRabItem(r);
           const sisa = (Number(r.totalBudget) || 0) - used;
@@ -5785,18 +5800,19 @@
       const yr = getElVal('pvrRabYear', getYearFromIsoDate(fallbackIso)) || '2026';
       const mo = (getElVal('pvrRabMonth', getMonthNameFromIsoDate(fallbackIso)) || 'NOVEMBER').toUpperCase();
 
-      let matches = rabRecords.filter(r => r.ptCode === pt && String(r.tahun) === String(yr) && String(r.bulan || '').toUpperCase() === mo);
-      if (!matches.length) {
-        const seenIds = new Set();
-        matches = rabRecords.filter(r => r.ptCode === pt && !seenIds.has(r.budgetId) && seenIds.add(r.budgetId))
-          .map(r => ({ ...r, tahun: String(yr), bulan: mo, totalBudget: 0 }));
-      }
+      const matches = rabRecords.filter(r =>
+        r.ptCode === pt &&
+        String(r.tahun) === String(yr) &&
+        String(r.bulan || '').toUpperCase() === mo &&
+        (Number(r.totalBudget) || 0) > 0
+      );
+      const emptyPlaceholder = `-- Belum ada RAB dibuat untuk ${pt} • ${mo} ${yr} --`;
 
       ids.forEach((elId, idx) => {
         const sel = getEl(elId);
         if (!sel) return;
         const curVal = sel.value;
-        sel.innerHTML = `<option value="">${placeholders[idx]}</option>` +
+        sel.innerHTML = `<option value="">${matches.length ? placeholders[idx] : emptyPlaceholder}</option>` +
           matches.map(r => {
             const used = computePvrUsedForRabItem(r);
             const sisa = (Number(r.totalBudget) || 0) - used;
@@ -5947,13 +5963,29 @@
       ctRender();
     }
 
+    function isUserActivelyEditingForm() {
+      const ae = document.activeElement;
+      if (!ae) return false;
+      const tag = (ae.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || ae.isContentEditable) {
+        return true;
+      }
+      const modalOv = getEl('universalModalOverlay');
+      if (modalOv && !modalOv.classList.contains('hidden')) {
+        return true;
+      }
+      return false;
+    }
+
     function applyRemoteWorkspacePayload(payload) {
       if (!payload || typeof payload !== 'object') return;
       isApplyingRemoteSync = true;
       mergeWorkspaceStates(payload);
       saveStorage();
       isApplyingRemoteSync = false;
-      renderAllWorkspaceViews();
+      if (!isUserActivelyEditingForm()) {
+        renderAllWorkspaceViews();
+      }
     }
 
     function buildCompactCloudPayload() {
@@ -7935,7 +7967,9 @@
         return `
           <tr class="hover:bg-slate-50">
             <td class="py-2.5 px-3">${i + 1}</td>
-            <td class="py-2.5 px-3 font-mono font-bold text-blue-900">${escapeHtml(r.noPo)}</td>
+            <td class="py-2.5 px-3 font-mono font-bold text-blue-900">
+              <a href="javascript:void(0)" onclick="openPerubahanFromSewaPo('${r.id}')" class="text-blue-800 hover:text-amber-700 underline decoration-blue-400 hover:decoration-amber-600 font-extrabold" title="Klik untuk ajukan Perubahan / Ganti PO Baru dari PO ini">${escapeHtml(r.noPo)}</a>
+            </td>
             <td class="py-2.5 px-3">${formatDateShort(r.tanggalPo)}</td>
             <td class="py-2.5 px-3 font-bold uppercase">${escapeHtml(r.supplier)}</td>
             <td class="py-2.5 px-3"><b class="uppercase">${escapeHtml(r.unit)}</b><div class="text-[10px] font-bold text-amber-800 uppercase">${escapeHtml(r.kategori || '')}</div></td>
@@ -7946,8 +7980,18 @@
             <td class="py-2.5 px-3 text-right font-black text-emerald-800">${formatRupiah(r.grandTotal)}</td>
             <td class="py-2.5 px-3 uppercase">${escapeHtml(r.user)}</td>
             <td class="py-2.5 px-3"><div class="flex flex-wrap items-center gap-1">${badges.length ? badges.join('') : '<span class="text-slate-400 text-[10px]">-</span>'}</div></td>
-            <td class="py-2.5 px-3 font-bold">${escapeHtml(r.status || 'Aktif')}</td>
-            <td class="py-2.5 px-3 text-center"><button type="button" onclick="markEntityDeleted('${r.id}');sewaLvRecords=sewaLvRecords.filter(x=>x.id!=='${r.id}');saveStorage();renderSewaLvTable();" class="px-2 py-1 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">Hapus</button></td>
+            <td class="py-2.5 px-3 font-bold">
+              ${(r.status || 'Aktif') === 'Diganti PO Baru'
+                ? `<button type="button" onclick="switchSewaSubTab('perubahan')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10px] font-extrabold underline cursor-pointer" title="Lihat riwayat perubahan PO ini">🔄 Diganti PO Baru ↗</button>`
+                : `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold">${escapeHtml(r.status || 'Aktif')}</span>`
+              }
+            </td>
+            <td class="py-2.5 px-3 text-center">
+              <div class="flex flex-wrap items-center justify-center gap-1.5">
+                <button type="button" onclick="openPerubahanFromSewaPo('${r.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10px] font-extrabold underline cursor-pointer" title="Pindah otomatis ke form Perubahan / Ganti PO Baru dengan data PO ini terisi">🔄 Ganti PO Baru ↗</button>
+                <button type="button" onclick="markEntityDeleted('${r.id}');sewaLvRecords=sewaLvRecords.filter(x=>x.id!=='${r.id}');saveStorage();renderSewaLvTable();" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-bold cursor-pointer">Hapus</button>
+              </div>
+            </td>
           </tr>
         `;
       }).join('') || `<tr><td colspan="14" class="py-6 text-center text-slate-400">Belum ada data PO Sewa.</td></tr>`;
@@ -8061,10 +8105,13 @@
     function onSelectExistingPoToReplace(id) {
       const po = sewaLvRecords.find(x => x.id === id);
       if (!po) return;
-      setElVal('gpNoPoLama', po.noPo);
-      setElVal('gpUnitLama', po.unit);
-      setElVal('gpVendorLama', po.supplier);
-      setElVal('gpNominalLama', po.grandTotal);
+      setElVal('gpNoPoLama', po.noPo || '');
+      setElVal('gpUnitLama', po.unit || '');
+      setElVal('gpVendorLama', po.supplier || '');
+      setElVal('gpNominalLama', Number(po.grandTotal) || Number(po.subtotal) || 0);
+      if (po.user) setElVal('gpUserSite', po.user);
+      if (po.masaSewa) setElVal('gpMasaSewaBaru', po.masaSewa);
+      setElVal('gpTanggalEfektif', getTodayIso());
       if (po.poPdf) {
         currentPerubahanPoPdf.poLamaPdf = po.poPdf;
         currentPerubahanPoPdf.poLamaName = po.poName || `PO_Lama_${po.noPo}.pdf`;
@@ -8075,6 +8122,19 @@
         currentPerubahanPoPdf.kontrakLamaName = po.kontrakName || `Kontrak_Lama_${po.noPo}.pdf`;
         setElText('gpKontrakLamaPdfLabel', `✓ Otomatis dari PO Aktif`);
       }
+    }
+
+    function openPerubahanFromSewaPo(poId) {
+      const po = sewaLvRecords.find(x => x.id === poId);
+      if (!po) return;
+      switchSewaSubTab('perubahan');
+      const sel = getEl('gpSelectExistingPo');
+      if (sel) sel.value = po.id;
+      onSelectExistingPoToReplace(po.id);
+      const panel = getEl('sewaPanelPerubahan');
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => getEl('gpNoPoBaru')?.focus(), 180);
+      showToast(`Data PO ${po.noPo} (${po.unit}) otomatis ditarik ke Form Perubahan / Ganti PO Baru.`, 'info');
     }
 
     function handlePerubahanPoMultiSelect(kind, files) {
@@ -8279,6 +8339,10 @@
     };
 
     function switchKartuAksesType(typeKey) {
+      if (currentAccessRole !== 'GA_ADMIN') {
+        switchPrimaryModule('fasilitas');
+        return;
+      }
       currentKartuAksesType = KA_TYPE_CONFIG[typeKey] ? typeKey : 'NEW_JOIN';
       const cfg = KA_TYPE_CONFIG[currentKartuAksesType];
 
@@ -8844,6 +8908,18 @@
       return 'STAFF';
     }
 
+    function setFasItemStatus(recId, field, newVal) {
+      const rec = fasilitasRecords.find(r => r.id === recId);
+      if (!rec) return;
+      rec[field] = String(newVal || 'ON PROSES').toUpperCase();
+      rec._updatedAt = Date.now();
+      saveStorage();
+      renderFasilitasViews();
+      const label = field === 'laptopStatus' ? 'Laptop' : 'Kartu Akses';
+      const disp = rec[field] === 'TIDAK PERLU' ? 'TIDAK (Tidak Diberi)' : `YA • ${rec[field]}`;
+      showToast(`Status ${label} untuk ${rec.nama} diperbarui menjadi ${disp}.`, 'success');
+    }
+
     function toggleFasItemStatus(recId, field) {
       const rec = fasilitasRecords.find(r => r.id === recId);
       if (!rec) return;
@@ -8905,8 +8981,8 @@
         kantor: getElVal('fasKantor', 'PT GEL - HEAD OFFICE').trim(),
         tglMulai: tgl,
         statusJoin: getElVal('fasStatusJoin', 'NEW'),
-        laptopStatus: 'ON PROSES',
-        kartuAksesStatus: 'ON PROSES',
+        laptopStatus: getElVal('fasLaptopStatus', 'ON PROSES'),
+        kartuAksesStatus: getElVal('fasKartuAksesStatus', 'ON PROSES'),
         keterangan: getElVal('fasKeterangan', '').trim(),
         nikKtp: getElVal('fasNikKtp', '').trim(),
         alamatKtp: getElVal('fasAlamatKtp', '').trim().toUpperCase(),
@@ -8922,6 +8998,8 @@
       setElText('fasFormKtpStatus', 'Belum ada');
       setElVal('fasKantor', 'PT GEL - HEAD OFFICE');
       setElVal('fasAksesLantai', 'LT 6, 26, 29, 30');
+      setElVal('fasLaptopStatus', 'ON PROSES');
+      setElVal('fasKartuAksesStatus', 'ON PROSES');
       setElVal('fasFilterYear', recYear);
       setElVal('fasFilterMonth', bulanJoin);
       renderFasilitasViews();
@@ -9082,8 +9160,12 @@
         const v = String(val || 'ON PROSES').toUpperCase();
         const cls = v === 'DONE'
           ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
-          : (v === 'TIDAK PERLU' ? 'bg-slate-100 text-slate-500 border-slate-300' : 'bg-amber-100 text-amber-900 border-amber-300');
-        return `<button type="button" onclick="toggleFasItemStatus('${recId}','${field}')" title="Klik untuk ubah status (ON PROSES → DONE → TIDAK PERLU)" class="px-2 py-1 rounded-lg border text-[10px] font-black ${cls} whitespace-nowrap">${escapeHtml(v)}</button>`;
+          : (v === 'TIDAK PERLU' ? 'bg-rose-50 text-rose-800 border-rose-300' : 'bg-amber-100 text-amber-900 border-amber-300');
+        return `<select onchange="setFasItemStatus('${recId}','${field}',this.value)" title="YA = Perlu (ON PROSES / DONE), TIDAK = Tidak Diberi" class="h-7 px-2 rounded-lg border text-[10.5px] font-black ${cls} cursor-pointer">
+          <option value="ON PROSES" ${v === 'ON PROSES' ? 'selected' : ''}>YA • ON PROSES</option>
+          <option value="DONE" ${v === 'DONE' ? 'selected' : ''}>YA • DONE ✓</option>
+          <option value="TIDAK PERLU" ${v === 'TIDAK PERLU' ? 'selected' : ''}>TIDAK (Tidak Diberi)</option>
+        </select>`;
       };
 
       tbody.innerHTML = filtered.map((r, idx) => `
@@ -9309,8 +9391,11 @@
 
     function ctToggleVendorFields(prefix) {
       const mode = getElVal(`${prefix}SiteMode`, 'SINGLE_VENDOR');
-      getEl(`${prefix}SingleVendorBox`)?.classList.toggle('hidden', mode === 'MULTI_VENDOR');
-      getEl(`${prefix}MultiVendorBox`)?.classList.toggle('hidden', mode !== 'MULTI_VENDOR');
+      const isMulti = mode === 'MULTI_VENDOR';
+      getEl(`${prefix}SingleVendorBox`)?.classList.toggle('hidden', isMulti);
+      getEl(`${prefix}MultiVendorBox`)?.classList.toggle('hidden', !isMulti);
+      const contactInp = getEl(`${prefix}SiteContact`);
+      if (contactInp) contactInp.required = !isMulti;
     }
 
     function ctOpenAddSiteModal() {
@@ -9346,8 +9431,8 @@
                 <input type="text" id="ctNewSiteVendor" placeholder="PT Prima Rasa Catering / Kantin Site" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl font-bold" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Kontak Person Vendor / Kantin (Nama &amp; HP) *</label>
-                <input type="text" id="ctNewSiteContact" required placeholder="Ibu Sari (0812-3456-7890)" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl font-semibold" />
+                <label class="block text-xs font-bold text-slate-700 mb-1">Kontak Person Vendor / Kantin (Nama &amp; HP)</label>
+                <input type="text" id="ctNewSiteContact" placeholder="Ibu Sari (0812-3456-7890)" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl font-semibold" />
               </div>
             </div>
             <div id="ctNewMultiVendorBox" class="hidden space-y-2 p-3 rounded-xl bg-amber-50/70 border border-amber-200">
@@ -9937,6 +10022,299 @@
       showToast('Data tamu site dihapus.', 'info');
     }
 
+
+    function ctResolveSiteNameFromExcel(rawSiteVal) {
+      const raw = String(rawSiteVal || '').trim();
+      const visibleSites = getVisibleSitesForCurrentUser();
+      const defaultSite = visibleSites[0]?.name || cateringTowerState.sites[0]?.name || 'Site 01 — PT GEL (ARC)';
+      if (!raw) return defaultSite;
+      const upper = raw.toUpperCase();
+      const exact = cateringTowerState.sites.find(s =>
+        String(s.name || '').toUpperCase() === upper ||
+        String(s.id || '').toUpperCase() === upper ||
+        String(s.name || '').toUpperCase().includes(upper)
+      );
+      return exact ? exact.name : raw;
+    }
+
+    function ctNormalizeExcelDate(val) {
+      if (!val) return getTodayIso();
+      if (typeof val === 'number') {
+        const dt = new Date(Math.round((val - 25569) * 86400 * 1000));
+        if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+      }
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+      if (m) {
+        const yr = m[3].length === 2 ? '20' + m[3] : m[3];
+        return `${yr}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      }
+      return getTodayIso();
+    }
+
+    function ctDownloadExcelTemplate(kind) {
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum siap, silakan muat ulang halaman.', 'error');
+        return;
+      }
+      const sampleSite = getVisibleSitesForCurrentUser()[0]?.name || 'Site 01 — PT GEL';
+      let rows = [];
+      let sheetName = 'Template';
+      let fileName = 'Template_Catering_GEL.xlsx';
+
+      if (kind === 'employees') {
+        sheetName = 'Master_Karyawan';
+        fileName = 'Template_Upload_Karyawan_Site.xlsx';
+        rows = [
+          {
+            'NIK': 'GEL-1001',
+            'NAMA KARYAWAN': 'BUDI SANTOSO',
+            'DEPARTEMEN': 'PRODUKSI',
+            'SITE': sampleSite,
+            'KATEGORI (SITE / LOKAL)': 'Karyawan Site',
+            'STATUS ROSTER (ON-SITE / CUTI / PERDIN / RESIGN)': 'ON-SITE'
+          },
+          {
+            'NIK': 'GEL-1002',
+            'NAMA KARYAWAN': 'ANDI WIJAYA',
+            'DEPARTEMEN': 'LOGISTIK',
+            'SITE': sampleSite,
+            'KATEGORI (SITE / LOKAL)': 'Karyawan Lokal',
+            'STATUS ROSTER (ON-SITE / CUTI / PERDIN / RESIGN)': 'ON-SITE'
+          }
+        ];
+      } else if (kind === 'sites') {
+        sheetName = 'Master_Site_Vendor';
+        fileName = 'Template_Upload_Site_Vendor.xlsx';
+        rows = [
+          {
+            'KODE SITE': 'SITE-18',
+            'NAMA SITE': 'Site 18 — PT GEL (BARU)',
+            'NAMA VENDOR / KANTIN': 'PT Prima Rasa Catering',
+            'KONTAK PERSON VENDOR': 'Ibu Sari (0812-3456-7890)',
+            'KUOTA KARYAWAN SITE': 150,
+            'KUOTA KARYAWAN LOKAL': 20,
+            'PIC SITE': 'PIC Site 18',
+            'TARIF / PORSI': 35000
+          }
+        ];
+      } else if (kind === 'overtime') {
+        sheetName = 'Lembur_Supper';
+        fileName = 'Template_Upload_Lembur_Supper.xlsx';
+        rows = [
+          {
+            'TANGGAL': getTodayIso(),
+            'SITE': sampleSite,
+            'NAMA KARYAWAN': 'HENDRA SAPUTRA',
+            'KATEGORI (SITE / LOKAL)': 'Karyawan Site',
+            'JUMLAH PORSI SUPPER': 1
+          }
+        ];
+      } else if (kind === 'guests') {
+        sheetName = 'Tamu_Site';
+        fileName = 'Template_Upload_Tamu_Site.xlsx';
+        rows = [
+          {
+            'TANGGAL': getTodayIso(),
+            'NAMA TAMU': 'TIM AUDIT HO JAKARTA',
+            'INSTANSI': 'PT GEL Head Office',
+            'SITE': sampleSite,
+            'JUMLAH ORANG (PAX)': 3
+          }
+        ];
+      }
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      XLSX.writeFile(wb, fileName);
+      showToast(`Template ${fileName} berhasil diunduh.`, 'success');
+    }
+
+    function ctHandleExcelUpload(kind, inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('Library pembaca Excel belum termuat.', 'error');
+        inputEl.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const firstSheet = wb.Sheets[wb.SheetNames[0]];
+          const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+          if (!rawRows.length) {
+            showToast('File Excel kosong atau tidak memiliki baris data.', 'warning');
+            inputEl.value = '';
+            return;
+          }
+
+          const pickField = (rowObj, candidates) => {
+            const keys = Object.keys(rowObj);
+            for (const cand of candidates) {
+              const foundKey = keys.find(k => k.trim().toUpperCase().includes(cand));
+              if (foundKey !== undefined && String(rowObj[foundKey]).trim() !== '') {
+                return String(rowObj[foundKey]).trim();
+              }
+            }
+            return '';
+          };
+
+          let addedCount = 0;
+          let updatedCount = 0;
+
+          if (kind === 'employees') {
+            rawRows.forEach((r, idx) => {
+              const nameRaw = pickField(r, ['NAMA KARYAWAN', 'NAMA', 'NAME', 'EMPLOYEE']);
+              if (!nameRaw) return;
+              const nikRaw = (pickField(r, ['NIK', 'ID', 'NRP']) || `GEL-${Date.now().toString().slice(-4)}${idx}`).toUpperCase();
+              const deptRaw = pickField(r, ['DEPARTEMEN', 'DEPT', 'DIVISI', 'BAGIAN']) || 'OPERASIONAL';
+              const siteVal = ctResolveSiteNameFromExcel(pickField(r, ['SITE', 'LOKASI', 'CABANG']));
+              const katRaw = pickField(r, ['KATEGORI', 'TIPE', 'TYPE', 'MESS', 'LOKAL']).toUpperCase();
+              const empType = katRaw.includes('LOKAL') ? 'LOKAL' : 'SITE';
+              const statRaw = pickField(r, ['STATUS', 'ROSTER', 'KEHADIRAN']).toUpperCase();
+              let status = 'ON_SITE';
+              if (statRaw.includes('CUTI')) status = 'CUTI';
+              else if (statRaw.includes('PERDIN') || statRaw.includes('DINAS')) status = 'PERDIN';
+              else if (statRaw.includes('RESIGN') || statRaw.includes('KELUAR')) status = 'RESIGN';
+
+              const existing = cateringTowerState.employees.find(e =>
+                (e.nik && e.nik.toUpperCase() === nikRaw) ||
+                (e.name && e.name.toUpperCase() === nameRaw.toUpperCase() && e.site === siteVal)
+              );
+              if (existing) {
+                existing.nik = nikRaw;
+                existing.name = nameRaw.toUpperCase();
+                existing.dept = deptRaw.toUpperCase();
+                existing.site = siteVal;
+                existing.empType = empType;
+                existing.status = status;
+                if (status !== 'ON_SITE') existing.overtime = false;
+                existing._updatedAt = Date.now();
+                updatedCount++;
+              } else {
+                cateringTowerState.employees.unshift({
+                  id: 'EMP-' + Date.now().toString().slice(-5) + idx,
+                  nik: nikRaw,
+                  name: nameRaw.toUpperCase(),
+                  dept: deptRaw.toUpperCase(),
+                  site: siteVal,
+                  empType,
+                  status,
+                  overtime: false,
+                  _updatedAt: Date.now()
+                });
+                addedCount++;
+              }
+            });
+          } else if (kind === 'sites') {
+            rawRows.forEach((r, idx) => {
+              const nameRaw = pickField(r, ['NAMA SITE', 'SITE']);
+              if (!nameRaw) return;
+              const codeRaw = (pickField(r, ['KODE', 'ID']) || `SITE-${String(cateringTowerState.sites.length + idx + 1).padStart(2, '0')}`).toUpperCase();
+              const vendorRaw = pickField(r, ['VENDOR', 'KANTIN', 'CATERING']) || 'Belum ditentukan';
+              const contactRaw = pickField(r, ['KONTAK', 'CP', 'HP', 'TELEPON']) || '-';
+              const picRaw = pickField(r, ['PIC']) || 'PIC Site';
+              const kuotaSite = Number(String(pickField(r, ['KUOTA KARYAWAN SITE', 'KUOTA SITE', 'SITE COUNT'])).replace(/[^\d]/g, '')) || 0;
+              const kuotaLokal = Number(String(pickField(r, ['KUOTA KARYAWAN LOKAL', 'KUOTA LOKAL', 'LOKAL'])).replace(/[^\d]/g, '')) || 0;
+              const rateVal = Number(String(pickField(r, ['TARIF', 'HARGA', 'RATE'])).replace(/[^\d]/g, '')) || 35000;
+
+              const existing = cateringTowerState.sites.find(s => s.id.toUpperCase() === codeRaw || s.name.toUpperCase() === nameRaw.toUpperCase());
+              if (existing) {
+                existing.name = nameRaw;
+                existing.vendor = vendorRaw;
+                existing.vendorPagi = vendorRaw;
+                existing.vendorSiang = vendorRaw;
+                existing.vendorMalam = vendorRaw;
+                existing.vendorSupper = vendorRaw;
+                existing.contactPerson = contactRaw;
+                existing.pic = picRaw;
+                existing.baseSiteCount = kuotaSite;
+                existing.baseLokalCount = kuotaLokal;
+                existing.rate = rateVal;
+                existing._updatedAt = Date.now();
+                updatedCount++;
+              } else {
+                cateringTowerState.sites.push({
+                  id: codeRaw,
+                  name: nameRaw,
+                  kitchenMode: 'SINGLE_VENDOR',
+                  vendor: vendorRaw,
+                  contactPerson: contactRaw,
+                  vendorPagi: vendorRaw,
+                  vendorSiang: vendorRaw,
+                  vendorMalam: vendorRaw,
+                  vendorSupper: vendorRaw,
+                  pic: picRaw,
+                  baseSiteCount: kuotaSite,
+                  baseLokalCount: kuotaLokal,
+                  rate: rateVal,
+                  _updatedAt: Date.now()
+                });
+                addedCount++;
+              }
+            });
+          } else if (kind === 'overtime') {
+            rawRows.forEach((r, idx) => {
+              const nameRaw = pickField(r, ['NAMA', 'KARYAWAN']);
+              if (!nameRaw) return;
+              const dateVal = ctNormalizeExcelDate(pickField(r, ['TANGGAL', 'DATE', 'TGL']));
+              const siteVal = ctResolveSiteNameFromExcel(pickField(r, ['SITE', 'LOKASI']));
+              const katRaw = pickField(r, ['KATEGORI', 'TIPE', 'LOKAL']).toUpperCase();
+              const empType = katRaw.includes('LOKAL') ? 'LOKAL' : 'SITE';
+              const paxVal = Number(String(pickField(r, ['PORSI', 'PAX', 'JUMLAH'])).replace(/[^\d]/g, '')) || 1;
+              cateringTowerState.overtimeLogs.unshift({
+                id: 'OVT-' + Date.now().toString().slice(-5) + idx,
+                date: dateVal,
+                site: siteVal,
+                empName: nameRaw.toUpperCase(),
+                empType,
+                dept: '',
+                pax: paxVal,
+                notes: 'Upload Excel Lembur Shift Malam',
+                _updatedAt: Date.now()
+              });
+              addedCount++;
+            });
+          } else if (kind === 'guests') {
+            rawRows.forEach((r, idx) => {
+              const nameRaw = pickField(r, ['NAMA TAMU', 'NAMA', 'GUEST']);
+              if (!nameRaw) return;
+              const dateVal = ctNormalizeExcelDate(pickField(r, ['TANGGAL', 'DATE', 'TGL']));
+              const instansiRaw = pickField(r, ['INSTANSI', 'PERUSAHAAN', 'COMPANY', 'ASAL']) || '-';
+              const siteVal = ctResolveSiteNameFromExcel(pickField(r, ['SITE', 'LOKASI']));
+              const paxVal = Number(String(pickField(r, ['PAX', 'JUMLAH', 'ORANG'])).replace(/[^\d]/g, '')) || 1;
+              cateringTowerState.guests.unshift({
+                id: 'GST-' + Date.now().toString().slice(-5) + idx,
+                date: dateVal,
+                name: nameRaw,
+                company: instansiRaw,
+                site: siteVal,
+                pax: paxVal,
+                meals: 'Pagi, Siang, Malam',
+                _updatedAt: Date.now()
+              });
+              addedCount++;
+            });
+          }
+
+          saveStorage();
+          ctRender();
+          showToast(`Import Excel berhasil: ${addedCount} data baru ditambahkan${updatedCount ? `, ${updatedCount} data diperbarui` : ''}.`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal membaca file Excel. Pastikan format kolom sesuai template.', 'error');
+        } finally {
+          inputEl.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
     function ctExportExcel() {
       if (typeof XLSX === 'undefined') return;
       const rows = (cateringTowerState.reports || []).map((r, i) => ({
@@ -10154,7 +10532,14 @@
                 <h3 class="text-base font-black text-slate-900">⌖ Master Site, Vendor Catering / Kantin &amp; Kontak Person (${cateringTowerState.sites.length} Site)</h3>
                 <p class="text-xs text-slate-500">Daftar seluruh site beserta nama vendor/kantin dan kontak person yang dapat dicari serta diedit oleh PIC Site maupun GA HO.</p>
               </div>
-              <button type="button" onclick="ctOpenAddSiteModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold">+ Tambah Site &amp; Vendor</button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="ctDownloadExcelTemplate('sites')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-extrabold">📄 Template Excel</button>
+                <label class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">
+                  📥 Upload Excel Site
+                  <input type="file" accept=".xlsx,.xls,.csv" onchange="ctHandleExcelUpload('sites', this)" class="hidden" />
+                </label>
+                <button type="button" onclick="ctOpenAddSiteModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold">+ Tambah Site &amp; Vendor</button>
+              </div>
             </div>
             <div>
               <input type="text" value="${escapeHtml(ctVendorSearchQuery)}" oninput="ctVendorSearchQuery=this.value; ctRender();" placeholder="🔍 Cari nama site, nama vendor/kantin, atau kontak person (nama / No. HP)..." class="w-full h-10 px-3.5 text-xs border border-slate-300 rounded-xl bg-white font-medium" />
@@ -10279,9 +10664,18 @@
         const siteOptions = getVisibleSitesForCurrentUser().map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
         container.innerHTML = `
           <div class="space-y-4">
-            <div>
-              <h3 class="text-base font-black text-slate-900">♙ Employee Master &amp; Roster Site (Karyawan Site vs Karyawan Lokal)</h3>
-              <p class="text-xs text-slate-500">Status <b>CUTI, PERDIN, &amp; RESIGN</b> otomatis <b>TIDAK DAPAT MAKAN</b>. <b>Karyawan Lokal</b> tidak mendapat makan pagi, tetapi mendapat makan siang, malam &amp; lembur saat kerja di site.</p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-black text-slate-900">♙ Employee Master &amp; Roster Site (Karyawan Site vs Karyawan Lokal)</h3>
+                <p class="text-xs text-slate-500">Status <b>CUTI, PERDIN, &amp; RESIGN</b> otomatis <b>TIDAK DAPAT MAKAN</b>. <b>Karyawan Lokal</b> tidak mendapat makan pagi, tetapi mendapat makan siang, malam &amp; lembur saat kerja di site.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="ctDownloadExcelTemplate('employees')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-extrabold">📄 Template Excel</button>
+                <label class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">
+                  📥 Upload Excel Karyawan
+                  <input type="file" accept=".xlsx,.xls,.csv" onchange="ctHandleExcelUpload('employees', this)" class="hidden" />
+                </label>
+              </div>
             </div>
             <form onsubmit="ctAddEmployee(event)" class="p-3.5 rounded-2xl bg-white border border-slate-200 grid grid-cols-1 sm:grid-cols-7 gap-2 items-end">
               <input type="text" id="ctEmpNik" required placeholder="NIK" class="h-9 px-2.5 text-xs border rounded-xl bg-white font-mono font-bold uppercase" />
@@ -10354,9 +10748,18 @@
         const siteOptions = getVisibleSitesForCurrentUser().map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
         container.innerHTML = `
           <div class="space-y-4">
-            <div>
-              <h3 class="text-base font-black text-slate-900">🌙 Lembur &amp; Supper Site (Shift Malam — Berlaku Karyawan Site &amp; Lokal)</h3>
-              <p class="text-xs text-slate-500">Karyawan Site maupun Karyawan Lokal yang lembur shift malam di site otomatis ditambahkan ke jatah makan <b>Supper / Tengah Malam</b> pada Meal Actual.</p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-black text-slate-900">🌙 Lembur &amp; Supper Site (Shift Malam — Berlaku Karyawan Site &amp; Lokal)</h3>
+                <p class="text-xs text-slate-500">Karyawan Site maupun Karyawan Lokal yang lembur shift malam di site otomatis ditambahkan ke jatah makan <b>Supper / Tengah Malam</b> pada Meal Actual.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="ctDownloadExcelTemplate('overtime')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-extrabold">📄 Template Excel</button>
+                <label class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">
+                  📥 Upload Excel Lembur
+                  <input type="file" accept=".xlsx,.xls,.csv" onchange="ctHandleExcelUpload('overtime', this)" class="hidden" />
+                </label>
+              </div>
             </div>
             <form onsubmit="ctAddOvertimeLog(event)" class="p-3.5 rounded-2xl bg-white border border-slate-200 grid grid-cols-1 sm:grid-cols-6 gap-2 items-end">
               <input type="date" id="ctOvtDate" value="${getTodayIso()}" required class="h-9 px-2.5 text-xs border rounded-xl bg-white" />
@@ -10406,7 +10809,19 @@
         const siteOptions = getVisibleSitesForCurrentUser().map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
         container.innerHTML = `
           <div class="space-y-4">
-            <h3 class="text-base font-black text-slate-900">♧ Guest Register (Tamu di Site Otomatis Dapat Makan)</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-black text-slate-900">♧ Guest Register (Tamu di Site Otomatis Dapat Makan)</h3>
+                <p class="text-xs text-slate-500">Tamu yang terdaftar di site otomatis mendapatkan jatah makan harian sesuai tanggal kunjungan.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="ctDownloadExcelTemplate('guests')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-extrabold">📄 Template Excel</button>
+                <label class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">
+                  📥 Upload Excel Tamu
+                  <input type="file" accept=".xlsx,.xls,.csv" onchange="ctHandleExcelUpload('guests', this)" class="hidden" />
+                </label>
+              </div>
+            </div>
             <form onsubmit="ctAddGuest(event)" class="p-3.5 rounded-2xl bg-white border border-slate-200 grid grid-cols-1 sm:grid-cols-6 gap-2 items-end">
               <input type="date" id="ctGstDate" value="${getTodayIso()}" required class="h-9 px-2.5 text-xs border rounded-xl bg-white" />
               <input type="text" id="ctGstName" required placeholder="Nama Tamu" class="h-9 px-2.5 text-xs border rounded-xl bg-white font-bold" />
@@ -12616,12 +13031,15 @@
       const ptNorm = normalizeRabPtCode(r.pt || 'GEL');
       const yr = String(r.rabYear || getYearFromIsoDate(r.tanggalOrder) || '2026');
       const mo = String(r.rabMonth || getMonthNameFromIsoDate(r.tanggalOrder) || 'NOVEMBER').toUpperCase();
-      let matches = rabRecords.filter(x => x.ptCode === ptNorm && String(x.tahun) === yr && String(x.bulan || '').toUpperCase() === mo);
-      if (!matches.length) {
-        const seen = new Set();
-        matches = rabRecords.filter(x => x.ptCode === ptNorm && !seen.has(x.budgetId) && seen.add(x.budgetId));
-      }
-      const budgetOpts = `<option value="">-- Pilih Mata Budget RAB --</option>` + matches.map(b => {
+      const matches = rabRecords.filter(x =>
+        x.ptCode === ptNorm &&
+        String(x.tahun) === yr &&
+        String(x.bulan || '').toUpperCase() === mo &&
+        (Number(x.totalBudget) || 0) > 0
+      );
+      const budgetOpts = (matches.length
+        ? `<option value="">-- Pilih Mata Budget RAB (${ptNorm} • ${mo} ${yr}) --</option>`
+        : `<option value="">-- Belum ada RAB dibuat untuk ${ptNorm} • ${mo} ${yr} --</option>`) + matches.map(b => {
         const desc = String(b.description || '').split('\n')[0].slice(0, 55);
         return `<option value="${escapeHtml(b.budgetId)}" data-label="${escapeHtml(desc)}" ${b.budgetId === r.rabBudgetId ? 'selected' : ''}>${escapeHtml(b.budgetId)} | ${escapeHtml(desc)}</option>`;
       }).join('');
