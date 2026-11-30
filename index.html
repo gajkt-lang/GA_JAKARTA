@@ -1616,17 +1616,34 @@
                     </div>
                   </div>
 
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Dibuat Oleh (Maker)</label>
-                    <input type="text" id="pvrSignMaker" oninput="syncPvrMetaInputs()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Diketahui Oleh (Reviewer)</label>
-                    <input type="text" id="pvrSignReviewer" oninput="syncPvrMetaInputs()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
-                  </div>
-                  <div class="sm:col-span-2">
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Disetujui Oleh (Approver)</label>
-                    <input type="text" id="pvrSignApprover" oninput="syncPvrMetaInputs()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+                  <div class="sm:col-span-2 p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="text-[11px] font-extrabold text-slate-800">Penandatangan &amp; TTD Digital Kotak PVR Ticketing</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <div class="bg-white p-2 rounded-xl border border-slate-200 space-y-1.5">
+                        <label class="block text-[10px] font-bold text-slate-700">1. Dibuat Oleh (Maker)</label>
+                        <input type="text" id="pvrSignMaker" oninput="syncPvrMetaInputs()" class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold" />
+                        <div class="flex items-center gap-1">
+                          <button type="button" onclick="openModuleSignaturePad('ticketing', 'maker')" class="flex-1 py-1 px-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-extrabold">✍️ TTD Digital</button>
+                          <button type="button" onclick="clearModuleSignature('ticketing', 'maker')" class="py-1 px-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold" title="Hapus TTD">✕</button>
+                        </div>
+                      </div>
+                      <div class="bg-white p-2 rounded-xl border border-slate-200 space-y-1.5">
+                        <label class="block text-[10px] font-bold text-slate-700">2. Diketahui Oleh (Reviewer)</label>
+                        <input type="text" id="pvrSignReviewer" oninput="syncPvrMetaInputs()" class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold" />
+                        <div class="flex items-center gap-1">
+                          <button type="button" onclick="openModuleSignaturePad('ticketing', 'reviewer')" class="flex-1 py-1 px-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-extrabold">✍️ TTD Digital</button>
+                          <button type="button" onclick="clearModuleSignature('ticketing', 'reviewer')" class="py-1 px-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold" title="Hapus TTD">✕</button>
+                        </div>
+                      </div>
+                      <div class="bg-white p-2 rounded-xl border border-slate-200 space-y-1.5">
+                        <label class="block text-[10px] font-bold text-slate-700">3. Disetujui Oleh (Approver)</label>
+                        <input type="text" id="pvrSignApprover" oninput="syncPvrMetaInputs()" class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold" />
+                        <div class="flex items-center gap-1">
+                          <button type="button" onclick="openModuleSignaturePad('ticketing', 'approver')" class="flex-1 py-1 px-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-extrabold">✍️ TTD Digital</button>
+                          <button type="button" onclick="clearModuleSignature('ticketing', 'approver')" class="py-1 px-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold" title="Hapus TTD">✕</button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -1769,11 +1786,15 @@
                         </tr>
                       </thead>
                       <tbody>
-                        <tr><td class="h-20"></td><td class="h-20"></td><td class="h-20"></td></tr>
                         <tr>
-                          <td class="text-center font-bold" id="docSignMaker">Eliza Putri Nadya</td>
-                          <td class="text-center font-bold" id="docSignReviewer">Eunike Priskila</td>
-                          <td class="text-center font-bold" id="docSignApprover">Tony</td>
+                          <td id="docSignMakerCell" onclick="openModuleSignaturePad('ticketing', 'maker')" title="Klik kotak ini untuk TTD Digital Dibuat Oleh" class="h-20 align-middle text-center cursor-pointer" style="padding:4px;"></td>
+                          <td id="docSignReviewerCell" onclick="openModuleSignaturePad('ticketing', 'reviewer')" title="Klik kotak ini untuk TTD Digital Diketahui Oleh" class="h-20 align-middle text-center cursor-pointer" style="padding:4px;"></td>
+                          <td id="docSignApproverCell" onclick="openModuleSignaturePad('ticketing', 'approver')" title="Klik kotak ini untuk TTD Digital Disetujui Oleh" class="h-20 align-middle text-center cursor-pointer" style="padding:4px;"></td>
+                        </tr>
+                        <tr>
+                          <td class="text-center font-bold"><span id="docSignMaker" contenteditable="true" class="px-1">Eliza Putri Nadya</span></td>
+                          <td class="text-center font-bold"><span id="docSignReviewer" contenteditable="true" class="px-1">Eunike Priskila</span></td>
+                          <td class="text-center font-bold"><span id="docSignApprover" contenteditable="true" class="px-1">Tony</span></td>
                         </tr>
                       </tbody>
                     </table>
@@ -2065,6 +2086,37 @@
                   </div>
                 </div>
 
+                <!-- 3 Kolom Penandatangan & TTD Digital dalam Kotak PVR Operasional GA -->
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div class="text-xs font-extrabold text-slate-800">Penandatangan &amp; TTD Digital Kotak PVR Operasional GA</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div class="bg-white p-2 rounded-xl border border-slate-200 space-y-1.5">
+                      <label class="block text-[10px] font-bold text-slate-700">1. Dibuat Oleh</label>
+                      <input type="text" id="opsSignMaker" value="Eliza Putri Nadya" oninput="renderOpsGelPvrSheet(activeOpsPvrPreviewIdx)" class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold" />
+                      <div class="flex items-center gap-1">
+                        <button type="button" onclick="openModuleSignaturePad('opsga', 'maker')" class="flex-1 py-1 px-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-extrabold">✍️ TTD Digital</button>
+                        <button type="button" onclick="clearModuleSignature('opsga', 'maker')" class="py-1 px-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold" title="Hapus TTD">✕</button>
+                      </div>
+                    </div>
+                    <div class="bg-white p-2 rounded-xl border border-slate-200 space-y-1.5">
+                      <label class="block text-[10px] font-bold text-slate-700">2. Diketahui Oleh</label>
+                      <input type="text" id="opsSignReviewer" value="Eunike Priskila" oninput="renderOpsGelPvrSheet(activeOpsPvrPreviewIdx)" class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold" />
+                      <div class="flex items-center gap-1">
+                        <button type="button" onclick="openModuleSignaturePad('opsga', 'reviewer')" class="flex-1 py-1 px-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-extrabold">✍️ TTD Digital</button>
+                        <button type="button" onclick="clearModuleSignature('opsga', 'reviewer')" class="py-1 px-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold" title="Hapus TTD">✕</button>
+                      </div>
+                    </div>
+                    <div class="bg-white p-2 rounded-xl border border-slate-200 space-y-1.5">
+                      <label class="block text-[10px] font-bold text-slate-700">3. Disetujui Oleh</label>
+                      <input type="text" id="opsSignApprover" value="Tony" oninput="renderOpsGelPvrSheet(activeOpsPvrPreviewIdx)" class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold" />
+                      <div class="flex items-center gap-1">
+                        <button type="button" onclick="openModuleSignaturePad('opsga', 'approver')" class="flex-1 py-1 px-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-extrabold">✍️ TTD Digital</button>
+                        <button type="button" onclick="clearModuleSignature('opsga', 'approver')" class="py-1 px-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold" title="Hapus TTD">✕</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <input type="hidden" id="editingOpsId" value="" />
                 <div class="flex justify-end gap-2">
                   <button type="button" onclick="resetOpsGelForm()" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Reset</button>
@@ -2135,11 +2187,15 @@
                       </tr>
                     </thead>
                     <tbody>
-                      <tr><td style="height:68px;"></td><td style="height:68px;"></td><td style="height:68px;"></td></tr>
                       <tr>
-                        <td class="text-center font-bold"><span contenteditable="true" class="px-1">Eliza Putri Nadya</span></td>
-                        <td class="text-center font-bold"><span contenteditable="true" class="px-1">Eunike Priskila</span></td>
-                        <td class="text-center font-bold"><span contenteditable="true" class="px-1">Tony</span></td>
+                        <td id="opsDocMakerSignCell" onclick="openModuleSignaturePad('opsga', 'maker')" title="Klik kotak ini untuk TTD Digital Dibuat Oleh" style="height:68px;vertical-align:middle;text-align:center;cursor:pointer;padding:4px;"></td>
+                        <td id="opsDocReviewerSignCell" onclick="openModuleSignaturePad('opsga', 'reviewer')" title="Klik kotak ini untuk TTD Digital Diketahui Oleh" style="height:68px;vertical-align:middle;text-align:center;cursor:pointer;padding:4px;"></td>
+                        <td id="opsDocApproverSignCell" onclick="openModuleSignaturePad('opsga', 'approver')" title="Klik kotak ini untuk TTD Digital Disetujui Oleh" style="height:68px;vertical-align:middle;text-align:center;cursor:pointer;padding:4px;"></td>
+                      </tr>
+                      <tr>
+                        <td class="text-center font-bold"><span id="opsDocMakerName" contenteditable="true" class="px-1">Eliza Putri Nadya</span></td>
+                        <td class="text-center font-bold"><span id="opsDocReviewerName" contenteditable="true" class="px-1">Eunike Priskila</span></td>
+                        <td class="text-center font-bold"><span id="opsDocApproverName" contenteditable="true" class="px-1">Tony</span></td>
                       </tr>
                     </tbody>
                   </table>
@@ -6200,6 +6256,7 @@
 
       const kopBox = getEl('opsGelKopContainer');
       if (kopBox) kopBox.innerHTML = buildPtKopLogoMarkup(activePtForKop);
+      renderOpsGelPvrSignatureCells(activeRec);
 
       setElText('opsDocKepada', `Finance ${ptInfo.fullName}`);
 
@@ -6379,6 +6436,8 @@
       setElVal('editingOpsId', '');
       const tbody = getEl('opsInputItemsBody');
       if (tbody) tbody.innerHTML = '';
+      opsDraftSignatures = { maker: '', reviewer: '', approver: '' };
+      activeOpsPvrPreviewIdx = -1;
       addOpsInputRow();
       onOpsKategoriChange();
     }
@@ -6419,6 +6478,12 @@
         reimbursementHeader: (getElVal('opsReimbursementHeaderInput', '').trim() || getEl('opsDocReimbursementHeader')?.textContent?.trim() || 'REIMBURSEMENT - TONY').toUpperCase(),
         items,
         total,
+        maker: getElVal('opsSignMaker', 'Eliza Putri Nadya').trim() || 'Eliza Putri Nadya',
+        reviewer: getElVal('opsSignReviewer', 'Eunike Priskila').trim() || 'Eunike Priskila',
+        approver: getElVal('opsSignApprover', 'Tony').trim() || 'Tony',
+        makerSign: opsDraftSignatures.maker || '',
+        reviewerSign: opsDraftSignatures.reviewer || '',
+        approverSign: opsDraftSignatures.approver || '',
         statusPengajuan: 'Sudah Diajukan',
         statusBayar: 'UNPAID',
         paidDate: '',
@@ -6927,6 +6992,185 @@
       applyPpcSignatureDataUrl(roleKey, '');
       showToast('Tanda tangan dihapus dari kotak.', 'info');
     }
+
+    let opsDraftSignatures = { maker: '', reviewer: '', approver: '' };
+
+    function renderTicketingPvrSignatureCells(ptCode) {
+      const pt = String(ptCode || getElVal('pvrPtSelect', 'EPM') || 'EPM').toUpperCase();
+      const sigs = (pvrStateByPt[pt] && pvrStateByPt[pt].signatures) ? pvrStateByPt[pt].signatures : {};
+      const mCell = getEl('docSignMakerCell');
+      const rCell = getEl('docSignReviewerCell');
+      const aCell = getEl('docSignApproverCell');
+      if (mCell) mCell.innerHTML = sigs.maker ? `<img src="${sigs.maker}" alt="TTD Dibuat Oleh" class="max-h-16 mx-auto object-contain" />` : '';
+      if (rCell) rCell.innerHTML = sigs.reviewer ? `<img src="${sigs.reviewer}" alt="TTD Diketahui Oleh" class="max-h-16 mx-auto object-contain" />` : '';
+      if (aCell) aCell.innerHTML = sigs.approver ? `<img src="${sigs.approver}" alt="TTD Disetujui Oleh" class="max-h-16 mx-auto object-contain" />` : '';
+    }
+
+    function renderOpsGelPvrSignatureCells(activeRec) {
+      const sigs = activeRec
+        ? { maker: activeRec.makerSign || '', reviewer: activeRec.reviewerSign || '', approver: activeRec.approverSign || '' }
+        : opsDraftSignatures;
+      const mCell = getEl('opsDocMakerSignCell');
+      const rCell = getEl('opsDocReviewerSignCell');
+      const aCell = getEl('opsDocApproverSignCell');
+      if (mCell) mCell.innerHTML = sigs.maker ? `<img src="${sigs.maker}" alt="TTD Dibuat Oleh" class="max-h-14 mx-auto object-contain" />` : '';
+      if (rCell) rCell.innerHTML = sigs.reviewer ? `<img src="${sigs.reviewer}" alt="TTD Diketahui Oleh" class="max-h-14 mx-auto object-contain" />` : '';
+      if (aCell) aCell.innerHTML = sigs.approver ? `<img src="${sigs.approver}" alt="TTD Disetujui Oleh" class="max-h-14 mx-auto object-contain" />` : '';
+
+      const makerName = activeRec?.maker || getElVal('opsSignMaker', '').trim() || 'Eliza Putri Nadya';
+      const reviewerName = activeRec?.reviewer || getElVal('opsSignReviewer', '').trim() || 'Eunike Priskila';
+      const approverName = activeRec?.approver || getElVal('opsSignApprover', '').trim() || 'Tony';
+      setElText('opsDocMakerName', makerName);
+      setElText('opsDocReviewerName', reviewerName);
+      setElText('opsDocApproverName', approverName);
+    }
+
+    function applyModuleSignatureDataUrl(modType, roleKey, dataUrl) {
+      if (modType === 'ticketing') {
+        const pt = (getElVal('pvrPtSelect', 'EPM') || 'EPM').toUpperCase();
+        if (!pvrStateByPt[pt]) pvrStateByPt[pt] = {};
+        if (!pvrStateByPt[pt].signatures) pvrStateByPt[pt].signatures = { maker: '', reviewer: '', approver: '' };
+        pvrStateByPt[pt].signatures[roleKey] = dataUrl;
+        saveStorage();
+        renderTicketingPvrSignatureCells(pt);
+      } else if (modType === 'opsga') {
+        if (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx]) {
+          const rec = opsGelRecords[activeOpsPvrPreviewIdx];
+          if (roleKey === 'maker') rec.makerSign = dataUrl;
+          if (roleKey === 'reviewer') rec.reviewerSign = dataUrl;
+          if (roleKey === 'approver') rec.approverSign = dataUrl;
+          rec._updatedAt = Date.now();
+          saveStorage();
+          renderOpsGelPvrSheet(activeOpsPvrPreviewIdx);
+        } else {
+          opsDraftSignatures[roleKey] = dataUrl;
+          renderOpsGelPvrSignatureCells(null);
+        }
+      }
+    }
+
+    function openModuleSignaturePad(modType, roleKey) {
+      const roleLabels = {
+        maker: 'Dibuat Oleh',
+        reviewer: 'Diketahui Oleh',
+        approver: 'Disetujui Oleh'
+      };
+      const modBadge = modType === 'ticketing' ? 'TTD DIGITAL PVR TICKETING' : 'TTD DIGITAL PVR OPERASIONAL GA';
+      let personName = '-';
+      if (modType === 'ticketing') {
+        personName = roleKey === 'maker'
+          ? (getElVal('pvrSignMaker') || 'Eliza Putri Nadya')
+          : roleKey === 'reviewer'
+            ? (getElVal('pvrSignReviewer') || 'Eunike Priskila')
+            : (getElVal('pvrSignApprover') || 'Tony');
+      } else {
+        const activeRec = (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx]) ? opsGelRecords[activeOpsPvrPreviewIdx] : null;
+        personName = activeRec
+          ? (roleKey === 'maker' ? (activeRec.maker || 'Eliza Putri Nadya') : roleKey === 'reviewer' ? (activeRec.reviewer || 'Eunike Priskila') : (activeRec.approver || 'Tony'))
+          : (roleKey === 'maker' ? (getElVal('opsSignMaker') || 'Eliza Putri Nadya') : roleKey === 'reviewer' ? (getElVal('opsSignReviewer') || 'Eunike Priskila') : (getElVal('opsSignApprover') || 'Tony'));
+      }
+
+      openUniversalModal(`
+        <div class="space-y-3">
+          <div class="flex items-center justify-between border-b pb-2">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10px] font-black">${modBadge}</span>
+              <h3 class="text-base font-black text-slate-900 mt-0.5">✍️ Tanda Tangan: ${roleLabels[roleKey]} (${escapeHtml(personName)})</h3>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+          </div>
+          <div class="border-2 border-dashed border-slate-300 rounded-2xl bg-white p-2 flex flex-col items-center">
+            <canvas id="modSignCanvas" width="420" height="160" class="w-full max-w-[420px] h-[160px] bg-slate-50 rounded-xl border border-slate-200 touch-none cursor-crosshair"></canvas>
+            <div class="text-[11px] text-slate-500 mt-1.5">Goreskan tanda tangan di kotak di atas atau unggah gambar TTD transparan/PNG</div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="clearModSignCanvas()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Bersihkan</button>
+              <label class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold cursor-pointer">
+                📁 Upload Gambar TTD
+                <input type="file" accept="image/*" onchange="handleUploadModSignImage(this.files, '${modType}', '${roleKey}')" class="hidden" />
+              </label>
+            </div>
+            <button type="button" onclick="saveModSignCanvas('${modType}', '${roleKey}')" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">✓ Pasang ke Kotak TTD</button>
+          </div>
+        </div>
+      `);
+
+      requestAnimationFrame(() => {
+        const canvas = getEl('modSignCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        let drawing = false;
+        const getPos = (ev) => {
+          const rect = canvas.getBoundingClientRect();
+          const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+          const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+          return {
+            x: (clientX - rect.left) * (canvas.width / rect.width),
+            y: (clientY - rect.top) * (canvas.height / rect.height)
+          };
+        };
+        const startDraw = (ev) => {
+          drawing = true;
+          const p = getPos(ev);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ev.preventDefault();
+        };
+        const moveDraw = (ev) => {
+          if (!drawing) return;
+          const p = getPos(ev);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+          ev.preventDefault();
+        };
+        const endDraw = () => { drawing = false; };
+        canvas.addEventListener('mousedown', startDraw);
+        canvas.addEventListener('mousemove', moveDraw);
+        window.addEventListener('mouseup', endDraw, { once: false });
+        canvas.addEventListener('touchstart', startDraw, { passive: false });
+        canvas.addEventListener('touchmove', moveDraw, { passive: false });
+        canvas.addEventListener('touchend', endDraw);
+      });
+    }
+
+    function clearModSignCanvas() {
+      const canvas = getEl('modSignCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function saveModSignCanvas(modType, roleKey) {
+      const canvas = getEl('modSignCanvas');
+      if (!canvas) return;
+      const dataUrl = canvas.toDataURL('image/png');
+      applyModuleSignatureDataUrl(modType, roleKey, dataUrl);
+      closeUniversalModal();
+      showToast('Tanda tangan digital berhasil dipasang di kotak PVR!', 'success');
+    }
+
+    function handleUploadModSignImage(files, modType, roleKey) {
+      const file = files && files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        applyModuleSignatureDataUrl(modType, roleKey, String(reader.result || ''));
+        closeUniversalModal();
+        showToast('Gambar tanda tangan berhasil dipasang di kotak PVR!', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearModuleSignature(modType, roleKey) {
+      applyModuleSignatureDataUrl(modType, roleKey, '');
+      showToast('Tanda tangan dihapus dari kotak PVR.', 'info');
+    }
+
 
     function renderPpcTable() {
       const tbody = getEl('ppcTableBody');
@@ -12097,6 +12341,7 @@
 
       const kop = getEl('pvrKopHeader');
       if (kop) kop.innerHTML = buildPtKopLogoMarkup(pt);
+      renderTicketingPvrSignatureCells(pt);
 
       const m = ROMAN_MONTHS[new Date().getMonth()];
       const y = new Date().getFullYear();
