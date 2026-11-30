@@ -712,6 +712,11 @@
           <span class="flex items-center gap-2.5"><span class="text-base">🏢</span><span>OPERASIONAL GA</span></span>
         </button>
 
+        <!-- 2B. PPC (PERMINTAAN PEMBAYARAN CASH) -->
+        <button type="button" id="modBtn-ppc" onclick="switchPrimaryModule('ppc')" class="ga-nav-btn uppercase tracking-wide">
+          <span class="flex items-center gap-2.5"><span class="text-base">💵</span><span>PPC (PEMBAYARAN CASH)</span></span>
+        </button>
+
         <!-- 3. PERPANJANGAN STNK -->
         <button type="button" id="modBtn-stnk" onclick="switchPrimaryModule('stnk')" class="ga-nav-btn uppercase tracking-wide">
           <span class="flex items-center gap-2.5"><span class="text-base">🚗</span><span>PERPANJANGAN STNK</span></span>
@@ -866,6 +871,7 @@
           </div>
           <button type="button" id="mobBtn-ticketing" onclick="switchPrimaryModule('ticketing');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">✈️ TICKETING</button>
           <button type="button" id="mobBtn-opsga" onclick="switchPrimaryModule('opsga');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">🏢 OPERASIONAL GA</button>
+          <button type="button" id="mobBtn-ppc" onclick="switchPrimaryModule('ppc');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">💵 PPC (PEMBAYARAN CASH)</button>
           <button type="button" id="mobBtn-stnk" onclick="switchPrimaryModule('stnk');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">🚗 PERPANJANGAN STNK</button>
           <button type="button" id="mobBtn-kartuakses" onclick="switchPrimaryModule('kartuakses');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">🪪 KARTU AKSES GEDUNG</button>
           <button type="button" id="mobBtn-fasilitas" onclick="switchPrimaryModule('fasilitas');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">💼 FASILITAS PEGAWAI BARU</button>
@@ -1503,16 +1509,46 @@
                   </div>
                 </div>
 
-                <!-- Checklist Pilih Pengajuan UNPAID yang Ingin Dimasukkan ke PVR Ini -->
-                <div class="p-3 rounded-2xl bg-amber-50/80 border border-amber-300 space-y-2">
+                <!-- Checklist Pilih Pengajuan + Aksi Keterangan (Sudah Diajukan, UNPAID, PAID, No. GR & Edit) -->
+                <div class="p-3 rounded-2xl bg-amber-50/80 border border-amber-300 space-y-2.5">
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-[11px] font-black text-amber-950 uppercase">Pilih Item Pengajuan Masuk ke PVR (<span id="pvrActiveItemCount">0</span> Dipilih)</span>
+                    <span class="text-[11px] font-black text-amber-950 uppercase">Item Masuk ke PVR (<span id="pvrActiveItemCount">0</span> Dipilih)</span>
                     <div class="flex items-center gap-1.5">
                       <button type="button" onclick="selectAllPtUnpaidForPvr(true)" class="px-2 py-0.5 rounded bg-white border border-amber-300 text-[10px] font-extrabold text-amber-950 hover:bg-amber-100">Pilih Semua UNPAID PT Ini</button>
                       <button type="button" onclick="selectAllPtUnpaidForPvr(false)" class="px-2 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-bold text-slate-600 hover:bg-slate-100">Kosongkan Pilihan</button>
                     </div>
                   </div>
-                  <div id="pvrSelectableItemsBox" class="max-h-40 overflow-y-auto space-y-1.5 pr-1"></div>
+                  <div id="pvrSelectableItemsBox" class="max-h-52 overflow-y-auto space-y-1.5 pr-1"></div>
+
+                  <!-- Aksi Cepat Status Pengajuan, UNPAID / PAID & Nomor GR untuk Item PVR Aktif -->
+                  <div class="pt-2 border-t border-amber-200/90 space-y-2">
+                    <div class="text-[10.5px] font-black text-slate-800 uppercase">⚡ Aksi Cepat Keterangan Pengajuan, Status Bayar &amp; Nomor GR PVR Ini</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <div>
+                        <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Ket. Pengajuan</label>
+                        <select id="pvrBulkStatusPengajuan" class="w-full h-8 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-bold text-slate-900">
+                          <option value="Sudah Diajukan">Sudah Diajukan</option>
+                          <option value="Belum Diajukan">Belum Diajukan</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Status Bayar</label>
+                        <select id="pvrBulkStatusBayar" class="w-full h-8 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-extrabold text-slate-900">
+                          <option value="UNPAID">UNPAID</option>
+                          <option value="PAID">PAID</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-[10px] font-bold text-blue-800 mb-0.5">Nomor GR</label>
+                        <input type="text" id="pvrBulkNoGr" placeholder="Misal: GEL/GA/GR-001/XI/2026" class="w-full h-8 px-2 text-[11px] border border-blue-300 rounded-lg bg-white font-mono font-bold text-blue-950" />
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-1.5">
+                      <button type="button" onclick="applyPvrActionToActiveItems()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10.5px] font-extrabold shadow-2xs">
+                        ✓ Terapkan Status &amp; No. GR ke Item PVR
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1594,14 +1630,14 @@
                   </div>
                 </div>
 
-                <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-300 space-y-1.5">
+                <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-300 space-y-2">
                   <div class="flex flex-wrap items-center justify-between gap-1">
-                    <label class="block text-[11px] font-extrabold text-amber-900">💰 Mata Budget RAB (Filter PT, Bulan &amp; Tahun Anggaran)</label>
-                    <span id="pvrRabSaldoBadge" class="text-[10.5px] font-bold text-slate-600">Pilih mata budget RAB</span>
+                    <label class="block text-[11px] font-extrabold text-amber-900">💰 Pilih s/d 3 Mata Budget RAB (Direksi, Karyawan &amp; Hotel)</label>
+                    <span id="pvrRabSaldoBadge" class="text-[10px] font-bold text-slate-600">Pilih hingga 3 mata budget RAB</span>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                    <div class="sm:col-span-3">
-                      <select id="pvrRabMonth" onchange="populatePvrRabDropdown()" title="Bulan RAB" class="w-full h-9 px-2 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950">
+                    <div class="sm:col-span-4">
+                      <select id="pvrRabMonth" onchange="populatePvrRabDropdown()" title="Bulan RAB" class="w-full h-8 px-2 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950">
                         <option value="JANUARI">JANUARI</option>
                         <option value="FEBRUARI">FEBRUARI</option>
                         <option value="MARET">MARET</option>
@@ -1616,12 +1652,32 @@
                         <option value="DESEMBER">DESEMBER</option>
                       </select>
                     </div>
-                    <div class="sm:col-span-2">
-                      <select id="pvrRabYear" onchange="populatePvrRabDropdown()" title="Tahun RAB" class="w-full h-9 px-2 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950"></select>
+                    <div class="sm:col-span-3">
+                      <select id="pvrRabYear" onchange="populatePvrRabDropdown()" title="Tahun RAB" class="w-full h-8 px-2 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950"></select>
                     </div>
-                    <div class="sm:col-span-7">
-                      <select id="pvrRabBudgetId" onchange="onPvrRabBudgetChange()" class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-white font-bold text-slate-900">
-                        <option value="">-- Otomatis dari Item / Pilih Budget ID RAB --</option>
+                    <div class="sm:col-span-5 flex items-center justify-end">
+                      <button type="button" onclick="syncSelectedPvrBudgetsToItems()" class="w-full h-8 px-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[10.5px] font-extrabold shadow-2xs">
+                        ✓ Terapkan Budget ke RAB
+                      </button>
+                    </div>
+                  </div>
+                  <div class="space-y-1.5">
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 text-[10px] font-black shrink-0">Budget 1</span>
+                      <select id="pvrRabBudgetId" onchange="onPvrRabBudgetChange()" class="w-full h-8 px-2.5 text-[11px] border border-amber-300 rounded-xl bg-white font-bold text-slate-900">
+                        <option value="">-- Mata Budget 1 (Misal: Tiket Direksi) --</option>
+                      </select>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 text-[10px] font-black shrink-0">Budget 2</span>
+                      <select id="pvrRabBudgetId2" onchange="onPvrRabBudgetChange()" class="w-full h-8 px-2.5 text-[11px] border border-amber-300 rounded-xl bg-white font-bold text-slate-900">
+                        <option value="">-- Mata Budget 2 (Misal: Tiket Karyawan) --</option>
+                      </select>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 text-[10px] font-black shrink-0">Budget 3</span>
+                      <select id="pvrRabBudgetId3" onchange="onPvrRabBudgetChange()" class="w-full h-8 px-2.5 text-[11px] border border-amber-300 rounded-xl bg-white font-bold text-slate-900">
+                        <option value="">-- Mata Budget 3 (Misal: Hotel Perdin) --</option>
                       </select>
                     </div>
                   </div>
@@ -1723,8 +1779,10 @@
                     </table>
 
                     <div id="docTicketingBudgetBox" class="mt-4 pt-2 border-t border-black text-[9pt] font-bold">
-                      <div>MATA BUDGET (BUDGET ID RAB) : <span id="docTicketingBudgetId" contenteditable="true" class="font-mono font-extrabold px-1">-</span></div>
-                      <div id="docTicketingBudgetDesc" contenteditable="true" class="text-[8.5pt] font-semibold mt-0.5"></div>
+                      <div class="mb-1">MATA BUDGET (BUDGET ID RAB) :</div>
+                      <div id="docTicketingMultiBudgetList" contenteditable="true" class="text-[8.5pt] font-semibold">
+                        <div class="font-mono font-extrabold">-</div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -2023,6 +2081,7 @@
                         <th class="py-2.5 px-2.5">Tanggal</th>
                         <th class="py-2.5 px-2.5">Pengaju &amp; Kategori</th>
                         <th class="py-2.5 px-2.5 text-right">Total</th>
+                        <th class="py-2.5 px-2.5 text-center">Status &amp; No. GR</th>
                         <th class="py-2.5 px-2.5 text-center">Aksi</th>
                       </tr>
                     </thead>
@@ -2088,6 +2147,279 @@
                   <div id="opsGelBudgetBox" class="mt-4 pt-2 border-t border-black text-[9.5pt] font-bold">
                     <div>MATA BUDGET (BUDGET ID RAB) : <span id="opsDocBudgetId" contenteditable="true" class="font-mono font-extrabold px-1">-</span></div>
                     <div id="opsDocBudgetDesc" contenteditable="true" class="text-[8.5pt] font-semibold mt-0.5"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- MODUL 2B: PPC (PERMINTAAN PEMBAYARAN CASH) — MULTI-PT          -->
+        <!-- ============================================================== -->
+        <div id="moduleWrapperPpc" class="hidden">
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <div class="xl:col-span-5 bg-white/95 backdrop-blur rounded-3xl shadow-xl border border-amber-200 overflow-hidden no-print">
+              <div class="px-5 py-4 bg-gradient-to-r from-amber-700 via-amber-600 to-yellow-600 text-white border-b border-amber-300/60 flex flex-wrap items-center justify-between gap-2">
+                <h2 id="ppcHeaderTitle" class="text-sm sm:text-base font-black text-white">PPC (Permintaan Pembayaran Cash) — GEL</h2>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="loadSamplePpc()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-950 text-[11px] font-extrabold">+ Contoh PPC</button>
+                  <button type="button" onclick="exportPpcExcel()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">Excel (.XLSX)</button>
+                  <button type="button" onclick="window.print()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-extrabold border border-white/30">🖨️ Print PPC</button>
+                </div>
+              </div>
+
+              <form id="ppcForm" onsubmit="handleSavePpc(event)" class="p-4 sm:p-5 space-y-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal Pengajuan *</label>
+                    <input type="date" id="ppcDate" required oninput="renderPpcDraftPreview()" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Due Date Pembayaran *</label>
+                    <input type="date" id="ppcDueDate" required oninput="renderPpcDraftPreview()" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Entitas Perusahaan (PT) * <span class="text-amber-700">(Logo Otomatis Berubah Sesuai PT)</span></label>
+                    <select id="ppcPt" onchange="onPpcPtChange()" class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-amber-50/40 font-extrabold text-slate-900">
+                      <option value="GEL">PT. GLOBAL ENERGI LESTARI (GEL)</option>
+                      <option value="GEL-PKU">PT. GLOBAL ENERGI LESTARI PEKANBARU (GEL-PKU)</option>
+                      <option value="EPM">PT ERA PERKASA MINING (EPM)</option>
+                      <option value="GSM">PT. GLOBAL SINERGI MARITIM (GSM)</option>
+                      <option value="GSJ">PT. GLOBAL SAMUDERA JASINDO (GSJ)</option>
+                      <option value="KMC">PT. KARINA MINING CONTRACTOR (KMC)</option>
+                      <option value="QIN">PT QUASAR INTI NUSANTARA (QIN)</option>
+                      <option value="BSPC">PT. BHUMI SRIWIJAYA PERDANA COAL (BSPC)</option>
+                      <option value="BSPC-PORT">PT. BHUMI SRIWIJAYA PERDANA COAL PORT (BSPC-PORT)</option>
+                      <option value="SIP">PT. SAMUDERA INTI PASIFIK (SIP)</option>
+                      <option value="SIP-PORT">PT. SAMUDERA INTI PASIFIK PORT (SIP-PORT)</option>
+                      <option value="TER">PT TEMPIRAI ENERGY RESOURCES (TER)</option>
+                      <option value="MDF">PT. MULTIDAYA FORTUNA (MDF)</option>
+                      <option value="KKS">PT. KELINCI KARYA SAMPOERNA (KKS)</option>
+                      <option value="MI">PT. MADHUCON INDONESIA (MI)</option>
+                      <option value="GK">PT. GEMURUH KARSA (GK)</option>
+                      <option value="ARC">PT. ANUGRAH RIAU COAL (ARC)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Nomor PPC *</label>
+                    <input type="text" id="ppcNoDoc" oninput="renderPpcDraftPreview()" placeholder="GEL/GA-III/PPC-782/XI/2026" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono font-bold text-slate-900" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Dari (Nama Pengaju) *</label>
+                    <input type="text" id="ppcApplicant" required oninput="renderPpcDraftPreview()" placeholder="Charles Billy Sirait" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-emerald-800 mb-1">No. Rekening Tujuan *</label>
+                    <input type="text" id="ppcRekNo" required oninput="renderPpcDraftPreview()" placeholder="2087-989-214" class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-emerald-50/40 font-mono font-extrabold" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-emerald-800 mb-1">Rekening Atas Nama (A/N) *</label>
+                    <input type="text" id="ppcRekName" required oninput="renderPpcDraftPreview()" placeholder="MATTHER SIMON" class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-emerald-50/40 font-extrabold uppercase" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Bank Tujuan *</label>
+                    <input type="text" id="ppcRekBank" required oninput="renderPpcDraftPreview()" placeholder="BANK NEGARA INDONESIA" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold uppercase" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-blue-800 mb-1">Biaya Admin Transfer (Beda Bank) (Rp)</label>
+                    <input type="number" id="ppcAdminFee" value="0" min="0" oninput="recalcPpcDraftTotal()" placeholder="0 atau 6500" class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/40 font-extrabold text-blue-950" />
+                  </div>
+                </div>
+
+                <!-- Rincian Daftar Item Pengajuan PPC -->
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span class="text-xs font-extrabold text-slate-800">Rincian Item Permintaan Pembayaran Cash</span>
+                      <span id="ppcDraftTotalLabel" class="ml-1.5 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-black">Grand Total: Rp 0</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1">
+                      <button type="button" onclick="addPpcInputRow()" class="px-2 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-extrabold">+ 1 Baris</button>
+                      <button type="button" onclick="addMultiplePpcInputRows(3)" class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-extrabold">+ 3 Baris</button>
+                    </div>
+                  </div>
+
+                  <div class="overflow-x-auto max-h-60 overflow-y-auto border border-slate-200 rounded-xl bg-white">
+                    <table class="w-full text-left border-collapse text-xs">
+                      <thead class="bg-slate-100 text-slate-700 font-extrabold sticky top-0">
+                        <tr>
+                          <th class="py-2 px-2 w-8 text-center">No.</th>
+                          <th class="py-2 px-2">Keterangan Pengajuan *</th>
+                          <th class="py-2 px-2 w-16 text-center">Qty *</th>
+                          <th class="py-2 px-2 w-28 text-right">Harga (Rp) *</th>
+                          <th class="py-2 px-2 w-24 text-right">Jumlah</th>
+                          <th class="py-2 px-1.5 w-7 text-center">✕</th>
+                        </tr>
+                      </thead>
+                      <tbody id="ppcInputItemsBody" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Pajak PPN & PPh (Otomatis Menyesuaikan Grand Total) -->
+                <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-1">
+                    <span class="text-xs font-extrabold text-amber-950">Komponen Pajak (PPN &amp; PPh) — Otomatis Hitung ke Grand Total</span>
+                    <button type="button" onclick="autoFillPpcTaxFromRates()" class="px-2 py-0.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-extrabold">Hitung % Otomatis</button>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <div>
+                      <label class="block text-[10px] font-bold text-emerald-800 mb-0.5">+ PPN 11% (Rp)</label>
+                      <input type="number" id="ppcPpn11" value="0" min="0" oninput="recalcPpcDraftTotal()" class="w-full h-8 px-2 text-xs border border-emerald-300 rounded-lg bg-white font-bold text-right" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-bold text-rose-800 mb-0.5">- PPH 21 (2.5%) (Rp)</label>
+                      <input type="number" id="ppcPph21" value="0" min="0" oninput="recalcPpcDraftTotal()" class="w-full h-8 px-2 text-xs border border-rose-300 rounded-lg bg-white font-bold text-right" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-bold text-rose-800 mb-0.5">- PPH 15 (1.5%) (Rp)</label>
+                      <input type="number" id="ppcPph15" value="0" min="0" oninput="recalcPpcDraftTotal()" class="w-full h-8 px-2 text-xs border border-rose-300 rounded-lg bg-white font-bold text-right" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-bold text-rose-800 mb-0.5">- PPH 23 (2%) (Rp)</label>
+                      <input type="number" id="ppcPph23" value="0" min="0" oninput="recalcPpcDraftTotal()" class="w-full h-8 px-2 text-xs border border-rose-300 rounded-lg bg-white font-bold text-right" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-bold text-rose-800 mb-0.5">- PPH 22 (1.5%) (Rp)</label>
+                      <input type="number" id="ppcPph22" value="0" min="0" oninput="recalcPpcDraftTotal()" class="w-full h-8 px-2 text-xs border border-rose-300 rounded-lg bg-white font-bold text-right" />
+                    </div>
+                    <div class="flex flex-col justify-end">
+                      <div class="text-[9.5px] text-slate-600 leading-tight">Ketik nominal pajak di sini atau langsung di tabel kertas PPC.</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 3 Kolom Penandatangan + TTD Digital dalam Kotak -->
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <div class="text-xs font-extrabold text-slate-800">Penandatangan &amp; Tanda Tangan (TTD Kotak)</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div class="bg-white p-2 rounded-xl border border-slate-200 space-y-1.5">
+                      <label class="block text-[10px] font-bold text-slate-700">1. Dibuat Oleh</label>
+                      <input type="text" id="ppcMaker" oninput="renderPpcDraftPreview()" placeholder="Charles Billy Sirait" class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold" />
+                      <div class="flex items-center gap-1">
+                        <button type="button" onclick="openPpcSignaturePad('maker')" class="flex-1 py-1 px-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-extrabold">✍️ TTD Digital</button>
+                        <button type="button" onclick="clearPpcSignature('maker')" class="py-1 px-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold" title="Hapus TTD">✕</button>
+                      </div>
+                    </div>
+                    <div class="bg-white p-2 rounded-xl border border-slate-200 space-y-1.5">
+                      <label class="block text-[10px] font-bold text-slate-700">2. Diketahui Oleh</label>
+                      <input type="text" id="ppcReviewer" value="Eunike" oninput="renderPpcDraftPreview()" class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold" />
+                      <div class="flex items-center gap-1">
+                        <button type="button" onclick="openPpcSignaturePad('reviewer')" class="flex-1 py-1 px-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-extrabold">✍️ TTD Digital</button>
+                        <button type="button" onclick="clearPpcSignature('reviewer')" class="py-1 px-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold" title="Hapus TTD">✕</button>
+                      </div>
+                    </div>
+                    <div class="bg-white p-2 rounded-xl border border-slate-200 space-y-1.5">
+                      <label class="block text-[10px] font-bold text-slate-700">3. Disetujui Oleh</label>
+                      <input type="text" id="ppcApprover" value="Tony" oninput="renderPpcDraftPreview()" class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold" />
+                      <div class="flex items-center gap-1">
+                        <button type="button" onclick="openPpcSignaturePad('approver')" class="flex-1 py-1 px-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-extrabold">✍️ TTD Digital</button>
+                        <button type="button" onclick="clearPpcSignature('approver')" class="py-1 px-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold" title="Hapus TTD">✕</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Catatan PPC (Tampil di Bagian Bawah Lembar PPC)</label>
+                  <textarea id="ppcCatatan" rows="2" oninput="renderPpcDraftPreview()" placeholder="Reimbursement Biaya Pembelian..." class="w-full p-2.5 text-xs border border-slate-300 rounded-xl bg-white font-medium"></textarea>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <button type="button" onclick="resetPpcForm()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Reset</button>
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow">
+                    ✓ Simpan &amp; Tampilkan di PPC
+                  </button>
+                </div>
+              </form>
+
+              <!-- Daftar Riwayat Pengajuan PPC + Keterangan UNPAID / PAID & Edit Tanggal Pembayaran -->
+              <div class="px-4 sm:px-5 pb-5">
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                  <table class="w-full text-left border-collapse whitespace-nowrap text-xs">
+                    <thead>
+                      <tr class="bg-sky-500 text-white text-[10px] font-extrabold uppercase">
+                        <th class="py-2.5 px-2.5">No.</th>
+                        <th class="py-2.5 px-2.5">Tanggal</th>
+                        <th class="py-2.5 px-2.5">PT &amp; Pengaju</th>
+                        <th class="py-2.5 px-2.5 text-right">Grand Total</th>
+                        <th class="py-2.5 px-2.5 text-center">Status &amp; Tgl Bayar</th>
+                        <th class="py-2.5 px-2.5 text-center">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="ppcTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Lembar Preview A4 PPC (PERMINTAAN PEMBAYARAN CASH) -->
+            <div class="xl:col-span-7 pvr-side-preview-box">
+              <div id="ppcPvrScaleWrap" class="pvr-side-scale-wrap">
+                <div id="ppcPvrSheet" class="pvr-paper">
+                  <div id="ppcKopContainer" class="mb-3"></div>
+                  <div class="text-center mb-4">
+                    <div class="text-sm font-bold underline tracking-wide">PERMINTAAN PEMBAYARAN CASH</div>
+                    <div class="text-xs font-bold mt-1">NO : <span id="ppcDocNoDisplay" contenteditable="true" class="px-1">GEL/GA-III/PPC-782/XI/2026</span></div>
+                  </div>
+                  <table class="w-full text-xs mb-3" style="border:none;">
+                    <tr><td style="width:140px;padding:2px 0;font-weight:700;">Kepada</td><td style="padding:2px 0;font-weight:700;">: <span id="ppcDocKepada" contenteditable="true" class="px-1">Finance PT GEL</span></td></tr>
+                    <tr><td style="padding:2px 0;font-weight:700;">Dari</td><td style="padding:2px 0;font-weight:700;">: <span id="ppcDocFrom" contenteditable="true" class="px-1">Charles Billy Sirait</span></td></tr>
+                    <tr><td style="padding:2px 0;font-weight:700;">Departement</td><td style="padding:2px 0;font-weight:700;">: <span id="ppcDocDept" contenteditable="true" class="px-1">General Affair</span></td></tr>
+                    <tr><td style="padding:2px 0;font-weight:700;">Tanggal</td><td style="padding:2px 0;font-weight:700;">: <span id="ppcDocDate" contenteditable="true" class="px-1">24 November 2026</span></td></tr>
+                    <tr><td style="padding:2px 0;font-weight:700;">Due Date</td><td style="padding:2px 0;font-weight:700;">: <span id="ppcDocDueDate" contenteditable="true" class="px-1">24 November 2026</span></td></tr>
+                  </table>
+
+                  <div class="text-xs font-semibold mb-2">Dengan ini kami mengajukan pembayaran untuk:</div>
+
+                  <table class="pvr-table text-xs mb-3">
+                    <thead>
+                      <tr>
+                        <th style="width:36px;">NO.</th>
+                        <th>KETERANGAN</th>
+                        <th style="width:52px;">QTY</th>
+                        <th style="width:110px;">HARGA</th>
+                        <th style="width:125px;">JUMLAH</th>
+                      </tr>
+                    </thead>
+                    <tbody id="ppcDocBody"></tbody>
+                  </table>
+
+                  <div class="mb-4 text-xs">
+                    <div class="font-bold underline mb-0.5">KETERANGAN :</div>
+                    <div id="ppcDocRekNameLine" contenteditable="true" class="font-bold uppercase">REKENING A.N MATTHER SIMON</div>
+                    <div id="ppcDocRekNoLine" contenteditable="true" class="font-bold font-mono">2087-989-214</div>
+                    <div id="ppcDocRekBankLine" contenteditable="true" class="font-bold uppercase">BANK NEGARA INDONESIA</div>
+                    <div id="ppcDocAdminNoteLine" contenteditable="true" class="text-[10.5px] font-semibold text-slate-700 mt-0.5"></div>
+                  </div>
+
+                  <!-- Kotak Tanda Tangan Resmi 3 Kolom (Klik kotak untuk TTD langsung atau isi dari Form) -->
+                  <table class="pvr-table text-xs mt-4 mb-4">
+                    <thead>
+                      <tr>
+                        <th style="width:33.33%;">Dibuat Oleh,</th>
+                        <th style="width:33.33%;">Diketahui Oleh,</th>
+                        <th style="width:33.33%;">Disetujui Oleh,</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td id="ppcDocMakerSignCell" onclick="openPpcSignaturePad('maker')" title="Klik kotak ini untuk TTD Digital Dibuat Oleh" style="height:68px;vertical-align:middle;text-align:center;cursor:pointer;padding:4px;"></td>
+                        <td id="ppcDocReviewerSignCell" onclick="openPpcSignaturePad('reviewer')" title="Klik kotak ini untuk TTD Digital Diketahui Oleh" style="height:68px;vertical-align:middle;text-align:center;cursor:pointer;padding:4px;"></td>
+                        <td id="ppcDocApproverSignCell" onclick="openPpcSignaturePad('approver')" title="Klik kotak ini untuk TTD Digital Disetujui Oleh" style="height:68px;vertical-align:middle;text-align:center;cursor:pointer;padding:4px;"></td>
+                      </tr>
+                      <tr>
+                        <td class="text-center font-bold"><span id="ppcDocMakerName" contenteditable="true" class="px-1">Charles Billy Sirait</span></td>
+                        <td class="text-center font-bold"><span id="ppcDocReviewerName" contenteditable="true" class="px-1">Eunike</span></td>
+                        <td class="text-center font-bold"><span id="ppcDocApproverName" contenteditable="true" class="px-1">Tony</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <div class="mt-3 pt-2 border-t border-black text-xs">
+                    <div class="font-bold underline mb-1">CATATAN :</div>
+                    <div id="ppcDocCatatanBody" contenteditable="true" class="whitespace-pre-line leading-relaxed">-</div>
                   </div>
                 </div>
               </div>
@@ -3538,6 +3870,7 @@
     let records = [];
     let ptCustomLogos = {};
     let opsGelRecords = [];
+    let ppcRecords = [];
     let stnkRecords = [];
     let sewaLvRecords = [];
     let pengajuanSewaRecords = [];
@@ -3890,7 +4223,7 @@
       const isHrd = role === 'HRD_USER';
       const isSite = !isGa && !isHrd;
 
-      ['ticketing', 'opsga', 'stnk', 'kartuakses', 'rab'].forEach(mod => {
+      ['ticketing', 'opsga', 'ppc', 'stnk', 'kartuakses', 'rab'].forEach(mod => {
         getEl(`navGroup-${mod}`)?.classList.toggle('hidden', !isGa);
         getEl(`modBtn-${mod}`)?.classList.toggle('hidden', !isGa);
         getEl(`mobBtn-${mod}`)?.classList.toggle('hidden', !isGa);
@@ -4224,6 +4557,7 @@
       const wrappers = {
         ticketing: 'moduleWrapperTicketing',
         opsga: 'moduleWrapperOpsga',
+        ppc: 'moduleWrapperPpc',
         stnk: 'moduleWrapperStnk',
         kartuakses: 'moduleWrapperKartuakses',
         fasilitas: 'moduleWrapperFasilitas',
@@ -4252,6 +4586,7 @@
       const pairs = [
         { wrapId: 'pvrA4ScaleWrap', sheetId: 'pvrA4Sheet' },
         { wrapId: 'opsGelPvrScaleWrap', sheetId: 'opsGelPvrSheet' },
+        { wrapId: 'ppcPvrScaleWrap', sheetId: 'ppcPvrSheet' },
         { wrapId: 'kaA4ScaleWrap', sheetId: 'kaA4Sheet' }
       ];
       pairs.forEach(({ wrapId, sheetId }) => {
@@ -4470,6 +4805,7 @@
       }
       records = mergeByKey(records, remote.records, r => r?.id || `${r?.invoice}-${r?.nama}-${r?.tanggalOrder}`);
       opsGelRecords = mergeByKey(opsGelRecords, remote.opsGelRecords, o => o?.id);
+      ppcRecords = mergeByKey(ppcRecords, remote.ppcRecords, p => p?.id);
       stnkRecords = mergeByKey(stnkRecords, remote.stnkRecords, s => s?.id);
       sewaLvRecords = mergeByKey(sewaLvRecords, remote.sewaLvRecords, lv => lv?.id);
       pengajuanSewaRecords = mergeByKey(pengajuanSewaRecords, remote.pengajuanSewaRecords, ps => ps?.id);
@@ -4529,6 +4865,8 @@
           records,
           ptCustomLogos,
           opsGelRecords,
+        ppcRecords,
+          ppcRecords,
           stnkRecords,
           sewaLvRecords,
           pengajuanSewaRecords,
@@ -4651,29 +4989,50 @@
       const mo = String(rabItem.bulan || '').toUpperCase();
       let used = 0;
 
-      // 1. Realisasi dari PVR Ticketing & Transport
+      // 1. Realisasi dari PVR Ticketing & Transport (Tiket Direksi, Tiket Karyawan, Hotel, dll.)
       (Array.isArray(records) ? records : []).forEach(r => {
-        if (!r || !r.rabBudgetId) return;
+        if (!r) return;
+        const effBid = String(r.rabBudgetId || '').trim();
+        if (!effBid) return;
         const rPt = normalizeRabPtCode(r.pt);
         const rYr = String(r.rabYear || getYearFromIsoDate(r.tanggalOrder));
         const rMo = String(r.rabMonth || getMonthNameFromIsoDate(r.tanggalOrder)).toUpperCase();
-        if (r.rabBudgetId === bId && rPt === ptNorm && rYr === yr && rMo === mo) {
+        if (effBid === bId && rPt === ptNorm && rYr === yr && rMo === mo) {
           used += Number(r.nominal) || 0;
         }
       });
 
-      // 2. Realisasi dari PVR Operasional GA
+      // 2. Realisasi dari PVR Operasional GA (1 Mata Budget mengurangi TOTAL pengajuan nominal PVR)
       (Array.isArray(opsGelRecords) ? opsGelRecords : []).forEach(op => {
         if (!op || !op.rabBudgetId) return;
         const opPt = normalizeRabPtCode(op.pt || 'GEL');
         const opYr = String(op.rabYear || getYearFromIsoDate(op.date));
         const opMo = String(op.rabMonth || getMonthNameFromIsoDate(op.date)).toUpperCase();
-        if (op.rabBudgetId === bId && opPt === ptNorm && opYr === yr && opMo === mo) {
+        if (String(op.rabBudgetId).trim() === bId && opPt === ptNorm && opYr === yr && opMo === mo) {
           used += Number(op.total) || 0;
         }
       });
 
       return used;
+    }
+
+    function getRabLiveSummary(ptCode, tahun, bulan, budgetId, fallbackDesc = '') {
+      const ptNorm = normalizeRabPtCode(ptCode);
+      const yr = String(tahun || '2026');
+      const mo = String(bulan || '').toUpperCase();
+      const bId = String(budgetId || '').trim();
+      const found = rabRecords.find(r =>
+        normalizeRabPtCode(r.ptCode) === ptNorm &&
+        String(r.tahun) === yr &&
+        String(r.bulan || '').toUpperCase() === mo &&
+        String(r.budgetId || '').trim() === bId
+      );
+      const template = found || rabRecords.find(r => normalizeRabPtCode(r.ptCode) === ptNorm && String(r.budgetId || '').trim() === bId);
+      const pagu = Number(found?.totalBudget || 0);
+      const used = computePvrUsedForRabItem({ ptCode: ptNorm, tahun: yr, bulan: mo, budgetId: bId });
+      const sisa = pagu - used;
+      const desc = String(found?.description || template?.description || fallbackDesc || '').split('\n')[0].trim();
+      return { ptNorm, yr, mo, bId, desc, pagu, used, sisa, found: Boolean(found) };
     }
 
     function renderRabViews() {
@@ -5314,15 +5673,11 @@
       const opt = sel.selectedOptions?.[0];
       if (!opt || !sel.value) {
         badge.textContent = 'Pilih mata budget untuk cek pagu & sisa saldo RAB';
-        setElText('docTicketingBudgetId', '-');
-        setElText('docTicketingBudgetDesc', '');
         return;
       }
       const pagu = Number(opt.dataset.pagu || 0);
       const sisa = Number(opt.dataset.sisa || 0);
       badge.textContent = `Pagu RAB: ${formatRupiah(pagu)} • Sisa Saldo: ${formatRupiah(sisa)}`;
-      setElText('docTicketingBudgetId', sel.value);
-      setElText('docTicketingBudgetDesc', opt.dataset.label ? `Uraian Budget: ${opt.dataset.label}` : '');
     }
 
     function populateOpsRabDropdown() {
@@ -5363,46 +5718,131 @@
     }
 
     function populatePvrRabDropdown() {
-      const sel = getEl('pvrRabBudgetId');
-      if (!sel) return;
-      const curVal = sel.value;
+      const ids = ['pvrRabBudgetId', 'pvrRabBudgetId2', 'pvrRabBudgetId3'];
+      const placeholders = [
+        '-- Mata Budget 1 (Misal: Tiket Direksi) --',
+        '-- Mata Budget 2 (Misal: Tiket Karyawan) --',
+        '-- Mata Budget 3 (Misal: Hotel Perdin) --'
+      ];
       const pt = normalizeRabPtCode(getElVal('pvrPtSelect', 'EPM'));
       const fallbackIso = getElVal('pvrTglPengajuan', getTodayIso());
       const yr = getElVal('pvrRabYear', getYearFromIsoDate(fallbackIso)) || '2026';
       const mo = (getElVal('pvrRabMonth', getMonthNameFromIsoDate(fallbackIso)) || 'NOVEMBER').toUpperCase();
 
       let matches = rabRecords.filter(r => r.ptCode === pt && String(r.tahun) === String(yr) && String(r.bulan || '').toUpperCase() === mo);
-      let scopeHint = `${pt} • ${mo} ${yr}`;
       if (!matches.length) {
         const seenIds = new Set();
         matches = rabRecords.filter(r => r.ptCode === pt && !seenIds.has(r.budgetId) && seenIds.add(r.budgetId))
           .map(r => ({ ...r, tahun: String(yr), bulan: mo, totalBudget: 0 }));
-        scopeHint = `${pt} • ${mo} ${yr} (Template PT)`;
       }
 
-      sel.innerHTML = `<option value="">-- Otomatis dari Item / Pilih Budget ID RAB (${scopeHint}) --</option>` +
-        matches.map(r => {
-          const used = computePvrUsedForRabItem(r);
-          const sisa = (Number(r.totalBudget) || 0) - used;
-          const shortDesc = String(r.description || '').split('\n')[0].slice(0, 52);
-          return `<option value="${escapeHtml(r.budgetId)}" data-label="${escapeHtml(shortDesc)}" data-pagu="${r.totalBudget}" data-sisa="${sisa}" ${r.budgetId === curVal ? 'selected' : ''}>${escapeHtml(r.budgetId)} | ${escapeHtml(shortDesc)} (Sisa: ${formatRupiah(sisa)})</option>`;
-        }).join('');
+      ids.forEach((elId, idx) => {
+        const sel = getEl(elId);
+        if (!sel) return;
+        const curVal = sel.value;
+        sel.innerHTML = `<option value="">${placeholders[idx]}</option>` +
+          matches.map(r => {
+            const used = computePvrUsedForRabItem(r);
+            const sisa = (Number(r.totalBudget) || 0) - used;
+            const shortDesc = String(r.description || '').split('\n')[0].slice(0, 52);
+            return `<option value="${escapeHtml(r.budgetId)}" data-label="${escapeHtml(shortDesc)}" data-pagu="${r.totalBudget}" data-sisa="${sisa}" ${r.budgetId === curVal ? 'selected' : ''}>${escapeHtml(r.budgetId)} | ${escapeHtml(shortDesc)} (Sisa: ${formatRupiah(sisa)})</option>`;
+          }).join('');
+      });
       onPvrRabBudgetChange();
     }
 
-    function onPvrRabBudgetChange() {
-      const sel = getEl('pvrRabBudgetId');
-      const badge = getEl('pvrRabSaldoBadge');
-      if (!sel || !badge) return;
-      const opt = sel.selectedOptions?.[0];
-      if (!opt || !sel.value) {
-        badge.textContent = 'Pilih mata budget RAB';
-      } else {
-        const pagu = Number(opt.dataset.pagu || 0);
-        const sisa = Number(opt.dataset.sisa || 0);
-        badge.textContent = `Pagu: ${formatRupiah(pagu)} | Sisa: ${formatRupiah(sisa)}`;
+    function getSelectedPvrDropdownBudgets() {
+      const ids = ['pvrRabBudgetId', 'pvrRabBudgetId2', 'pvrRabBudgetId3'];
+      const chosen = [];
+      ids.forEach(elId => {
+        const sel = getEl(elId);
+        const opt = sel?.selectedOptions?.[0];
+        if (sel && sel.value && opt) {
+          chosen.push({
+            bId: sel.value.trim(),
+            label: (opt.dataset.label || '').trim(),
+            pagu: Number(opt.dataset.pagu || 0),
+            sisa: Number(opt.dataset.sisa || 0)
+          });
+        }
+      });
+      return chosen;
+    }
+
+    function syncSelectedPvrBudgetsToItems(silent = false) {
+      const chosen = getSelectedPvrDropdownBudgets();
+      if (!chosen.length) {
+        if (!silent) showToast('Pilih minimal 1 Mata Budget RAB terlebih dahulu.', 'warning');
+        return;
+      }
+      const pt = getElVal('pvrPtSelect', 'EPM');
+      const vFilter = getElVal('pvrVendorFilter', 'ALL');
+      const sFilter = getElVal('pvrStatusFilter', 'UNPAID');
+      const dFilter = getElVal('pvrDivisiFilter', 'ALL');
+      const yr = getElVal('pvrRabYear', getYearFromIsoDate(getElVal('pvrTglPengajuan', getTodayIso())));
+      const mo = getElVal('pvrRabMonth', getMonthNameFromIsoDate(getElVal('pvrTglPengajuan', getTodayIso()))).toUpperCase();
+
+      const inScopeItems = records.filter(r =>
+        r.pt === pt &&
+        (vFilter === 'ALL' || r.vendor === vFilter) &&
+        (sFilter === 'ALL' ? r.statusBayar !== 'PAID' : r.statusBayar === sFilter) &&
+        (dFilter === 'ALL' || (r.divisi || 'GA') === dFilter) &&
+        (!pvrFilterBySelectionOnly || selectedPvrRecordIds.has(r.id))
+      );
+
+      let updatedCount = 0;
+      inScopeItems.forEach((r, idx) => {
+        // Cocokkan cerdas berdasarkan jenis layanan (HOTEL vs FLIGHT) & jabatan (Direksi vs Karyawan), atau urutan pilihan
+        const isHotel = String(r.jenis || '').toUpperCase() === 'HOTEL';
+        const isDireksi = Array.isArray(r.passengers) && r.passengers.some(p => /direksi|dirut|direktur|komisaris/i.test(String(p.role || '') + ' ' + String(p.name || '')));
+        let targetBudget = null;
+        if (isHotel) {
+          targetBudget = chosen.find(c => /htl|hotel/i.test(c.bId + ' ' + c.label));
+        } else if (isDireksi) {
+          targetBudget = chosen.find(c => /tkt-002|direksi/i.test(c.bId + ' ' + c.label));
+        } else {
+          targetBudget = chosen.find(c => /tkt-001|karyawan/i.test(c.bId + ' ' + c.label));
+        }
+        if (!targetBudget) {
+          targetBudget = chosen[Math.min(idx, chosen.length - 1)] || chosen[0];
+        }
+        if (targetBudget && (!r.rabBudgetId || chosen.length === 1 || !silent)) {
+          r.rabBudgetId = targetBudget.bId;
+          r.rabBudgetLabel = targetBudget.label;
+          r.rabYear = yr;
+          r.rabMonth = mo;
+          r._updatedAt = Date.now();
+          updatedCount++;
+        }
+      });
+
+      if (updatedCount > 0) {
+        saveStorage();
+        renderRekapTable();
+        renderRabViews();
+        populateTicketingRabDropdown();
       }
       renderPvrPreview(false);
+      if (!silent) {
+        showToast(`${chosen.length} Mata Budget RAB diterapkan & langsung mengurangi saldo RAB (${updatedCount} item).`, 'success');
+      }
+    }
+
+    function onPvrRabBudgetChange() {
+      const badge = getEl('pvrRabSaldoBadge');
+      const chosen = getSelectedPvrDropdownBudgets();
+      if (badge) {
+        if (!chosen.length) {
+          badge.textContent = 'Pilih hingga 3 mata budget RAB';
+        } else {
+          badge.textContent = `${chosen.length} Mata Budget dipilih • Otomatis potong RAB`;
+        }
+      }
+      if (chosen.length) {
+        syncSelectedPvrBudgetsToItems(true);
+      } else {
+        renderPvrPreview(false);
+      }
     }
 
     function onOpsRabBudgetChange() {
@@ -5418,9 +5858,18 @@
       }
       const pagu = Number(opt.dataset.pagu || 0);
       const sisa = Number(opt.dataset.sisa || 0);
-      badge.textContent = `Pagu: ${formatRupiah(pagu)} | Sisa: ${formatRupiah(sisa)}`;
+      const draftTotal = Array.from(document.querySelectorAll('#opsInputItemsBody tr')).reduce((acc, tr) => {
+        const q = Number(tr.querySelector('.ops-item-qty')?.value || 0);
+        const p = Number(tr.querySelector('.ops-item-price')?.value || 0);
+        return acc + (q * p);
+      }, 0);
+      const sisaSetelahDraft = sisa - draftTotal;
+      badge.textContent = draftTotal > 0
+        ? `Pagu: ${formatRupiah(pagu)} | Sisa Saat Ini: ${formatRupiah(sisa)} → Sisa Setelah PVR Ini: ${formatRupiah(sisaSetelahDraft)}`
+        : `Pagu: ${formatRupiah(pagu)} | Sisa: ${formatRupiah(sisa)}`;
       setElText('opsDocBudgetId', sel.value);
       setElText('opsDocBudgetDesc', opt.dataset.label ? `Uraian Budget: ${opt.dataset.label}` : '');
+      if (!opsGelRecords.length) renderOpsGelPvrSheet(-1);
     }
 
     function renderAllWorkspaceViews() {
@@ -5428,6 +5877,7 @@
       renderPvrPreview(false);
       renderKtpTable();
       renderOpsGelTable();
+      renderPpcTable();
       renderStnkTable();
       renderKartuAksesHistory();
       renderFasilitasViews();
@@ -5609,27 +6059,137 @@
     function renderOpsGelTable() {
       const tbody = getEl('opsGelTableBody');
       if (!tbody) return;
-      tbody.innerHTML = opsGelRecords.map((r, i) => `
+      tbody.innerHTML = opsGelRecords.map((r, i) => {
+        const isPaid = r.statusBayar === 'PAID';
+        const ketPengajuan = r.statusPengajuan || 'Sudah Diajukan';
+        const isSudah = ketPengajuan === 'Sudah Diajukan';
+        const paidDateLabel = r.paidDate ? formatDateShort(r.paidDate) : '';
+        return `
         <tr class="hover:bg-slate-50">
-          <td class="py-2 px-2.5">${i + 1}</td>
-          <td class="py-2 px-2.5">${formatDateShort(r.date)}</td>
-          <td class="py-2 px-2.5">
+          <td class="py-2 px-2.5 align-middle">${i + 1}</td>
+          <td class="py-2 px-2.5 align-middle">${formatDateShort(r.date)}</td>
+          <td class="py-2 px-2.5 align-middle">
             <div class="flex items-center gap-1.5">
               <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9.5px] font-black">${escapeHtml(r.pt || 'GEL')}</span>
               <span class="font-bold text-slate-900">${escapeHtml(r.applicant)}</span>
             </div>
             <div class="text-[10px] text-slate-500">${escapeHtml(r.kategori || '')} (${Array.isArray(r.items) ? r.items.length + ' item' : '1 item'})</div>
           </td>
-          <td class="py-2 px-2.5 text-right font-black text-emerald-800">${formatRupiah(r.total)}</td>
-          <td class="py-2 px-2.5 text-center">
+          <td class="py-2 px-2.5 text-right font-black text-emerald-800 align-middle">${formatRupiah(r.total)}</td>
+          <td class="py-2 px-2.5 text-center align-middle">
+            <div class="flex flex-col items-center gap-1">
+              <div class="flex items-center justify-center gap-1">
+                <button type="button" onclick="openEditOpsGelStatusModal(${i})" class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${isSudah ? 'bg-blue-100 text-blue-800 border border-blue-300' : 'bg-slate-100 text-slate-700 border border-slate-300'}" title="Klik untuk ubah keterangan pengajuan">
+                  ${escapeHtml(ketPengajuan)}
+                </button>
+                <button type="button" onclick="openEditOpsGelStatusModal(${i})" class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${isPaid ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300'}" title="Klik untuk ubah UNPAID / PAID, Tanggal Bayar & Nomor GR">
+                  ${isPaid ? 'PAID' : 'UNPAID'}
+                </button>
+              </div>
+              <div class="text-[9.5px] font-mono font-bold text-slate-700">
+                GR: ${escapeHtml(r.noGr || '-')}${isPaid && paidDateLabel ? ` • <span class="text-emerald-700 font-sans font-extrabold">Tgl: ${paidDateLabel}</span>` : ''}
+              </div>
+            </div>
+          </td>
+          <td class="py-2 px-2.5 text-center align-middle">
             <div class="flex items-center justify-center gap-1">
-              <button type="button" onclick="activeOpsPvrPreviewIdx=${i};renderOpsGelPvrSheet(${i})" class="px-2 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-extrabold">Buka PVR</button>
-              <button type="button" onclick="markEntityDeleted('${r.id}');opsGelRecords.splice(${i},1);saveStorage();renderOpsGelTable();renderOpsGelPvrSheet(0);" class="px-2 py-1 rounded-lg bg-rose-100 text-rose-800 text-[10px] font-extrabold">Hapus</button>
+              <button type="button" onclick="activeOpsPvrPreviewIdx=${i};renderOpsGelPvrSheet(${i})" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold">Buka PVR</button>
+              <button type="button" onclick="openEditOpsGelStatusModal(${i})" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10px] font-extrabold" title="Update Status, Tanggal PAID & Nomor GR">✎ GR / Status</button>
+              <button type="button" onclick="markEntityDeleted('${r.id}');opsGelRecords.splice(${i},1);saveStorage();renderOpsGelTable();renderOpsGelPvrSheet(0);" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-extrabold">Hapus</button>
             </div>
           </td>
         </tr>
-      `).join('') || `<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada pengajuan Operasional GA.</td></tr>`;
+      `;
+      }).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada pengajuan Operasional GA.</td></tr>`;
       renderOpsGelPvrSheet(opsGelRecords.length ? 0 : -1);
+    }
+
+    function openEditOpsGelStatusModal(idx) {
+      const r = opsGelRecords[idx];
+      if (!r) return;
+      const m = ROMAN_MONTHS[new Date().getMonth()];
+      const y = new Date().getFullYear();
+      const ptCode = (r.pt || 'GEL').toUpperCase();
+      const suggestedGr = r.noGr || `${ptCode}/GA/GR-____/${m}/${y}`;
+      openUniversalModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b pb-2.5">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10px] font-black">STATUS &amp; NOMOR GR OPERASIONAL GA</span>
+              <h3 class="text-base font-black text-slate-900 mt-0.5">✎ Update Keterangan Pengajuan, UNPAID / PAID, Tanggal &amp; Nomor GR</h3>
+              <p class="text-xs text-slate-500">${escapeHtml(ptCode)} • ${escapeHtml(r.applicant || '-')} (${escapeHtml(r.kategori || '-')}) — <b>${formatRupiah(r.total)}</b></p>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+          </div>
+          <form onsubmit="saveOpsGelStatusEdit(event, ${idx})" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-blue-800 mb-1">Keterangan Pengajuan *</label>
+                <select id="editOpsStatusPengajuan" class="w-full h-10 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/40 font-extrabold text-blue-950">
+                  <option value="Sudah Diajukan" ${(r.statusPengajuan || 'Sudah Diajukan') === 'Sudah Diajukan' ? 'selected' : ''}>Sudah Diajukan</option>
+                  <option value="Belum Diajukan" ${r.statusPengajuan === 'Belum Diajukan' ? 'selected' : ''}>Belum Diajukan</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-emerald-800 mb-1">Status Pembayaran *</label>
+                <select id="editOpsStatusBayar" onchange="const pd=getEl('editOpsPaidDateWrap');if(pd)pd.classList.toggle('opacity-50',this.value!=='PAID');" class="w-full h-10 px-3 text-xs border border-emerald-300 rounded-xl bg-emerald-50/40 font-extrabold text-emerald-950">
+                  <option value="UNPAID" ${r.statusBayar !== 'PAID' ? 'selected' : ''}>UNPAID (Belum Dibayar)</option>
+                  <option value="PAID" ${r.statusBayar === 'PAID' ? 'selected' : ''}>PAID (Sudah Dibayar / Lunas)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div id="editOpsPaidDateWrap" class="${r.statusBayar === 'PAID' ? '' : 'opacity-50'}">
+                <label class="block text-xs font-bold text-emerald-800 mb-1">Tanggal PAID (Tanggal Bayar)</label>
+                <input type="date" id="editOpsPaidDate" value="${escapeHtml(String(r.paidDate || getTodayIso()).slice(0, 10))}" class="w-full h-10 px-3 text-xs border border-emerald-300 rounded-xl bg-white font-semibold" />
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-bold text-slate-700">Nomor GR / PVR</label>
+                  <button type="button" onclick="setElVal('editOpsNoGr', '${escapeHtml(ptCode)}/GA/GR-____/${m}/${y}')" class="text-[10.5px] font-extrabold text-blue-600 hover:underline">+ Template GR</button>
+                </div>
+                <input type="text" id="editOpsNoGr" value="${escapeHtml(r.noGr || '')}" placeholder="${escapeHtml(suggestedGr)}" class="w-full h-10 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/30 font-mono font-black text-blue-950" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t">
+              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">✓ Simpan Status &amp; No. GR</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function saveOpsGelStatusEdit(e, idx) {
+      e.preventDefault();
+      const r = opsGelRecords[idx];
+      if (!r) return;
+      const newPengajuan = getElVal('editOpsStatusPengajuan', 'Sudah Diajukan');
+      const newBayar = getElVal('editOpsStatusBayar', 'UNPAID');
+      const newPaidDate = getElVal('editOpsPaidDate', getTodayIso());
+      const newGr = getElVal('editOpsNoGr', '').trim().toUpperCase();
+
+      r.statusPengajuan = newPengajuan;
+      r.statusBayar = newBayar;
+      r.noGr = newGr;
+      if (newBayar === 'PAID') {
+        r.paidDate = newPaidDate || getTodayIso();
+      } else {
+        r.paidDate = '';
+      }
+      r._updatedAt = Date.now();
+
+      saveStorage();
+      closeUniversalModal();
+      renderOpsGelTable();
+      activeOpsPvrPreviewIdx = idx;
+      renderOpsGelPvrSheet(idx);
+      showToast(
+        newBayar === 'PAID'
+          ? `Status diperbarui: ${newPengajuan} • PAID (Tgl: ${formatDateShort(r.paidDate)}, No. GR: ${newGr || '-'})`
+          : `Status diperbarui: ${newPengajuan} • UNPAID (No. GR: ${newGr || '-'})`,
+        'success'
+      );
     }
 
     function renderOpsGelPvrSheet(recordIdx = 0) {
@@ -5691,8 +6251,21 @@
         `;
         const curOpsBid = getElVal('opsRabBudgetId', '').trim();
         const curOpsBdesc = (getEl('opsRabBudgetId')?.selectedOptions?.[0]?.dataset?.label || '').trim();
+        const fYr = getElVal('opsRabYear', String(fYear));
+        const fMo = (getElVal('opsRabMonth', getMonthNameFromIsoDate(fDt)) || '').toUpperCase();
         setElText('opsDocBudgetId', curOpsBid || '-');
-        setElText('opsDocBudgetDesc', curOpsBdesc ? `Uraian Budget: ${curOpsBdesc}` : '');
+        if (curOpsBid) {
+          const live = getRabLiveSummary(activePtForKop, fYr, fMo, curOpsBid, curOpsBdesc);
+          const draftTotal = Array.from(document.querySelectorAll('#opsInputItemsBody tr')).reduce((acc, tr) => {
+            const q = Number(tr.querySelector('.ops-item-qty')?.value || 0);
+            const p = Number(tr.querySelector('.ops-item-price')?.value || 0);
+            return acc + (q * p);
+          }, 0);
+          const sisaSetelahDraft = live.sisa - draftTotal;
+          setElText('opsDocBudgetDesc', live.desc ? `Uraian Budget: ${live.desc}` : '');
+        } else {
+          setElText('opsDocBudgetDesc', '');
+        }
         requestAnimationFrame(fitPvrSheetsToViewport);
         return;
       }
@@ -5705,12 +6278,19 @@
       const rMonth = dtParts.length === 3 ? ROMAN_MONTHS[parseInt(dtParts[1], 10) - 1] : m;
       const rYear = dtParts.length === 3 ? dtParts[0] : y;
 
-      setElText('opsDocNoDisplay', `${activePtForKop}/GA/GR-____/${rMonth}/${rYear}`);
+      setElText('opsDocNoDisplay', (activeRec.noGr && activeRec.noGr.trim()) ? activeRec.noGr.trim() : `${activePtForKop}/GA/GR-____/${rMonth}/${rYear}`);
       setElText('opsDocFrom', activeRec.applicant || 'Eliza Putri Nadya');
       setElText('opsDocDate', formatDateIndo(dt));
       setElText('opsDocDueDate', formatDateIndo(addDaysIso(dt, 14)));
       setElText('opsDocBudgetId', activeRec.rabBudgetId || '-');
-      setElText('opsDocBudgetDesc', activeRec.rabBudgetLabel ? `Uraian Budget: ${activeRec.rabBudgetLabel}` : '');
+      if (activeRec.rabBudgetId) {
+        const opYr = String(activeRec.rabYear || rYear);
+        const opMo = String(activeRec.rabMonth || getMonthNameFromIsoDate(dt)).toUpperCase();
+        const live = getRabLiveSummary(activePtForKop, opYr, opMo, activeRec.rabBudgetId, activeRec.rabBudgetLabel);
+        setElText('opsDocBudgetDesc', live.desc ? `Uraian Budget: ${live.desc}` : '');
+      } else {
+        setElText('opsDocBudgetDesc', '');
+      }
 
       const items = Array.isArray(activeRec.items) && activeRec.items.length
         ? activeRec.items
@@ -5788,6 +6368,8 @@
         if (subEl) subEl.textContent = formatRupiah(sub);
       });
       setElText('opsDraftTotalLabel', `Total: ${formatRupiah(total)}`);
+      onOpsRabBudgetChange();
+      if (!opsGelRecords.length) renderOpsGelPvrSheet(-1);
     }
 
     function resetOpsGelForm() {
@@ -5837,12 +6419,18 @@
         reimbursementHeader: (getElVal('opsReimbursementHeaderInput', '').trim() || getEl('opsDocReimbursementHeader')?.textContent?.trim() || 'REIMBURSEMENT - TONY').toUpperCase(),
         items,
         total,
+        statusPengajuan: 'Sudah Diajukan',
+        statusBayar: 'UNPAID',
+        paidDate: '',
+        noGr: '',
         _updatedAt: Date.now()
       });
       saveStorage();
       resetOpsGelForm();
       renderOpsGelTable();
-      showToast('Pengajuan Operasional PT GEL tersimpan & tampil di PVR kanan!', 'success');
+      renderRabViews();
+      populateOpsRabDropdown();
+      showToast('Pengajuan Operasional tersimpan — Total PVR langsung mengurangi saldo RAB!', 'success');
     }
 
     function loadSampleOpsGel() {
@@ -5861,6 +6449,10 @@
           { name: 'Tinta Printer Epson 003 Full Set', qty: 2, unit: 'Set', price: 340000, subtotal: 680000 }
         ],
         total: 1260000,
+        statusPengajuan: 'Sudah Diajukan',
+        statusBayar: 'UNPAID',
+        paidDate: '',
+        noGr: '',
         _updatedAt: Date.now()
       });
       saveStorage();
@@ -5882,7 +6474,11 @@
         'Atas Nama': r.rekName,
         'Bank': r.rekBank,
         'Judul': r.title,
-        'Total Nominal': Number(r.total) || 0
+        'Total Nominal': Number(r.total) || 0,
+        'Keterangan Pengajuan': r.statusPengajuan || 'Sudah Diajukan',
+        'Status Bayar': r.statusBayar || 'UNPAID',
+        'Tanggal Bayar': r.paidDate || '',
+        'No. GR': r.noGr || ''
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
@@ -5890,7 +6486,860 @@
       XLSX.writeFile(wb, `Operasional_GA_PT_GEL_${getTodayIso()}.xlsx`);
     }
 
-    function toggleBulkPasteOpsModal(show) {
+
+    // =========================================================================
+    // MODUL 2B: PPC (PERMINTAAN PEMBAYARAN CASH) — MULTI-PT + LOGO DINAMIS
+    // =========================================================================
+    let activePpcPreviewIdx = -1;
+    let ppcDraftSignatures = { maker: '', reviewer: '', approver: '' };
+
+    function parseRupiahNumber(val) {
+      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+      const cleaned = String(val || '').replace(/[^0-9-]/g, '');
+      const n = parseInt(cleaned, 10);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function computePpcTotals(subtotal, adminFee, ppn11, pph21, pph15, pph23, pph22) {
+      const sub = Number(subtotal) || 0;
+      const adm = Number(adminFee) || 0;
+      const ppn = Number(ppn11) || 0;
+      const p21 = Number(pph21) || 0;
+      const p15 = Number(pph15) || 0;
+      const p23 = Number(pph23) || 0;
+      const p22 = Number(pph22) || 0;
+      const grandTotal = sub + adm + ppn - p21 - p15 - p23 - p22;
+      return { sub, adm, ppn, p21, p15, p23, p22, grandTotal };
+    }
+
+    function autoFillPpcTaxFromRates() {
+      const tbody = getEl('ppcInputItemsBody');
+      let subtotal = 0;
+      if (tbody) {
+        Array.from(tbody.children).forEach(tr => {
+          const qty = Number(tr.querySelector('.ppc-item-qty')?.value || 0);
+          const price = Number(tr.querySelector('.ppc-item-price')?.value || 0);
+          subtotal += qty * price;
+        });
+      }
+      if (subtotal <= 0) {
+        showToast('Isi nominal item pengajuan terlebih dahulu.', 'warning');
+        return;
+      }
+      setElVal('ppcPpn11', Math.round(subtotal * 0.11));
+      recalcPpcDraftTotal();
+      showToast('PPN 11% dihitung otomatis dari Subtotal.', 'info');
+    }
+
+    function onPpcPtChange() {
+      const selPt = getElVal('ppcPt', 'GEL') || 'GEL';
+      setElText('ppcHeaderTitle', `PPC (Permintaan Pembayaran Cash) — ${selPt}`);
+      const fDt = getElVal('ppcDate', getTodayIso());
+      const parts = fDt.split('-');
+      const rMonth = parts.length === 3 ? ROMAN_MONTHS[parseInt(parts[1], 10) - 1] : ROMAN_MONTHS[new Date().getMonth()];
+      const rYear = parts.length === 3 ? parts[0] : new Date().getFullYear();
+      const curNo = getElVal('ppcNoDoc', '').trim();
+      if (!curNo || /^[A-Z0-9-]+\/GA-III\/PPC-/.test(curNo)) {
+        setElVal('ppcNoDoc', `${selPt}/GA-III/PPC-____/${rMonth}/${rYear}`);
+      }
+      activePpcPreviewIdx = -1;
+      renderPpcDraftPreview();
+    }
+
+    function addPpcInputRow(def = {}) {
+      const tbody = getEl('ppcInputItemsBody');
+      if (!tbody) return;
+      const idx = tbody.children.length + 1;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="py-1.5 px-2 text-center font-bold text-slate-500 ppc-row-num">${idx}</td>
+        <td class="py-1.5 px-1.5"><input type="text" value="${escapeHtml(def.desc || '')}" placeholder="Uraian pembelian / reimbursement..." oninput="recalcPpcDraftTotal()" class="ppc-item-desc w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white" /></td>
+        <td class="py-1.5 px-1.5"><input type="number" value="${def.qty || 1}" min="1" oninput="recalcPpcDraftTotal()" class="ppc-item-qty w-full h-8 px-1.5 text-xs border border-slate-300 rounded-lg bg-white text-center font-bold" /></td>
+        <td class="py-1.5 px-1.5"><input type="number" value="${def.price || 0}" min="0" oninput="recalcPpcDraftTotal()" class="ppc-item-price w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white text-right font-bold" /></td>
+        <td class="py-1.5 px-2 text-right font-extrabold text-slate-900 ppc-row-sub">Rp 0</td>
+        <td class="py-1.5 px-1.5 text-center"><button type="button" onclick="this.closest('tr').remove();renumberPpcInputRows();recalcPpcDraftTotal();" class="text-rose-500 font-black">✕</button></td>
+      `;
+      tbody.appendChild(tr);
+      recalcPpcDraftTotal();
+    }
+
+    function addMultiplePpcInputRows(n) {
+      for (let i = 0; i < n; i++) addPpcInputRow();
+    }
+
+    function renumberPpcInputRows() {
+      const tbody = getEl('ppcInputItemsBody');
+      if (!tbody) return;
+      Array.from(tbody.children).forEach((tr, idx) => {
+        const cell = tr.querySelector('.ppc-row-num');
+        if (cell) cell.textContent = idx + 1;
+      });
+    }
+
+    function recalcPpcDraftTotal() {
+      const tbody = getEl('ppcInputItemsBody');
+      if (!tbody) return;
+      let subtotal = 0;
+      Array.from(tbody.children).forEach(tr => {
+        const qty = Number(tr.querySelector('.ppc-item-qty')?.value || 0);
+        const price = Number(tr.querySelector('.ppc-item-price')?.value || 0);
+        const sub = qty * price;
+        subtotal += sub;
+        const subEl = tr.querySelector('.ppc-row-sub');
+        if (subEl) subEl.textContent = formatRupiah(sub);
+      });
+      const totals = computePpcTotals(
+        subtotal,
+        getElVal('ppcAdminFee', 0),
+        getElVal('ppcPpn11', 0),
+        getElVal('ppcPph21', 0),
+        getElVal('ppcPph15', 0),
+        getElVal('ppcPph23', 0),
+        getElVal('ppcPph22', 0)
+      );
+      setElText('ppcDraftTotalLabel', `Grand Total: ${formatRupiah(totals.grandTotal)}`);
+      activePpcPreviewIdx = -1;
+      renderPpcDraftPreview();
+    }
+
+    function resetPpcForm() {
+      const tbody = getEl('ppcInputItemsBody');
+      if (tbody) tbody.innerHTML = '';
+      const today = getTodayIso();
+      setElVal('ppcDate', today);
+      setElVal('ppcDueDate', today);
+      const selPt = getElVal('ppcPt', 'GEL') || 'GEL';
+      const parts = today.split('-');
+      const rMonth = parts.length === 3 ? ROMAN_MONTHS[parseInt(parts[1], 10) - 1] : ROMAN_MONTHS[new Date().getMonth()];
+      const rYear = parts.length === 3 ? parts[0] : new Date().getFullYear();
+      setElVal('ppcNoDoc', `${selPt}/GA-III/PPC-____/${rMonth}/${rYear}`);
+      setElVal('ppcAdminFee', '0');
+      setElVal('ppcPpn11', '0');
+      setElVal('ppcPph21', '0');
+      setElVal('ppcPph15', '0');
+      setElVal('ppcPph23', '0');
+      setElVal('ppcPph22', '0');
+      setElVal('ppcCatatan', '');
+      ppcDraftSignatures = { maker: '', reviewer: '', approver: '' };
+      activePpcPreviewIdx = -1;
+      addPpcInputRow();
+      renderPpcDraftPreview();
+    }
+
+    function handleSavePpc(e) {
+      e.preventDefault();
+      const tbody = getEl('ppcInputItemsBody');
+      const items = [];
+      let subtotal = 0;
+      if (tbody) {
+        Array.from(tbody.children).forEach(tr => {
+          const desc = tr.querySelector('.ppc-item-desc')?.value?.trim();
+          const qty = Number(tr.querySelector('.ppc-item-qty')?.value || 1);
+          const price = Number(tr.querySelector('.ppc-item-price')?.value || 0);
+          if (desc) {
+            const sub = qty * price;
+            subtotal += sub;
+            items.push({ desc, qty, price, subtotal: sub });
+          }
+        });
+      }
+      if (!items.length) {
+        showToast('Isi minimal 1 item rincian pengajuan PPC.', 'warning');
+        return;
+      }
+      const totals = computePpcTotals(
+        subtotal,
+        getElVal('ppcAdminFee', 0),
+        getElVal('ppcPpn11', 0),
+        getElVal('ppcPph21', 0),
+        getElVal('ppcPph15', 0),
+        getElVal('ppcPph23', 0),
+        getElVal('ppcPph22', 0)
+      );
+      const pt = (getElVal('ppcPt', 'GEL') || 'GEL').toUpperCase();
+      const applicant = getElVal('ppcApplicant', '').trim();
+      const dt = getElVal('ppcDate', getTodayIso());
+      const dueDt = getElVal('ppcDueDate', dt);
+      const parts = dt.split('-');
+      const rMonth = parts.length === 3 ? ROMAN_MONTHS[parseInt(parts[1], 10) - 1] : ROMAN_MONTHS[new Date().getMonth()];
+      const rYear = parts.length === 3 ? parts[0] : new Date().getFullYear();
+      const noDoc = getElVal('ppcNoDoc', '').trim() || `${pt}/GA-III/PPC-____/${rMonth}/${rYear}`;
+
+      ppcRecords.unshift({
+        id: 'PPC-' + Date.now(),
+        pt,
+        noDoc,
+        date: dt,
+        dueDate: dueDt,
+        applicant,
+        dept: 'General Affair',
+        rekNo: getElVal('ppcRekNo', '').trim(),
+        rekName: getElVal('ppcRekName', '').trim().toUpperCase(),
+        rekBank: getElVal('ppcRekBank', '').trim().toUpperCase(),
+        adminFee: totals.adm,
+        ppn11: totals.ppn,
+        pph21: totals.p21,
+        pph15: totals.p15,
+        pph23: totals.p23,
+        pph22: totals.p22,
+        subtotal: totals.sub,
+        total: totals.grandTotal,
+        items,
+        catatan: getElVal('ppcCatatan', '').trim(),
+        maker: getElVal('ppcMaker', applicant).trim() || applicant,
+        reviewer: getElVal('ppcReviewer', 'Eunike').trim() || 'Eunike',
+        approver: getElVal('ppcApprover', 'Tony').trim() || 'Tony',
+        makerSign: ppcDraftSignatures.maker || '',
+        reviewerSign: ppcDraftSignatures.reviewer || '',
+        approverSign: ppcDraftSignatures.approver || '',
+        statusBayar: 'UNPAID',
+        paidDate: '',
+        adminNote: totals.adm > 0 ? `Biaya Admin Transfer Beda Bank: ${formatRupiah(totals.adm)}` : '',
+        _updatedAt: Date.now()
+      });
+
+      saveStorage();
+      resetPpcForm();
+      activePpcPreviewIdx = 0;
+      renderPpcTable();
+      showToast(`PPC ${pt} berhasil disimpan & ditampilkan di lembar A4!`, 'success');
+    }
+
+    function loadSamplePpc() {
+      ppcRecords.unshift({
+        id: 'PPC-SMP-' + Date.now(),
+        pt: 'GEL',
+        noDoc: 'GEL/GA-III/PPC-782/XI/2026',
+        date: '2026-11-24',
+        dueDate: '2026-11-24',
+        applicant: 'Charles Billy Sirait',
+        dept: 'General Affair',
+        rekNo: '2087-989-214',
+        rekName: 'MATTHER SIMON',
+        rekBank: 'BANK NEGARA INDONESIA',
+        adminFee: 0,
+        ppn11: 0,
+        pph21: 0,
+        pph15: 0,
+        pph23: 0,
+        pph22: 0,
+        subtotal: 383500,
+        total: 383500,
+        items: [
+          { desc: 'Reimbursement Biaya Pembelian Stamp Dater 2910/U (24 JAM) untuk Resepsionis tanggal 23 November 2026', qty: 1, price: 278000, subtotal: 278000 },
+          { desc: 'Reimbursement Biaya Pembelian Bantalan Stamp Classic 9051 small /no.1 untuk Resepsionis tanggal 23 November 2026', qty: 1, price: 53000, subtotal: 53000 },
+          { desc: 'Reimbursement Biaya Pembelian Tinta Stamp 70011 25 Ml untuk Resepsionis tanggal 23 November 2026', qty: 1, price: 52500, subtotal: 52500 }
+        ],
+        catatan: 'Reimbursement Biaya Pembelian Stamp Dater 2910/U (24 JAM), Bantalan Stamp Classic 9051,Small/No.1, dan Tinta Stamp 70011 25 Ml untuk Resepsionis tanggal 23 November 2026.',
+        maker: 'Charles Billy Sirait',
+        reviewer: 'Eunike',
+        approver: 'Tony',
+        makerSign: '',
+        reviewerSign: '',
+        approverSign: '',
+        statusBayar: 'UNPAID',
+        paidDate: '',
+        adminNote: '',
+        _updatedAt: Date.now()
+      });
+      saveStorage();
+      activePpcPreviewIdx = 0;
+      renderPpcTable();
+      showToast('Contoh pengajuan PPC (GEL/GA-III/PPC-782/XI/2026) ditambahkan.', 'info');
+    }
+
+    function onPpcSheetTaxInput() {
+      const subText = getEl('ppcDocSubtotalCell')?.textContent || '0';
+      const admText = getEl('ppcDocAdminCell')?.textContent || '0';
+      const ppnText = getEl('ppcDocPpn11Cell')?.textContent || '0';
+      const p21Text = getEl('ppcDocPph21Cell')?.textContent || '0';
+      const p15Text = getEl('ppcDocPph15Cell')?.textContent || '0';
+      const p23Text = getEl('ppcDocPph23Cell')?.textContent || '0';
+      const p22Text = getEl('ppcDocPph22Cell')?.textContent || '0';
+
+      const totals = computePpcTotals(
+        parseRupiahNumber(subText),
+        parseRupiahNumber(admText),
+        parseRupiahNumber(ppnText),
+        parseRupiahNumber(p21Text),
+        parseRupiahNumber(p15Text),
+        parseRupiahNumber(p23Text),
+        parseRupiahNumber(p22Text)
+      );
+
+      const gtCell = getEl('ppcDocGrandTotalCell');
+      if (gtCell) {
+        gtCell.textContent = totals.grandTotal !== 0 ? formatRupiah(totals.grandTotal) : 'Rp -';
+      }
+
+      if (activePpcPreviewIdx >= 0 && ppcRecords[activePpcPreviewIdx]) {
+        const rec = ppcRecords[activePpcPreviewIdx];
+        rec.adminFee = totals.adm;
+        rec.ppn11 = totals.ppn;
+        rec.pph21 = totals.p21;
+        rec.pph15 = totals.p15;
+        rec.pph23 = totals.p23;
+        rec.pph22 = totals.p22;
+        rec.total = totals.grandTotal;
+        rec._updatedAt = Date.now();
+        saveStorage();
+        const tbody = getEl('ppcTableBody');
+        if (tbody && tbody.children[activePpcPreviewIdx]) {
+          const totalTd = tbody.children[activePpcPreviewIdx].children[3];
+          if (totalTd) {
+            totalTd.innerHTML = `<div>${formatRupiah(rec.total)}</div>${Number(rec.adminFee) > 0 ? `<div class="text-[9.5px] text-blue-700 font-bold">+Admin ${formatRupiah(rec.adminFee)}</div>` : ''}`;
+          }
+        }
+      } else {
+        setElVal('ppcAdminFee', totals.adm);
+        setElVal('ppcPpn11', totals.ppn);
+        setElVal('ppcPph21', totals.p21);
+        setElVal('ppcPph15', totals.p15);
+        setElVal('ppcPph23', totals.p23);
+        setElVal('ppcPph22', totals.p22);
+        setElText('ppcDraftTotalLabel', `Grand Total: ${formatRupiah(totals.grandTotal)}`);
+      }
+    }
+
+    function openPpcSignaturePad(roleKey) {
+      const roleLabels = {
+        maker: 'Dibuat Oleh',
+        reviewer: 'Diketahui Oleh',
+        approver: 'Disetujui Oleh'
+      };
+      const activeRec = (activePpcPreviewIdx >= 0 && ppcRecords[activePpcPreviewIdx]) ? ppcRecords[activePpcPreviewIdx] : null;
+      const personName = activeRec
+        ? (roleKey === 'maker' ? activeRec.maker : roleKey === 'reviewer' ? activeRec.reviewer : activeRec.approver)
+        : (roleKey === 'maker' ? (getElVal('ppcMaker') || getElVal('ppcApplicant') || 'Charles Billy Sirait') : roleKey === 'reviewer' ? (getElVal('ppcReviewer') || 'Eunike') : (getElVal('ppcApprover') || 'Tony'));
+
+      openUniversalModal(`
+        <div class="space-y-3">
+          <div class="flex items-center justify-between border-b pb-2">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10px] font-black">TTD DIGITAL PPC</span>
+              <h3 class="text-base font-black text-slate-900 mt-0.5">✍️ Tanda Tangan: ${roleLabels[roleKey]} (${escapeHtml(personName || '-')})</h3>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+          </div>
+          <div class="border-2 border-dashed border-slate-300 rounded-2xl bg-white p-2 flex flex-col items-center">
+            <canvas id="ppcSignCanvas" width="420" height="160" class="w-full max-w-[420px] h-[160px] bg-slate-50 rounded-xl border border-slate-200 touch-none cursor-crosshair"></canvas>
+            <div class="text-[11px] text-slate-500 mt-1.5">Goreskan tanda tangan di kotak di atas atau unggah gambar TTD transparan/PNG</div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="clearPpcSignCanvas()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Bersihkan</button>
+              <label class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold cursor-pointer">
+                📁 Upload Gambar TTD
+                <input type="file" accept="image/*" onchange="handleUploadPpcSignImage(this.files, '${roleKey}')" class="hidden" />
+              </label>
+            </div>
+            <button type="button" onclick="savePpcSignCanvas('${roleKey}')" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">✓ Pasang ke Kotak TTD</button>
+          </div>
+        </div>
+      `);
+
+      requestAnimationFrame(() => {
+        const canvas = getEl('ppcSignCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        let drawing = false;
+        const getPos = (ev) => {
+          const rect = canvas.getBoundingClientRect();
+          const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+          const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+          return {
+            x: (clientX - rect.left) * (canvas.width / rect.width),
+            y: (clientY - rect.top) * (canvas.height / rect.height)
+          };
+        };
+        const startDraw = (ev) => {
+          drawing = true;
+          const p = getPos(ev);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ev.preventDefault();
+        };
+        const moveDraw = (ev) => {
+          if (!drawing) return;
+          const p = getPos(ev);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+          ev.preventDefault();
+        };
+        const endDraw = () => { drawing = false; };
+        canvas.addEventListener('mousedown', startDraw);
+        canvas.addEventListener('mousemove', moveDraw);
+        window.addEventListener('mouseup', endDraw, { once: false });
+        canvas.addEventListener('touchstart', startDraw, { passive: false });
+        canvas.addEventListener('touchmove', moveDraw, { passive: false });
+        canvas.addEventListener('touchend', endDraw);
+      });
+    }
+
+    function clearPpcSignCanvas() {
+      const canvas = getEl('ppcSignCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function applyPpcSignatureDataUrl(roleKey, dataUrl) {
+      if (activePpcPreviewIdx >= 0 && ppcRecords[activePpcPreviewIdx]) {
+        const rec = ppcRecords[activePpcPreviewIdx];
+        if (roleKey === 'maker') rec.makerSign = dataUrl;
+        if (roleKey === 'reviewer') rec.reviewerSign = dataUrl;
+        if (roleKey === 'approver') rec.approverSign = dataUrl;
+        rec._updatedAt = Date.now();
+        saveStorage();
+        renderPpcSheet(activePpcPreviewIdx);
+      } else {
+        ppcDraftSignatures[roleKey] = dataUrl;
+        renderPpcDraftPreview();
+      }
+    }
+
+    function savePpcSignCanvas(roleKey) {
+      const canvas = getEl('ppcSignCanvas');
+      if (!canvas) return;
+      const dataUrl = canvas.toDataURL('image/png');
+      applyPpcSignatureDataUrl(roleKey, dataUrl);
+      closeUniversalModal();
+      showToast('Tanda tangan digital berhasil dipasang di kotak PPC!', 'success');
+    }
+
+    function handleUploadPpcSignImage(files, roleKey) {
+      const file = files && files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        applyPpcSignatureDataUrl(roleKey, String(reader.result || ''));
+        closeUniversalModal();
+        showToast('Gambar tanda tangan berhasil dipasang di kotak PPC!', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPpcSignature(roleKey) {
+      applyPpcSignatureDataUrl(roleKey, '');
+      showToast('Tanda tangan dihapus dari kotak.', 'info');
+    }
+
+    function renderPpcTable() {
+      const tbody = getEl('ppcTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = ppcRecords.map((r, i) => {
+        const isPaid = r.statusBayar === 'PAID';
+        const paidDateLabel = r.paidDate ? formatDateShort(r.paidDate) : '';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-2.5 align-middle">${i + 1}</td>
+            <td class="py-2 px-2.5 align-middle">${formatDateShort(r.date)}</td>
+            <td class="py-2 px-2.5 align-middle">
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9.5px] font-black">${escapeHtml(r.pt || 'GEL')}</span>
+                <span class="font-bold text-slate-900">${escapeHtml(r.applicant || '-')}</span>
+              </div>
+              <div class="text-[10px] text-slate-500 font-mono">${escapeHtml(r.noDoc || '-')} • A/N ${escapeHtml(r.rekName || '-')}</div>
+            </td>
+            <td class="py-2 px-2.5 text-right font-black text-emerald-800 align-middle">
+              <div>${formatRupiah(r.total)}</div>
+              ${Number(r.adminFee) > 0 ? `<div class="text-[9.5px] text-blue-700 font-bold">+Admin ${formatRupiah(r.adminFee)}</div>` : ''}
+            </td>
+            <td class="py-2 px-2.5 text-center align-middle">
+              <div class="flex flex-col items-center gap-1">
+                <button type="button" onclick="openEditPpcModal(${i})" class="px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold ${isPaid ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300'}" title="Klik untuk ubah UNPAID / PAID & Tanggal Pembayaran">
+                  ${isPaid ? 'PAID' : 'UNPAID'}
+                </button>
+                ${isPaid && paidDateLabel ? `<span class="text-[9.5px] font-bold text-emerald-700">Tgl Bayar: ${paidDateLabel}</span>` : `<span class="text-[9.5px] text-slate-400">Belum Dibayar</span>`}
+              </div>
+            </td>
+            <td class="py-2 px-2.5 text-center align-middle">
+              <div class="flex items-center justify-center gap-1">
+                <button type="button" onclick="activePpcPreviewIdx=${i};renderPpcSheet(${i})" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold">Buka PPC</button>
+                <button type="button" onclick="openEditPpcModal(${i})" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10px] font-extrabold" title="Edit PPC, Pajak, Status UNPAID/PAID, Tanggal Pembayaran & Biaya Admin">✎ Edit</button>
+                <button type="button" onclick="markEntityDeleted('${r.id}');ppcRecords.splice(${i},1);saveStorage();renderPpcTable();" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-extrabold">Hapus</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada pengajuan PPC (Permintaan Pembayaran Cash).</td></tr>`;
+
+      if (ppcRecords.length) {
+        const idxToShow = (activePpcPreviewIdx >= 0 && ppcRecords[activePpcPreviewIdx]) ? activePpcPreviewIdx : 0;
+        renderPpcSheet(idxToShow);
+      } else {
+        renderPpcDraftPreview();
+      }
+    }
+
+    function openEditPpcModal(idx) {
+      const r = ppcRecords[idx];
+      if (!r) return;
+      const ptOptions = Object.keys(PT_FULL_INFO).map(code =>
+        `<option value="${code}" ${code === (r.pt || 'GEL') ? 'selected' : ''}>${code} — ${escapeHtml(PT_FULL_INFO[code].fullName)}</option>`
+      ).join('');
+      openUniversalModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b pb-2.5">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10px] font-black">EDIT &amp; UPDATE STATUS PPC</span>
+              <h3 class="text-base font-black text-slate-900 mt-0.5">✎ Edit PPC, Pajak, Status UNPAID / PAID &amp; Tanggal Pembayaran</h3>
+              <p class="text-xs text-slate-500">${escapeHtml(r.noDoc || '-')} — <b>${formatRupiah(r.total)}</b></p>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+          </div>
+          <form onsubmit="savePpcEditModal(event, ${idx})" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Entitas Perusahaan (PT) *</label>
+                <select id="editPpcPt" class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-amber-50/40 font-extrabold">${ptOptions}</select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nomor PPC *</label>
+                <input type="text" id="editPpcNoDoc" required value="${escapeHtml(r.noDoc || '')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono font-bold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-emerald-800 mb-1">Status Pembayaran *</label>
+                <select id="editPpcStatusBayar" class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-emerald-50/40 font-extrabold text-emerald-950">
+                  <option value="UNPAID" ${r.statusBayar !== 'PAID' ? 'selected' : ''}>UNPAID (Belum Dibayar)</option>
+                  <option value="PAID" ${r.statusBayar === 'PAID' ? 'selected' : ''}>PAID (Sudah Dibayar)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-emerald-800 mb-1">Tanggal Pembayaran (PAID)</label>
+                <input type="date" id="editPpcPaidDate" value="${escapeHtml(String(r.paidDate || getTodayIso()).slice(0, 10))}" class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-white font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-blue-800 mb-1">Biaya Admin Beda Bank (Rp)</label>
+                <input type="number" id="editPpcAdminFee" min="0" value="${Number(r.adminFee) || 0}" class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/40 font-extrabold text-blue-950" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+              <div>
+                <label class="block text-[10px] font-bold text-emerald-800 mb-0.5">+ PPN 11%</label>
+                <input type="number" id="editPpcPpn11" min="0" value="${Number(r.ppn11) || 0}" class="w-full h-8 px-2 text-xs border border-emerald-300 rounded-lg bg-white font-bold text-right" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-rose-800 mb-0.5">- PPH 21</label>
+                <input type="number" id="editPpcPph21" min="0" value="${Number(r.pph21) || 0}" class="w-full h-8 px-2 text-xs border border-rose-300 rounded-lg bg-white font-bold text-right" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-rose-800 mb-0.5">- PPH 15</label>
+                <input type="number" id="editPpcPph15" min="0" value="${Number(r.pph15) || 0}" class="w-full h-8 px-2 text-xs border border-rose-300 rounded-lg bg-white font-bold text-right" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-rose-800 mb-0.5">- PPH 23</label>
+                <input type="number" id="editPpcPph23" min="0" value="${Number(r.pph23) || 0}" class="w-full h-8 px-2 text-xs border border-rose-300 rounded-lg bg-white font-bold text-right" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-rose-800 mb-0.5">- PPH 22</label>
+                <input type="number" id="editPpcPph22" min="0" value="${Number(r.pph22) || 0}" class="w-full h-8 px-2 text-xs border border-rose-300 rounded-lg bg-white font-bold text-right" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">No. Rekening Tujuan *</label>
+                <input type="text" id="editPpcRekNo" required value="${escapeHtml(r.rekNo || '')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Atas Nama (A/N) *</label>
+                <input type="text" id="editPpcRekName" required value="${escapeHtml(r.rekName || '')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Bank *</label>
+                <input type="text" id="editPpcRekBank" required value="${escapeHtml(r.rekBank || '')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold uppercase" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan Biaya Admin / Tambahan</label>
+              <input type="text" id="editPpcAdminNote" value="${escapeHtml(r.adminNote || '')}" placeholder="Misal: Biaya Admin Transfer Beda Bank Rp 6.500" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Catatan PPC</label>
+              <textarea id="editPpcCatatan" rows="2" class="w-full p-2.5 text-xs border border-slate-300 rounded-xl bg-white">${escapeHtml(r.catatan || '')}</textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t">
+              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">✓ Simpan Perubahan PPC</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function savePpcEditModal(e, idx) {
+      e.preventDefault();
+      const r = ppcRecords[idx];
+      if (!r) return;
+      r.pt = (getElVal('editPpcPt', r.pt || 'GEL') || 'GEL').toUpperCase();
+      r.noDoc = getElVal('editPpcNoDoc', r.noDoc).trim();
+      r.statusBayar = getElVal('editPpcStatusBayar', 'UNPAID');
+      const paidDt = getElVal('editPpcPaidDate', getTodayIso());
+      r.paidDate = r.statusBayar === 'PAID' ? (paidDt || getTodayIso()) : '';
+
+      const sub = (Array.isArray(r.items) ? r.items : []).reduce((acc, it) => acc + (Number(it.subtotal) || 0), 0) || Number(r.subtotal) || 0;
+      const totals = computePpcTotals(
+        sub,
+        getElVal('editPpcAdminFee', 0),
+        getElVal('editPpcPpn11', 0),
+        getElVal('editPpcPph21', 0),
+        getElVal('editPpcPph15', 0),
+        getElVal('editPpcPph23', 0),
+        getElVal('editPpcPph22', 0)
+      );
+      r.subtotal = totals.sub;
+      r.adminFee = totals.adm;
+      r.ppn11 = totals.ppn;
+      r.pph21 = totals.p21;
+      r.pph15 = totals.p15;
+      r.pph23 = totals.p23;
+      r.pph22 = totals.p22;
+      r.total = totals.grandTotal;
+
+      r.rekNo = getElVal('editPpcRekNo', r.rekNo).trim();
+      r.rekName = getElVal('editPpcRekName', r.rekName).trim().toUpperCase();
+      r.rekBank = getElVal('editPpcRekBank', r.rekBank).trim().toUpperCase();
+      const customAdminNote = getElVal('editPpcAdminNote', '').trim();
+      r.adminNote = customAdminNote || (r.adminFee > 0 ? `Biaya Admin Transfer Beda Bank: ${formatRupiah(r.adminFee)}` : '');
+      r.catatan = getElVal('editPpcCatatan', '').trim();
+      r._updatedAt = Date.now();
+
+      saveStorage();
+      closeUniversalModal();
+      activePpcPreviewIdx = idx;
+      renderPpcTable();
+      showToast(
+        r.statusBayar === 'PAID'
+          ? `PPC ${r.pt} diperbarui: PAID (Tgl Bayar: ${formatDateShort(r.paidDate)})`
+          : `PPC ${r.pt} berhasil diperbarui!`,
+        'success'
+      );
+    }
+
+    function renderPpcDraftPreview() {
+      const pt = (getElVal('ppcPt', 'GEL') || 'GEL').toUpperCase();
+      const dt = getElVal('ppcDate', getTodayIso());
+      const dueDt = getElVal('ppcDueDate', dt);
+      const applicant = getElVal('ppcApplicant', '').trim() || 'Charles Billy Sirait';
+      const rekNo = getElVal('ppcRekNo', '').trim() || '2087-989-214';
+      const rekName = (getElVal('ppcRekName', '').trim() || 'MATTHER SIMON').toUpperCase();
+      const rekBank = (getElVal('ppcRekBank', '').trim() || 'BANK NEGARA INDONESIA').toUpperCase();
+      const catatan = getElVal('ppcCatatan', '').trim() || '-';
+      const maker = getElVal('ppcMaker', '').trim() || applicant;
+      const reviewer = getElVal('ppcReviewer', '').trim() || 'Eunike';
+      const approver = getElVal('ppcApprover', '').trim() || 'Tony';
+      const parts = dt.split('-');
+      const rMonth = parts.length === 3 ? ROMAN_MONTHS[parseInt(parts[1], 10) - 1] : ROMAN_MONTHS[new Date().getMonth()];
+      const rYear = parts.length === 3 ? parts[0] : new Date().getFullYear();
+      const noDoc = getElVal('ppcNoDoc', '').trim() || `${pt}/GA-III/PPC-____/${rMonth}/${rYear}`;
+
+      const tbody = getEl('ppcInputItemsBody');
+      const items = [];
+      let subtotal = 0;
+      if (tbody) {
+        Array.from(tbody.children).forEach(tr => {
+          const desc = tr.querySelector('.ppc-item-desc')?.value?.trim();
+          const qty = Number(tr.querySelector('.ppc-item-qty')?.value || 1);
+          const price = Number(tr.querySelector('.ppc-item-price')?.value || 0);
+          if (desc || price > 0) {
+            const sub = qty * price;
+            subtotal += sub;
+            items.push({ desc: desc || 'Pengajuan Pembayaran Cash', qty, price, subtotal: sub });
+          }
+        });
+      }
+      if (!items.length) {
+        items.push({ desc: `Pengajuan Pembayaran Cash ${PT_FULL_INFO[pt]?.fullName || 'PT. ' + pt}`, qty: 1, price: 0, subtotal: 0 });
+      }
+      const totals = computePpcTotals(
+        subtotal,
+        getElVal('ppcAdminFee', 0),
+        getElVal('ppcPpn11', 0),
+        getElVal('ppcPph21', 0),
+        getElVal('ppcPph15', 0),
+        getElVal('ppcPph23', 0),
+        getElVal('ppcPph22', 0)
+      );
+      renderPpcSheetObject({
+        pt,
+        noDoc,
+        date: dt,
+        dueDate: dueDt,
+        applicant,
+        dept: 'General Affair',
+        rekNo,
+        rekName,
+        rekBank,
+        adminFee: totals.adm,
+        ppn11: totals.ppn,
+        pph21: totals.p21,
+        pph15: totals.p15,
+        pph23: totals.p23,
+        pph22: totals.p22,
+        subtotal: totals.sub,
+        total: totals.grandTotal,
+        items,
+        catatan,
+        maker,
+        reviewer,
+        approver,
+        makerSign: ppcDraftSignatures.maker || '',
+        reviewerSign: ppcDraftSignatures.reviewer || '',
+        approverSign: ppcDraftSignatures.approver || '',
+        adminNote: totals.adm > 0 ? `Biaya Admin Transfer Beda Bank: ${formatRupiah(totals.adm)}` : ''
+      });
+    }
+
+    function renderPpcSheet(recordIdx = 0) {
+      const rec = ppcRecords[recordIdx];
+      if (!rec) { renderPpcDraftPreview(); return; }
+      renderPpcSheetObject(rec);
+    }
+
+    function renderPpcSheetObject(rec) {
+      const ptCode = (rec.pt || 'GEL').toUpperCase();
+      const ptInfo = PT_FULL_INFO[ptCode] || { fullName: 'PT. ' + ptCode };
+
+      // Logo berubah otomatis sesuai entitas PT yang diajukan
+      const kopBox = getEl('ppcKopContainer');
+      if (kopBox) kopBox.innerHTML = buildPtKopLogoMarkup(ptCode);
+
+      setElText('ppcDocNoDisplay', rec.noDoc || `${ptCode}/GA-III/PPC-____/XI/2026`);
+      setElText('ppcDocKepada', `Finance ${ptInfo.fullName}`);
+      setElText('ppcDocFrom', rec.applicant || 'Charles Billy Sirait');
+      setElText('ppcDocDept', rec.dept || 'General Affair');
+      setElText('ppcDocDate', formatDateIndo(rec.date || getTodayIso()));
+      setElText('ppcDocDueDate', formatDateIndo(rec.dueDate || rec.date || getTodayIso()));
+
+      const items = Array.isArray(rec.items) && rec.items.length ? rec.items : [{ desc: '-', qty: 1, price: 0, subtotal: 0 }];
+      const subtotal = items.reduce((acc, it) => acc + (Number(it.subtotal) || 0), 0);
+      const totals = computePpcTotals(
+        subtotal,
+        rec.adminFee,
+        rec.ppn11,
+        rec.pph21,
+        rec.pph15,
+        rec.pph23,
+        rec.pph22
+      );
+
+      const body = getEl('ppcDocBody');
+      if (body) {
+        const itemRows = items.map((it, idx) => `
+          <tr>
+            <td class="text-center">${idx + 1}</td>
+            <td>${escapeHtml(it.desc || '-')}</td>
+            <td class="text-center">${Number(it.qty) || 1}</td>
+            <td class="text-right whitespace-nowrap">${Number(it.price) > 0 ? formatRupiah(it.price) : 'Rp -'}</td>
+            <td class="text-right font-bold whitespace-nowrap">${Number(it.subtotal) > 0 ? formatRupiah(it.subtotal) : 'Rp -'}</td>
+          </tr>
+        `).join('');
+
+        const adminRow = totals.adm > 0 ? `
+          <tr>
+            <td colspan="4" class="text-right font-bold text-[10px]">BIAYA ADMIN TRANSFER (BEDA BANK)</td>
+            <td id="ppcDocAdminCell" contenteditable="true" oninput="onPpcSheetTaxInput()" class="text-right font-bold whitespace-nowrap">${formatRupiah(totals.adm)}</td>
+          </tr>
+        ` : `<tr class="hidden"><td colspan="4"></td><td id="ppcDocAdminCell">0</td></tr>`;
+
+        body.innerHTML = `
+          ${itemRows}
+          <tr>
+            <td colspan="4" class="text-right font-bold">SUBTOTAL</td>
+            <td id="ppcDocSubtotalCell" class="text-right font-bold whitespace-nowrap">${totals.sub > 0 ? formatRupiah(totals.sub) : 'Rp -'}</td>
+          </tr>
+          ${adminRow}
+          <tr>
+            <td colspan="4" class="text-right font-bold text-[10px]">PPN 11%</td>
+            <td id="ppcDocPpn11Cell" contenteditable="true" oninput="onPpcSheetTaxInput()" class="text-right whitespace-nowrap">${totals.ppn > 0 ? formatRupiah(totals.ppn) : 'Rp -'}</td>
+          </tr>
+          <tr>
+            <td colspan="4" class="text-right font-bold text-[10px]">PPH 21 (2.5%)</td>
+            <td id="ppcDocPph21Cell" contenteditable="true" oninput="onPpcSheetTaxInput()" class="text-right whitespace-nowrap">${totals.p21 > 0 ? formatRupiah(totals.p21) : 'Rp -'}</td>
+          </tr>
+          <tr>
+            <td colspan="4" class="text-right font-bold text-[10px]">PPH 15 (1.5%)</td>
+            <td id="ppcDocPph15Cell" contenteditable="true" oninput="onPpcSheetTaxInput()" class="text-right whitespace-nowrap">${totals.p15 > 0 ? formatRupiah(totals.p15) : 'Rp -'}</td>
+          </tr>
+          <tr>
+            <td colspan="4" class="text-right font-bold text-[10px]">PPH 23 (2%)</td>
+            <td id="ppcDocPph23Cell" contenteditable="true" oninput="onPpcSheetTaxInput()" class="text-right whitespace-nowrap">${totals.p23 > 0 ? formatRupiah(totals.p23) : 'Rp -'}</td>
+          </tr>
+          <tr>
+            <td colspan="4" class="text-right font-bold text-[10px]">PPH 22 (1.5%)</td>
+            <td id="ppcDocPph22Cell" contenteditable="true" oninput="onPpcSheetTaxInput()" class="text-right whitespace-nowrap">${totals.p22 > 0 ? formatRupiah(totals.p22) : 'Rp -'}</td>
+          </tr>
+          <tr>
+            <td colspan="4" class="text-right font-bold">GRAND TOTAL</td>
+            <td id="ppcDocGrandTotalCell" class="text-right font-bold whitespace-nowrap">${totals.grandTotal !== 0 ? formatRupiah(totals.grandTotal) : 'Rp -'}</td>
+          </tr>
+        `;
+      }
+
+      setElText('ppcDocRekNameLine', `REKENING A.N ${(rec.rekName || '-').toUpperCase()}`);
+      setElText('ppcDocRekNoLine', rec.rekNo || '-');
+      setElText('ppcDocRekBankLine', (rec.rekBank || '-').toUpperCase());
+      const adminNoteTxt = rec.adminNote || (totals.adm > 0 ? `Keterangan: Biaya Admin Transfer Beda Bank sebesar ${formatRupiah(totals.adm)}` : '');
+      setElText('ppcDocAdminNoteLine', adminNoteTxt);
+
+      const makerSignCell = getEl('ppcDocMakerSignCell');
+      if (makerSignCell) {
+        makerSignCell.innerHTML = rec.makerSign ? `<img src="${rec.makerSign}" alt="TTD Dibuat Oleh" class="max-h-14 mx-auto object-contain" />` : '';
+      }
+      const reviewerSignCell = getEl('ppcDocReviewerSignCell');
+      if (reviewerSignCell) {
+        reviewerSignCell.innerHTML = rec.reviewerSign ? `<img src="${rec.reviewerSign}" alt="TTD Diketahui Oleh" class="max-h-14 mx-auto object-contain" />` : '';
+      }
+      const approverSignCell = getEl('ppcDocApproverSignCell');
+      if (approverSignCell) {
+        approverSignCell.innerHTML = rec.approverSign ? `<img src="${rec.approverSign}" alt="TTD Disetujui Oleh" class="max-h-14 mx-auto object-contain" />` : '';
+      }
+
+      setElText('ppcDocMakerName', rec.maker || rec.applicant || 'Charles Billy Sirait');
+      setElText('ppcDocReviewerName', rec.reviewer || 'Eunike');
+      setElText('ppcDocApproverName', rec.approver || 'Tony');
+      setElText('ppcDocCatatanBody', rec.catatan || '-');
+
+      requestAnimationFrame(fitPvrSheetsToViewport);
+    }
+
+    function exportPpcExcel() {
+      if (typeof XLSX === 'undefined') return;
+      const rows = ppcRecords.map((r, i) => ({
+        'No.': i + 1,
+        'Entitas PT': r.pt || 'GEL',
+        'No. PPC': r.noDoc || '',
+        'Tanggal': r.date || '',
+        'Due Date': r.dueDate || '',
+        'Pengaju': r.applicant || '',
+        'Rekening A/N': r.rekName || '',
+        'No. Rekening': r.rekNo || '',
+        'Bank': r.rekBank || '',
+        'Subtotal': Number(r.subtotal) || 0,
+        'Biaya Admin Beda Bank': Number(r.adminFee) || 0,
+        'PPN 11%': Number(r.ppn11) || 0,
+        'PPH 21 (2.5%)': Number(r.pph21) || 0,
+        'PPH 15 (1.5%)': Number(r.pph15) || 0,
+        'PPH 23 (2%)': Number(r.pph23) || 0,
+        'PPH 22 (1.5%)': Number(r.pph22) || 0,
+        'Grand Total': Number(r.total) || 0,
+        'Status Bayar': r.statusBayar || 'UNPAID',
+        'Tanggal Pembayaran': r.paidDate || '',
+        'Catatan': r.catatan || ''
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'PPC_PEMBAYARAN_CASH');
+      XLSX.writeFile(wb, `PPC_Permintaan_Pembayaran_Cash_${getTodayIso()}.xlsx`);
+    }
+
+        function toggleBulkPasteOpsModal(show) {
       if (!show) { closeUniversalModal(); return; }
       openUniversalModal(`
         <div class="space-y-3">
@@ -9257,6 +10706,9 @@
       }
       saveStorage();
       renderRekapTable();
+      renderRabViews();
+      populateTicketingRabDropdown();
+      populatePvrRabDropdown();
       renderPvrPreview(true);
       resetBookingForm();
     }
@@ -10669,15 +12121,33 @@
       setElText('pvrActiveItemCount', activeItems.length);
       const selBox = getEl('pvrSelectableItemsBox');
       if (selBox) {
-        selBox.innerHTML = ptItems.map(r => `
-          <label class="flex items-center justify-between gap-2 p-2 rounded-xl bg-white border border-amber-200 text-xs cursor-pointer">
-            <span class="flex items-center gap-2 min-w-0">
-              <input type="checkbox" ${(!pvrFilterBySelectionOnly || selectedPvrRecordIds.has(r.id)) ? 'checked' : ''} onchange="if(!pvrFilterBySelectionOnly){ptItemsForInit('${pt}');}pvrFilterBySelectionOnly=true;if(this.checked)selectedPvrRecordIds.add('${r.id}');else selectedPvrRecordIds.delete('${r.id}');renderPvrPreview(false);" class="accent-amber-600" />
-              <span class="font-bold truncate">${escapeHtml(r.nama)} — ${escapeHtml(r.rute)} <span class="text-[10px] text-slate-400">(${formatDateShort(r.tanggalOrder)})</span></span>
-            </span>
-            <span class="font-black text-blue-900 shrink-0">${formatRupiah(r.nominal)}</span>
-          </label>
-        `).join('') || `<p class="text-[11px] text-emerald-800 font-bold italic">✓ Tidak ada item UNPAID tersisa untuk PT ${escapeHtml(pt)}.</p>`;
+        selBox.innerHTML = ptItems.map(r => {
+          const isPaid = r.statusBayar === 'PAID';
+          const ketPengajuan = r.statusPengajuan || 'Sudah Diajukan';
+          const isSudah = ketPengajuan === 'Sudah Diajukan';
+          return `
+          <div class="p-2 rounded-xl bg-white border ${isPaid ? 'border-emerald-300 bg-emerald-50/40' : 'border-amber-200'} text-xs space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 min-w-0 cursor-pointer">
+                <input type="checkbox" ${(!pvrFilterBySelectionOnly || selectedPvrRecordIds.has(r.id)) ? 'checked' : ''} onchange="if(!pvrFilterBySelectionOnly){ptItemsForInit('${pt}');}pvrFilterBySelectionOnly=true;if(this.checked)selectedPvrRecordIds.add('${r.id}');else selectedPvrRecordIds.delete('${r.id}');renderPvrPreview(false);" class="accent-amber-600 shrink-0" />
+                <span class="font-bold truncate">${escapeHtml(r.nama)} — ${escapeHtml(r.rute)} <span class="text-[10px] text-slate-400">(${formatDateShort(r.tanggalOrder)})</span></span>
+              </label>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="font-black text-blue-900">${formatRupiah(r.nominal)}</span>
+                <button type="button" onclick="openEditPvrItemModal('${r.id}')" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-800 border border-slate-300 text-[10px] font-extrabold" title="Edit Item PVR, Mata Budget, Status & Nomor GR">
+                  ✎ Edit
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 pl-5 text-[10px]">
+              <span class="px-1.5 py-0.5 rounded-full font-extrabold ${isSudah ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-700'}">${escapeHtml(ketPengajuan)}</span>
+              <span class="px-1.5 py-0.5 rounded-full font-extrabold ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${isPaid ? 'PAID' : 'UNPAID'}</span>
+              <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono font-bold">GR: ${escapeHtml(r.noGr || '-')}</span>
+              ${r.rabBudgetId ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 font-mono font-bold truncate max-w-[195px]" title="${escapeHtml(r.rabBudgetLabel || r.rabBudgetId)}">${escapeHtml(r.rabBudgetId)}</span>` : ''}
+            </div>
+          </div>
+        `;
+        }).join('') || `<p class="text-[11px] text-emerald-800 font-bold italic">✓ Tidak ada item sesuai filter untuk PT ${escapeHtml(pt)}.</p>`;
       }
 
       setElText('docKepada', `Finance PT ${pt}`);
@@ -10698,17 +12168,65 @@
         `).join('') || `<tr><td colspan="6" class="text-center py-4 text-slate-400">Belum ada item UNPAID dipilih pada PVR ini.</td></tr>`;
       }
       recalcPvrSheetTotals();
-      const firstBudgetItem = activeItems.find(x => x && x.rabBudgetId);
-      const curPvrRabId = getElVal('pvrRabBudgetId', '').trim();
-      const curPvrRabLabel = (getEl('pvrRabBudgetId')?.selectedOptions?.[0]?.dataset?.label || '').trim();
-      const curFormBudgetId = getElVal('fRabBudgetId', '').trim();
-      const curFormBudgetLabel = (getEl('fRabBudgetId')?.selectedOptions?.[0]?.dataset?.label || '').trim();
-      const displayBid = curPvrRabId || firstBudgetItem?.rabBudgetId || curFormBudgetId || '-';
-      const displayBdesc = curPvrRabId
-        ? curPvrRabLabel
-        : (firstBudgetItem?.rabBudgetLabel || (firstBudgetItem?.rabBudgetId ? '' : curFormBudgetLabel));
-      setElText('docTicketingBudgetId', displayBid);
-      setElText('docTicketingBudgetDesc', displayBdesc ? `Uraian Budget: ${displayBdesc}` : '');
+      // Kumpulkan SEMUA Mata Budget RAB (dari item di PVR ini + s/d 3 dropdown Mata Budget RAB yang dipilih)
+      const fallbackYr = getElVal('pvrRabYear', getYearFromIsoDate(getElVal('pvrTglPengajuan', getTodayIso())));
+      const fallbackMo = (getElVal('pvrRabMonth', getMonthNameFromIsoDate(getElVal('pvrTglPengajuan', getTodayIso()))) || '').toUpperCase();
+      const chosenDropdownBudgets = getSelectedPvrDropdownBudgets();
+      const curPvrRabId = chosenDropdownBudgets[0]?.bId || '';
+      const curPvrRabLabel = chosenDropdownBudgets[0]?.label || '';
+
+      const budgetGroups = new Map();
+      activeItems.forEach(item => {
+        const bId = String(item.rabBudgetId || curPvrRabId || '').trim();
+        if (!bId) return;
+        const bYr = String(item.rabYear || fallbackYr);
+        const bMo = String(item.rabMonth || fallbackMo).toUpperCase();
+        const key = `${bId}|${bYr}|${bMo}`;
+        if (!budgetGroups.has(key)) {
+          budgetGroups.set(key, {
+            bId,
+            yr: bYr,
+            mo: bMo,
+            label: item.rabBudgetLabel || (bId === curPvrRabId ? curPvrRabLabel : ''),
+            pvrNominal: 0,
+            count: 0
+          });
+        }
+        const grp = budgetGroups.get(key);
+        grp.pvrNominal += Number(item.nominal) || 0;
+        grp.count += 1;
+      });
+
+      chosenDropdownBudgets.forEach(ch => {
+        const key = `${ch.bId}|${fallbackYr}|${fallbackMo}`;
+        if (!budgetGroups.has(key)) {
+          budgetGroups.set(key, {
+            bId: ch.bId,
+            yr: fallbackYr,
+            mo: fallbackMo,
+            label: ch.label,
+            pvrNominal: 0,
+            count: 0
+          });
+        }
+      });
+
+      const multiContainer = getEl('docTicketingMultiBudgetList');
+      if (multiContainer) {
+        if (budgetGroups.size > 0) {
+          const rowsHtml = Array.from(budgetGroups.values()).map((grp, i) => {
+            const live = getRabLiveSummary(pt, grp.yr, grp.mo, grp.bId, grp.label);
+            return `
+              <div class="${i > 0 ? 'mt-0.5' : ''}">
+                <span class="font-mono font-extrabold text-[8.8pt]">${budgetGroups.size > 1 ? (i + 1) + '. ' : ''}${escapeHtml(grp.bId)}</span>${live.desc ? ` — <span class="font-sans font-bold">${escapeHtml(live.desc)}</span>` : ''}
+              </div>
+            `;
+          }).join('');
+          multiContainer.innerHTML = rowsHtml;
+        } else {
+          multiContainer.innerHTML = `<div class="font-mono font-extrabold">- (Belum ada Mata Budget RAB dipilih pada item PVR ini)</div>`;
+        }
+      }
       requestAnimationFrame(fitPvrSheetsToViewport);
     }
 
@@ -10788,6 +12306,7 @@
       let count = 0;
       records.forEach(r => {
         if (r.pt === pt && r.statusBayar !== 'PAID' && (!pvrFilterBySelectionOnly || selectedPvrRecordIds.has(r.id))) {
+          r.statusPengajuan = 'Sudah Diajukan';
           r.statusBayar = 'PAID';
           r.paidDate = tglPengajuan;
           if (noPvrDoc && !r.noGr) r.noGr = noPvrDoc;
@@ -10800,6 +12319,169 @@
       renderRekapTable();
       renderPvrPreview(false);
       showToast(`${count} item PVR PT ${pt} ditandai PAID — terkunci dari antrian PVR berikutnya.`, 'success');
+    }
+
+    function applyPvrActionToActiveItems() {
+      const pt = getElVal('pvrPtSelect', 'EPM');
+      const vFilter = getElVal('pvrVendorFilter', 'ALL');
+      const sFilter = getElVal('pvrStatusFilter', 'UNPAID');
+      const dFilter = getElVal('pvrDivisiFilter', 'ALL');
+      const tglPengajuan = getElVal('pvrTglPengajuan', getTodayIso());
+      const newKetPengajuan = getElVal('pvrBulkStatusPengajuan', 'Sudah Diajukan');
+      const newStatusBayar = getElVal('pvrBulkStatusBayar', 'UNPAID');
+      const newNoGr = getElVal('pvrBulkNoGr', '').trim().toUpperCase();
+
+      let count = 0;
+      records.forEach(r => {
+        const inScope = r.pt === pt &&
+          (vFilter === 'ALL' || r.vendor === vFilter) &&
+          (sFilter === 'ALL' ? r.statusBayar !== 'PAID' : r.statusBayar === sFilter) &&
+          (dFilter === 'ALL' || (r.divisi || 'GA') === dFilter) &&
+          (!pvrFilterBySelectionOnly || selectedPvrRecordIds.has(r.id));
+        if (inScope) {
+          r.statusPengajuan = newKetPengajuan;
+          r.statusBayar = newStatusBayar;
+          if (newNoGr) r.noGr = newNoGr;
+          if (newStatusBayar === 'PAID') {
+            r.paidDate = r.paidDate || tglPengajuan;
+            selectedPvrRecordIds.delete(r.id);
+          } else {
+            r.paidDate = '';
+          }
+          r._updatedAt = Date.now();
+          count++;
+        }
+      });
+
+      if (!count) {
+        showToast('Tidak ada item PVR aktif yang dipilih untuk diperbarui.', 'warning');
+        return;
+      }
+      if (newNoGr) setElVal('pvrNoDoc', newNoGr);
+      saveStorage();
+      renderRekapTable();
+      renderRabViews();
+      renderPvrPreview(false);
+      showToast(`${count} item PVR diperbarui (${newKetPengajuan} • ${newStatusBayar}${newNoGr ? ' • GR: ' + newNoGr : ''}).`, 'success');
+    }
+
+    function openEditPvrItemModal(recId) {
+      const r = records.find(x => x.id === recId);
+      if (!r) return;
+      const ptNorm = normalizeRabPtCode(r.pt || 'GEL');
+      const yr = String(r.rabYear || getYearFromIsoDate(r.tanggalOrder) || '2026');
+      const mo = String(r.rabMonth || getMonthNameFromIsoDate(r.tanggalOrder) || 'NOVEMBER').toUpperCase();
+      let matches = rabRecords.filter(x => x.ptCode === ptNorm && String(x.tahun) === yr && String(x.bulan || '').toUpperCase() === mo);
+      if (!matches.length) {
+        const seen = new Set();
+        matches = rabRecords.filter(x => x.ptCode === ptNorm && !seen.has(x.budgetId) && seen.add(x.budgetId));
+      }
+      const budgetOpts = `<option value="">-- Pilih Mata Budget RAB --</option>` + matches.map(b => {
+        const desc = String(b.description || '').split('\n')[0].slice(0, 55);
+        return `<option value="${escapeHtml(b.budgetId)}" data-label="${escapeHtml(desc)}" ${b.budgetId === r.rabBudgetId ? 'selected' : ''}>${escapeHtml(b.budgetId)} | ${escapeHtml(desc)}</option>`;
+      }).join('');
+
+      const m = ROMAN_MONTHS[new Date().getMonth()];
+      const y = new Date().getFullYear();
+      const suggestedGr = r.noGr || `${r.pt || 'GEL'}/GA/GR-____/${m}/${y}`;
+
+      openUniversalModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b pb-2.5">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10px] font-black">EDIT ITEM PVR &amp; RAB</span>
+              <h3 class="text-base font-black text-slate-900 mt-0.5">✎ Edit Detail Pengajuan PVR, Status &amp; Nomor GR</h3>
+              <p class="text-xs text-slate-500">${escapeHtml(r.pt)} • ${escapeHtml(r.invoice || '-')}</p>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+          </div>
+          <form onsubmit="savePvrItemModalEdit(event, '${r.id}')" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Penumpang / Tamu *</label>
+                <input type="text" id="editPvrNama" required value="${escapeHtml(r.nama || '')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Rute / Nama Hotel *</label>
+                <input type="text" id="editPvrRute" required value="${escapeHtml(r.rute || '')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nominal (Rp) *</label>
+                <input type="number" id="editPvrNominal" required value="${Number(r.nominal) || 0}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold text-blue-950" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-blue-800 mb-1">Keterangan Pengajuan *</label>
+                <select id="editPvrStatusPengajuan" class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/40 font-extrabold text-blue-950">
+                  <option value="Sudah Diajukan" ${(r.statusPengajuan || 'Sudah Diajukan') === 'Sudah Diajukan' ? 'selected' : ''}>Sudah Diajukan</option>
+                  <option value="Belum Diajukan" ${r.statusPengajuan === 'Belum Diajukan' ? 'selected' : ''}>Belum Diajukan</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-emerald-800 mb-1">Status Pembayaran *</label>
+                <select id="editPvrStatusBayar" class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-emerald-50/40 font-extrabold text-emerald-950">
+                  <option value="UNPAID" ${r.statusBayar !== 'PAID' ? 'selected' : ''}>UNPAID</option>
+                  <option value="PAID" ${r.statusBayar === 'PAID' ? 'selected' : ''}>PAID</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nomor GR</label>
+                <input type="text" id="editPvrNoGr" value="${escapeHtml(r.noGr || '')}" placeholder="${escapeHtml(suggestedGr)}" class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/30 font-mono font-black text-blue-950" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-amber-900 mb-1">Mata Budget RAB</label>
+                <select id="editPvrRabBudgetId" class="w-full h-9 px-2.5 text-xs border border-amber-300 rounded-xl bg-amber-50/40 font-bold text-slate-900">${budgetOpts}</select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Uraian Keterangan di Lembar PVR</label>
+              <textarea id="editPvrKeterangan" rows="2" class="w-full p-2.5 text-xs border border-slate-300 rounded-xl bg-white">${escapeHtml(r.pvrKeterangan || '')}</textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t">
+              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold">✓ Simpan Perubahan</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function savePvrItemModalEdit(e, recId) {
+      e.preventDefault();
+      const r = records.find(x => x.id === recId);
+      if (!r) return;
+      r.nama = getElVal('editPvrNama', r.nama).trim();
+      r.rute = getElVal('editPvrRute', r.rute).trim();
+      r.nominal = Number(getElVal('editPvrNominal', r.nominal)) || 0;
+      r.statusPengajuan = getElVal('editPvrStatusPengajuan', 'Sudah Diajukan');
+      r.statusBayar = getElVal('editPvrStatusBayar', 'UNPAID');
+      r.noGr = getElVal('editPvrNoGr', '').trim().toUpperCase();
+      const bSel = getEl('editPvrRabBudgetId');
+      if (bSel) {
+        r.rabBudgetId = bSel.value.trim();
+        r.rabBudgetLabel = (bSel.selectedOptions?.[0]?.dataset?.label || '').trim();
+      }
+      const ket = getElVal('editPvrKeterangan', '').trim();
+      if (ket) r.pvrKeterangan = ket;
+      if (r.statusBayar === 'PAID') {
+        r.paidDate = r.paidDate || getTodayIso();
+        selectedPvrRecordIds.delete(r.id);
+      } else {
+        r.paidDate = '';
+      }
+      r._updatedAt = Date.now();
+
+      saveStorage();
+      closeUniversalModal();
+      renderRekapTable();
+      renderRabViews();
+      populateTicketingRabDropdown();
+      populatePvrRabDropdown();
+      renderPvrPreview(false);
+      showToast('Perubahan item PVR & potongan RAB berhasil disimpan!', 'success');
     }
 
     // =========================================================================
@@ -11241,6 +12923,7 @@
       try { loadStorage(); } catch (e) {}
       try { resetBookingForm(); } catch (e) {}
       try { resetOpsGelForm(); } catch (e) {}
+      try { resetPpcForm(); } catch (e) {}
       try { resetStnkForm(); } catch (e) {}
       try { resetSewaLvForm(); } catch (e) {}
       try { switchKartuAksesType('NEW_JOIN'); } catch (e) {}
