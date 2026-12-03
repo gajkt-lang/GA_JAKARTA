@@ -7522,7 +7522,7 @@
             <td colspan="4" class="text-right font-bold text-[10px]">BIAYA ADMIN TRANSFER (BEDA BANK)</td>
             <td id="ppcDocAdminCell" contenteditable="true" oninput="onPpcSheetTaxInput()" class="text-right font-bold whitespace-nowrap">${formatRupiah(totals.adm)}</td>
           </tr>
-        ` : `<tr class="hidden"><td colspan="4"></td><td id="ppcDocAdminCell">0</td></tr>`;
+        ` : `<tr class="hidden"><td colspan="4"></td><td id="ppcDocAdminCellHidden">0</td></tr>`;
 
         body.innerHTML = `
           ${itemRows}
@@ -8679,7 +8679,7 @@
       }
 
       pagesContainer.innerHTML = pagesChunks.map((pg, pIdx) => `
-        <div ${pIdx === 0 ? 'id="kaA4Sheet"' : ''} class="ka-a4-letterhead-sheet">
+        <div ${pIdx === 0 ? 'data-sheet-page="1"' : ''} class="ka-a4-letterhead-sheet">
           <div style="font-family:'Times New Roman',Times,serif;color:#000000;font-size:9.2pt;line-height:1.22;">
             ${pg.isFirst ? headerBlockHtml : ''}
             ${buildKartuAksesTableHtml(typeKey, pg.rows, pg.startNo)}
@@ -9252,6 +9252,14 @@
               if (mNames[mIdx]) bulanJoin = mNames[mIdx];
             }
 
+            const normFasStatus = rawSt => {
+              const s = String(rawSt || '').trim().toUpperCase();
+              if (!s || s === 'YA' || s === 'PERLU' || s.includes('PROSES')) return 'ON PROSES';
+              if (s.includes('DONE') || s.includes('SUDAH') || s === 'SELESAI') return 'DONE';
+              if (s === 'TIDAK' || s.includes('TIDAK') || s === 'NO' || s === '-') return 'TIDAK PERLU';
+              return 'ON PROSES';
+            };
+
             const existing = fasilitasRecords.find(x => x.nama.toUpperCase() === nama.toUpperCase() && x.tglMulai === tglIso);
             if (!existing) {
               fasilitasRecords.push({
@@ -9264,8 +9272,8 @@
                 kantor: String(r[5] || 'PT GEL - HEAD OFFICE').trim(),
                 tglMulai: tglIso,
                 statusJoin: String(r[7] || 'NEW').trim().toUpperCase() || 'NEW',
-                laptopStatus: String(r[8] || '').trim().toUpperCase() || 'ON PROSES',
-                kartuAksesStatus: String(r[9] || '').trim().toUpperCase() || 'ON PROSES',
+                laptopStatus: normFasStatus(r[8]),
+                kartuAksesStatus: normFasStatus(r[9]),
                 keterangan: String(r[10] || '').trim(),
                 nikKtp: '',
                 alamatKtp: '',
@@ -11046,7 +11054,8 @@
 
         const leg1Text = formatFlightLegClause(maskapaiHotel, flightNoRoom, pnrNights, rute, departIso);
         let leg2Text = '';
-        if (jenis === 'FLIGHT' && (rute2 || flightNo2 || maskapai2 || date2)) {
+        const hasExplicitLeg2 = Boolean(rute2 || flightNo2 || maskapai2);
+        if (jenis === 'FLIGHT' && hasExplicitLeg2) {
           let effectiveRute2 = rute2;
           if (!effectiveRute2 && rute) {
             const clean = rute.replace(/\s+/g, '');
@@ -11058,7 +11067,7 @@
             flightNo2,
             pnr2 || pnrNights,
             effectiveRute2,
-            date2
+            date2 || returnIso || departIso
           );
         }
 
@@ -11286,6 +11295,12 @@
       customPvrTextEdited = false;
       setElVal('fTanggalOrder', getTodayIso());
       setElVal('fDepartDate', getTodayIso());
+      setElVal('fReturnDate', '');
+      setElVal('fMaskapai2', '');
+      setElVal('fFlightNo2', '');
+      setElVal('fPnr2', '');
+      setElVal('fRute2', '');
+      setElVal('fDate2', '');
       const box = getEl('passengerRowsContainer');
       if (box) { box.innerHTML = ''; addPassengerRow(); }
       onServiceTypeChange();
@@ -11756,16 +11771,27 @@
       }
 
       if (parsed.jenis === 'FLIGHT') {
-        const iataBlacklist = new Set(['MR', 'MRS', 'MDF', 'EPM', 'GEL', 'GSM', 'GSJ', 'KMC', 'QIN', 'SIP', 'TER', 'KKS', 'ARC', 'PNR', 'PDF', 'JAN', 'FEB', 'MAR', 'APR', 'MEI', 'MAY', 'JUN', 'JUL', 'AGU', 'AUG', 'SEP', 'OKT', 'OCT', 'NOV', 'DES', 'DEC', 'WIB', 'WITA', 'WIT', 'IDR', 'TAX', 'PPN', 'PPH', 'GA', 'JT', 'QG', 'ID', 'IU', 'IP', 'SQ', 'TR', 'AK', 'QZ', 'MH', 'CX', 'EK', 'QR', 'VIA', 'NON', 'ALL', 'FOR', 'THE', 'AND', 'PER', 'DIN', 'KTT', 'HO', 'NIK', 'KTP', 'SHE', 'PGU', 'CUS', 'MER', 'CC', 'GRD', 'TN', 'GK', 'SUB', 'TAL']);
-        const normalizedUpper = upper.replace(/Ι/g, 'I');
-        const iataMatches = [...normalizedUpper.matchAll(/\b([A-Z]{3})\s*(?:-|–|—|→|TO|KE)\s*([A-Z]{3})\b/g)];
+        const iataBlacklist = new Set(['MR', 'MRS', 'MDF', 'EPM', 'GEL', 'GSM', 'GSJ', 'KMC', 'QIN', 'SIP', 'TER', 'KKS', 'ARC', 'PNR', 'PDF', 'JAN', 'FEB', 'MAR', 'APR', 'MEI', 'MAY', 'JUN', 'JUL', 'AGU', 'AUG', 'SEP', 'OKT', 'OCT', 'NOV', 'DES', 'DEC', 'WIB', 'WITA', 'WIT', 'IDR', 'TAX', 'PPN', 'PPH', 'GA', 'JT', 'QG', 'ID', 'IU', 'IP', 'SQ', 'TR', 'AK', 'QZ', 'MH', 'CX', 'EK', 'QR', 'VIA', 'NON', 'ALL', 'FOR', 'THE', 'AND', 'PER', 'DIN', 'KTT', 'HO', 'NIK', 'KTP', 'SHE', 'PGU', 'CUS', 'MER', 'CC', 'GRD', 'TN', 'GK', 'TAL', 'HUT', 'DRS', 'IR', 'ST', 'SH', 'SE', 'MM', 'SPD', 'SKM', 'AMD', 'SKP', 'SOS', 'PSI', 'KOM', 'APT', 'AKT', 'BIN', 'ABD', 'MUH', 'NUR', 'SRI', 'AYU', 'EKA', 'DWI', 'TRI', 'ADI', 'ARI', 'EDI', 'EKO', 'Rudi', 'NON', 'REF', 'BPG', 'COC', 'APP', 'GET', 'WEB', 'WWW', 'COM', 'ORG', 'NET']);
+        // Prioritaskan pola eksplisit dari teks dokumen PDF terlebih dahulu (sebelum nama file) agar nama penumpang seperti "S HUT - PNK" tidak salah terbaca sebagai kode bandara!
+        const rawUpper = String(rawText || '').toUpperCase().replace(/Ι/g, 'I');
+        const fullUpper = upper.replace(/Ι/g, 'I');
         const uniqueRoutes = [];
-        for (const m of iataMatches) {
-          if (!iataBlacklist.has(m[1]) && !iataBlacklist.has(m[2]) && m[1] !== m[2]) {
-            const rt = `${m[1]} - ${m[2]}`;
+        const collectRoutesFrom = (srcStr, strictKnownIata) => {
+          const iataMatches = [...srcStr.matchAll(/\b([A-Z]{3})\s*(?:-|–|—|→|TO|KE)\s*([A-Z]{3})\b/g)];
+          for (const m of iataMatches) {
+            const c1 = m[1], c2 = m[2];
+            if (c1 === c2 || iataBlacklist.has(c1) || iataBlacklist.has(c2)) continue;
+            if (strictKnownIata && (!IATA_CITY_MAP[c1] || !IATA_CITY_MAP[c2])) continue;
+            const rt = `${c1} - ${c2}`;
             if (!uniqueRoutes.includes(rt)) uniqueRoutes.push(rt);
           }
-        }
+        };
+        // 1. Cari rute dengan kode bandara resmi di dalam isi PDF
+        collectRoutesFrom(rawUpper, true);
+        // 2. Fallback: cari di gabungan nama file + PDF dengan kode bandara resmi
+        if (!uniqueRoutes.length) collectRoutesFrom(fullUpper, true);
+        // 3. Fallback terakhir: kode 3 huruf apa saja di isi PDF yang lolos blacklist
+        if (!uniqueRoutes.length) collectRoutesFrom(rawUpper, false);
         if (uniqueRoutes.length) {
           parsed.rute = uniqueRoutes[0];
           if (uniqueRoutes.length > 1) parsed.rute2 = uniqueRoutes[1];
@@ -11962,11 +11988,12 @@
         setElVal('fHotelNightsDisplay', String(nights));
         setElVal('fPnrNights', String(nights));
       }
-      setElVal('fMaskapai2', parsed.maskapai2 || '');
-      setElVal('fFlightNo2', parsed.flightNo2 || '');
-      setElVal('fPnr2', parsed.pnr2 || '');
-      setElVal('fRute2', parsed.rute2 || '');
-      setElVal('fDate2', parsed.date2 || '');
+      const hasLeg2 = Boolean(parsed.rute2 || parsed.flightNo2 || parsed.maskapai2);
+      setElVal('fMaskapai2', hasLeg2 ? (parsed.maskapai2 || '') : '');
+      setElVal('fFlightNo2', hasLeg2 ? (parsed.flightNo2 || '') : '');
+      setElVal('fPnr2', hasLeg2 ? (parsed.pnr2 || '') : '');
+      setElVal('fRute2', hasLeg2 ? (parsed.rute2 || '') : '');
+      setElVal('fDate2', hasLeg2 ? (parsed.date2 || '') : '');
       if (parsed.invoice) setElVal('fInvoice', parsed.invoice);
       if (parsed.receiptCode) setElVal('fReceiptCode', parsed.receiptCode);
       if (parsed.nominal > 0) setElVal('fNominal', parsed.nominal);
@@ -11992,16 +12019,21 @@
         setElText(`slot${slotNum}FileLabel`, list.length > 1 ? `${list.length} file dipilih` : list[0].name);
         setElText('pairedSlotStatusText', `Memproses ${list[0].name}...`);
 
+        const newlySlotParsed = [];
         for (const file of list) {
           const text = await extractTextFromPdfFile(file);
           const parsed = parseTravelPdfText(text, file.name);
           if (slotNum === 3) pairedSlots[3].push(parsed);
           else pairedSlots[slotNum] = parsed;
-          pdfQueue.push(parsed);
+          newlySlotParsed.push(parsed);
         }
 
         const allParsed = [pairedSlots[1], pairedSlots[2], ...(pairedSlots[3] || [])].filter(Boolean);
         const merged = mergeMatchingTravelDocs(allParsed);
+
+        const existingRaw = pdfQueue.flatMap(item => item._rawDocs || [item]);
+        const combinedGroups = groupAndMergeBatchDocs([...existingRaw, ...newlySlotParsed]);
+        pdfQueue = combinedGroups.map(m => ({ ...m, _rawDocs: [m] }));
 
         applyParsedDataToForm(merged);
         renderPdfQueueList();
@@ -12338,49 +12370,137 @@
     }
 
     function mergeMatchingTravelDocs(docs) {
-      const merged = { passengers: [] };
+      const merged = { passengers: [], sourceFiles: [] };
       const seenPax = new Set();
-      docs.forEach(d => {
-        if (!d) return;
-        ['pt', 'jenis', 'maskapai', 'flightNo', 'pnr', 'rute', 'maskapai2', 'flightNo2', 'pnr2', 'rute2', 'date2', 'tanggalOrder', 'issueTime', 'payment', 'departDate', 'returnDate', 'invoice', 'receiptCode', 'divisi', 'vendor', 'keperluan'].forEach(k => {
-          if (d[k] && (!merged[k] || k === 'receiptCode' || k === 'invoice')) merged[k] = d[k];
-        });
+      // Urutkan agar E-Ticket / Departure Flight diproses lebih dulu, diikuti Return Flight, Receipt, lalu Surat Perdin
+      const sortedDocs = [...docs].filter(Boolean).sort((a, b) => {
+        const score = d => (d.isOriginatingDoc ? 1 : (d.isReturnLegDoc ? 2 : (d.nominal > 0 ? 3 : 4)));
+        return score(a) - score(b);
+      });
+
+      sortedDocs.forEach(d => {
+        if (d.fileName && !merged.sourceFiles.includes(d.fileName)) {
+          merged.sourceFiles.push(d.fileName);
+        }
+        // Jika ada 2 e-ticket terpisah (Pergi + Pulang dengan PNR/Flight berbeda namun 1 Booking ID / kesatuan perjalanan):
+        if (
+          d.jenis === 'FLIGHT' &&
+          merged.jenis === 'FLIGHT' &&
+          merged.rute &&
+          d.rute &&
+          d.rute !== merged.rute &&
+          !merged.rute2 &&
+          (d.isReturnLegDoc || (d.flightNo && d.flightNo !== merged.flightNo) || (d.pnr && d.pnr !== merged.pnr))
+        ) {
+          merged.maskapai2 = d.maskapai || merged.maskapai;
+          merged.flightNo2 = d.flightNo || '';
+          merged.pnr2 = d.pnr || merged.pnr || '';
+          merged.rute2 = d.rute;
+          merged.date2 = d.departDate || d.returnDate || merged.departDate || '';
+          if (d.departDate && merged.departDate && d.departDate !== merged.departDate) {
+            merged.returnDate = d.departDate;
+          }
+        } else {
+          ['pt', 'jenis', 'maskapai', 'flightNo', 'pnr', 'rute', 'maskapai2', 'flightNo2', 'pnr2', 'rute2', 'date2', 'tanggalOrder', 'issueTime', 'payment', 'departDate', 'returnDate', 'invoice', 'receiptCode', 'divisi', 'vendor', 'keperluan'].forEach(k => {
+            if (d[k] && (!merged[k] || k === 'receiptCode' || k === 'invoice' || k === 'tanggalOrder' || k === 'issueTime' || k === 'payment')) {
+              merged[k] = d[k];
+            }
+          });
+        }
         if (Number(d.nominal) > (Number(merged.nominal) || 0)) merged.nominal = Number(d.nominal);
         if (Number(d.roomsCount) > 1) merged.roomsCount = Number(d.roomsCount);
         (d.passengers || []).forEach(p => {
-          if (p?.name && !seenPax.has(p.name)) {
-            seenPax.add(p.name);
-            merged.passengers.push(p);
+          if (!p?.name) return;
+          const normKey = p.name.replace(/[^A-Z]/g, '');
+          const existingPax = merged.passengers.find(ep => ep.name.replace(/[^A-Z]/g, '') === normKey);
+          if (!existingPax) {
+            seenPax.add(normKey);
+            merged.passengers.push({ ...p });
+          } else {
+            if (p.role && !existingPax.role) existingPax.role = p.role;
+            if (p.title && existingPax.title === 'Mr.' && p.title !== 'Mr.') existingPax.title = p.title;
           }
         });
       });
+      merged.fileName = merged.sourceFiles.length > 1
+        ? `${merged.sourceFiles[0]} (+${merged.sourceFiles.length - 1} lampiran)`
+        : (merged.sourceFiles[0] || 'Dokumen PDF');
       return merged;
+    }
+
+    function groupAndMergeBatchDocs(rawDocs) {
+      const groups = [];
+      const findGroupIndex = (doc) => {
+        const inv = String(doc.invoice || '').replace(/\D/g, '');
+        const rec = String(doc.receiptCode || '').replace(/\D/g, '');
+        const pnr = String(doc.pnr || '').trim().toUpperCase();
+        const paxSet = new Set((doc.passengers || []).map(p => String(p.name || '').replace(/[^A-Z]/g, '')).filter(Boolean));
+
+        for (let i = 0; i < groups.length; i++) {
+          const g = groups[i];
+          // 1. Cocok berdasarkan No. Invoice / Booking ID Traveloka / Tiket.com yang sama (1 kesatuan E-Ticket + Receipt + Perdin)
+          if (inv && g.some(x => String(x.invoice || '').replace(/\D/g, '') === inv)) return i;
+          // 2. Cocok berdasarkan No. Receipt 19 digit yang sama
+          if (rec && g.some(x => String(x.receiptCode || '').replace(/\D/g, '') === rec)) return i;
+          // 3. Cocok berdasarkan Kode Booking (PNR) + Tanggal Keberangkatan yang sama
+          if (pnr && pnr.length === 6 && g.some(x => String(x.pnr || '').toUpperCase() === pnr && (!doc.departDate || !x.departDate || x.departDate === doc.departDate))) return i;
+          // 4. Cocok jika salah satu dokumen adalah Surat Perdin / dokumen tanpa nominal & tanpa invoice, dan nama penumpangnya sama persis
+          const isSupportDoc = !inv && !rec && !(Number(doc.nominal) > 0);
+          const groupHasSupport = g.some(x => !String(x.invoice || '').replace(/\D/g, '') && !String(x.receiptCode || '').replace(/\D/g, '') && !(Number(x.nominal) > 0));
+          if ((isSupportDoc || groupHasSupport) && paxSet.size > 0) {
+            const gPax = new Set(g.flatMap(x => (x.passengers || []).map(p => String(p.name || '').replace(/[^A-Z]/g, '')).filter(Boolean)));
+            const overlap = [...paxSet].some(n => gPax.has(n));
+            if (overlap) return i;
+          }
+        }
+        return -1;
+      };
+
+      rawDocs.forEach(doc => {
+        if (!doc) return;
+        const idx = findGroupIndex(doc);
+        if (idx >= 0) groups[idx].push(doc);
+        else groups.push([doc]);
+      });
+
+      return groups.map(grp => mergeMatchingTravelDocs(grp));
     }
 
     async function handleBatchPdfFiles(files) {
       if (!files || !files.length) return;
+      const newlyParsed = [];
       for (const f of Array.from(files)) {
         const txt = await extractTextFromPdfFile(f);
-        pdfQueue.push(parseTravelPdfText(txt, f.name));
+        newlyParsed.push(parseTravelPdfText(txt, f.name));
       }
+      // Gabungkan seluruh dokumen yang merupakan 1 kesatuan transaksi (E-Ticket + Receipt + Perdin) menjadi 1 entri tunggal!
+      const existingRaw = pdfQueue.flatMap(item => item._rawDocs || [item]);
+      const combinedGroups = groupAndMergeBatchDocs([...existingRaw, ...newlyParsed]);
+      pdfQueue = combinedGroups.map(m => ({ ...m, _rawDocs: [m] }));
+
       renderPdfQueueList();
-      if (pdfQueue.length) applyParsedDataToForm(mergeMatchingTravelDocs(pdfQueue));
-      showToast(`${files.length} file PDF berhasil dibaca ke antrian.`, 'success');
+      if (pdfQueue.length) applyParsedDataToForm(pdfQueue[pdfQueue.length - 1]);
+      showToast(`${files.length} file PDF dibaca & digabungkan otomatis menjadi ${pdfQueue.length} kesatuan transaksi.`, 'success');
     }
 
     function renderPdfQueueList() {
       const box = getEl('pdfQueueList');
       setElText('pdfQueueCount', pdfQueue.length);
       if (!box) return;
-      box.innerHTML = pdfQueue.map((q, i) => `
+      box.innerHTML = pdfQueue.map((q, i) => {
+        const mergedBadge = (q.sourceFiles && q.sourceFiles.length > 1)
+          ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9.5px] font-black ml-1">${q.sourceFiles.length} Dokumen Tergabung</span>`
+          : '';
+        return `
         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
-            <div class="font-extrabold text-slate-900 truncate">${escapeHtml(q.fileName || 'Dokumen PDF')}</div>
-            <div class="text-[10px] text-slate-600">${escapeHtml(q.pt || '-')} • ${escapeHtml(q.maskapai || q.jenis)} • ${formatRupiah(q.nominal)}</div>
+            <div class="font-extrabold text-slate-900 truncate">${escapeHtml(q.fileName || 'Dokumen PDF')}${mergedBadge}</div>
+            <div class="text-[10px] text-slate-600">${escapeHtml(q.pt || '-')} • ${escapeHtml(q.maskapai || q.jenis)} • ${escapeHtml(q.rute || '-')} • <b>${formatRupiah(q.nominal)}</b></div>
           </div>
           <button type="button" onclick="applyParsedDataToForm(pdfQueue[${i}])" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold shrink-0">Muat</button>
         </div>
-      `).join('') || `<p class="text-xs text-slate-400 italic py-4 text-center">Belum ada antrian PDF terbaca.</p>`;
+      `;
+      }).join('') || `<p class="text-xs text-slate-400 italic py-4 text-center">Belum ada antrian PDF terbaca.</p>`;
     }
 
     function clearPdfQueueAndResetScan() {
