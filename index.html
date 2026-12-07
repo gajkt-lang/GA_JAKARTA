@@ -591,67 +591,72 @@
         <button type="button" onclick="closeGaSecurityModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
       </div>
 
-      <!-- Bagian A: Ganti Kode Utama Dept. GA HO & Dept. HRD -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <form onsubmit="saveNewGaPasscode(event)" class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 flex flex-col justify-between gap-2.5">
+      <!-- Bagian A: Ringkasan 3 Kategori Akses -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div class="p-3 rounded-2xl bg-amber-50/80 border border-amber-200 flex items-center justify-between">
           <div>
-            <div class="flex items-center justify-between gap-1 mb-1">
-              <label class="block text-xs font-black text-amber-950">🛡️ Kode Akses Dept. GA HO (All Access 8 Modul)</label>
-              <span id="currentGaPasscodeHint" class="text-[10px] font-mono font-extrabold text-amber-900 bg-white px-2 py-0.5 rounded border border-amber-300">Aktif di Server</span>
-            </div>
-            <input type="text" id="newGaPasscodeInput" required minlength="6" placeholder="Ketik kode baru Dept. GA (min. 6 karakter)..." class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-white font-mono font-extrabold" />
+            <div class="text-[11px] font-black text-amber-950">🛡️ Kategori 1: Dept. GA</div>
+            <div class="text-[10px] text-amber-800 font-semibold">All Access 8 Modul</div>
           </div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[10.5px] font-bold text-amber-900">Akses Penuh Seluruh Modul</span>
-            <button type="submit" class="h-8 px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-xs">Simpan Kode GA</button>
-          </div>
-        </form>
-
-        <form onsubmit="saveNewHrdPasscode(event)" class="p-3.5 rounded-2xl bg-purple-50/70 border border-purple-200 flex flex-col justify-between gap-2.5">
+          <span id="countAccGaBadge" class="px-2.5 py-1 rounded-xl bg-amber-600 text-white text-xs font-black">1 Akun</span>
+        </div>
+        <div class="p-3 rounded-2xl bg-purple-50/80 border border-purple-200 flex items-center justify-between">
           <div>
-            <div class="flex items-center justify-between gap-1 mb-1">
-              <label class="block text-xs font-black text-purple-950">👥 Kode Akses Dept. HRD (Portal Onboarding)</label>
-              <span id="currentHrdPasscodeHint" class="text-[10px] font-mono font-extrabold text-purple-800 bg-white px-2 py-0.5 rounded border border-purple-200">GEL-HRD-2026</span>
-            </div>
-            <input type="text" id="newHrdPasscodeInput" required minlength="6" placeholder="Ketik kode baru Dept. HRD (min. 6 karakter)..." class="w-full h-9 px-3 text-xs border border-purple-300 rounded-xl bg-white font-mono font-extrabold" />
+            <div class="text-[11px] font-black text-purple-950">👥 Kategori 2: Dept. HRD</div>
+            <div class="text-[10px] text-purple-800 font-semibold">Portal Onboarding Pegawai</div>
           </div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[10.5px] font-bold text-purple-900">Khusus Modul Fasilitas Pegawai</span>
-            <button type="submit" class="h-8 px-3.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold shadow-xs">Simpan Kode HRD</button>
+          <span id="countAccHrdBadge" class="px-2.5 py-1 rounded-xl bg-purple-600 text-white text-xs font-black">1 Akun</span>
+        </div>
+        <div class="p-3 rounded-2xl bg-blue-50/80 border border-blue-200 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-black text-blue-950">👷 Kategori 3: Tim Site</div>
+            <div class="text-[10px] text-blue-800 font-semibold">Akses Khusus Site Terkait</div>
           </div>
-        </form>
+          <span id="countAccSiteBadge" class="px-2.5 py-1 rounded-xl bg-blue-600 text-white text-xs font-black">17 Akun</span>
+        </div>
       </div>
 
-      <!-- Bagian B: Tambah / Update Kode Akses Site Baru -->
+      <!-- Bagian B: Form Buat Akun Baru / Perbarui Kode Akses untuk Semua 3 Kategori -->
       <form onsubmit="saveSiteAccessCodeForm(event)" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-        <div class="text-xs font-black text-slate-800">👷 Tambah / Perbarui Kode Akses Site (Server-Side SHA-256)</div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-black text-slate-800">➕ Buat Akun Baru / Perbarui Kode Akses (Semua 3 Kategori • Server-Side SHA-256)</div>
+          <button type="button" onclick="resetAccessCodeFormInputs()" class="text-[10.5px] font-extrabold text-slate-500 hover:text-slate-800 underline">↻ Reset Form</button>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
           <div class="sm:col-span-3">
-            <input type="text" id="secSiteCodeInput" required placeholder="Kode (cth: SITE-04)" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-mono font-bold uppercase" />
+            <select id="secAccountRoleSelect" onchange="onSecAccountRoleChange()" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-extrabold text-slate-900">
+              <option value="SITE_USER">👷 Tim Site</option>
+              <option value="HRD_USER">👥 Dept. HRD</option>
+              <option value="GA_ADMIN">🛡️ Dept. GA</option>
+            </select>
           </div>
-          <div class="sm:col-span-5">
-            <input type="text" id="secSiteNameInput" required placeholder="Nama Site (cth: Site 04 — PT GEL EPM)" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+          <div class="sm:col-span-2">
+            <input type="text" id="secSiteCodeInput" required placeholder="Kode (cth: SITE-18)" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-mono font-bold uppercase" />
+          </div>
+          <div class="sm:col-span-3">
+            <input type="text" id="secSiteNameInput" required placeholder="Nama Akun / Site..." class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
           </div>
           <div class="sm:col-span-4 flex gap-1.5">
-            <input type="text" id="secSitePassInput" required minlength="5" placeholder="Kode Login Site" class="w-full h-9 px-2.5 text-xs border border-blue-300 rounded-xl bg-white font-mono font-extrabold text-blue-900" />
-            <button type="submit" class="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shrink-0">Simpan</button>
+            <input type="text" id="secSitePassInput" required minlength="5" placeholder="Kode Login (min. 5 kar)" class="w-full h-9 px-2.5 text-xs border border-blue-300 rounded-xl bg-white font-mono font-extrabold text-blue-900" />
+            <button type="submit" class="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shrink-0">+ Simpan Akun</button>
           </div>
         </div>
       </form>
 
-      <!-- Bagian C: Daftar 17+ Site & Kode Default / Aktif -->
+      <!-- Bagian C: Daftar Lengkap Akun & Kode Akses Semua 3 Kategori -->
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-black text-slate-800">Daftar Site &amp; Panduan Kode Login Masing-Masing Site</span>
+          <span class="text-xs font-black text-slate-800">Daftar Akun &amp; Panduan Kode Login (Dept. GA, Dept. HRD &amp; Tim Site)</span>
           <span class="text-[10.5px] font-bold text-emerald-700">✓ Otomatis Terenkripsi SHA-256 di Supabase</span>
         </div>
-        <div class="overflow-x-auto rounded-2xl border border-slate-200 max-h-64 overflow-y-auto">
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 max-h-72 overflow-y-auto">
           <table class="w-full text-left border-collapse text-xs">
-            <thead class="bg-slate-800 text-white text-[10.5px] font-extrabold uppercase sticky top-0">
+            <thead class="bg-slate-800 text-white text-[10.5px] font-extrabold uppercase sticky top-0 z-10">
               <tr>
+                <th class="py-2 px-3">Kategori</th>
                 <th class="py-2 px-3">Kode</th>
-                <th class="py-2 px-3">Nama Site Operasional</th>
-                <th class="py-2 px-3">Kode Login Site</th>
+                <th class="py-2 px-3">Nama Akun / Unit Operasional</th>
+                <th class="py-2 px-3">Kode Login</th>
                 <th class="py-2 px-3 text-center">Aksi</th>
               </tr>
             </thead>
@@ -4385,16 +4390,24 @@
         }
 
         if (!verifiedRole) {
+          ensureCoreAccessAccountsInitialized();
+          const extraList = Array.isArray(portalAccessOverrides?.extraAccounts) ? portalAccessOverrides.extraAccounts : [];
           const activeGaHash = portalAccessOverrides?.gaHash || '8e0110323e9dac6e22fdf3be78cd66f52cb7f8f7f46c484bb7904727059f8b9d';
           const activeHrdHash = portalAccessOverrides?.hrdHash || 'f53287fcc6f8ea01cd2c3e704e8136f72553b3eaa17d1f7b930b64ffb80ca46e';
-          if (!isSite && !isHrd && codeHash === activeGaHash) {
-            verifiedRole = 'GA_ADMIN';
-            siteScope = 'ALL';
-            siteDisplayName = 'GA HO Jakarta';
-          } else if (isHrd && codeHash === activeHrdHash) {
-            verifiedRole = 'HRD_USER';
-            siteScope = 'ALL';
-            siteDisplayName = 'Dept. HRD';
+          if (!isSite && !isHrd) {
+            const gaMatch = extraList.find(a => a.role === 'GA_ADMIN' && a.codeHash === codeHash);
+            if (gaMatch || (!portalAccessOverrides?.gaDisabled && codeHash === activeGaHash)) {
+              verifiedRole = 'GA_ADMIN';
+              siteScope = 'ALL';
+              siteDisplayName = gaMatch?.name || 'GA HO Jakarta';
+            }
+          } else if (isHrd) {
+            const hrdMatch = extraList.find(a => a.role === 'HRD_USER' && a.codeHash === codeHash);
+            if (hrdMatch || (!portalAccessOverrides?.hrdDisabled && codeHash === activeHrdHash)) {
+              verifiedRole = 'HRD_USER';
+              siteScope = 'ALL';
+              siteDisplayName = hrdMatch?.name || 'Dept. HRD';
+            }
           } else if (isSite) {
             if (codeHash === '63db0ab935dd71963ba22f438adc4ba5d290fb0949a9b00e5b6836bfc0173496') {
               verifiedRole = 'SITE_USER';
@@ -4446,54 +4459,207 @@
     function lockGaPortal() {
       sessionStorage.removeItem(GA_SESSION_KEY);
       currentSiteScope = 'ALL';
+      setElVal('siteLoginPasscode', '');
+      setElVal('hrdLoginPasscode', '');
+      setElVal('gaLoginPasscode', '');
+      getEl('gaGateErrorMsg')?.classList.add('hidden');
+      getEl('hrdGateErrorMsg')?.classList.add('hidden');
+      getEl('siteGateErrorMsg')?.classList.add('hidden');
       getEl('gaAccessGateOverlay')?.classList.remove('hidden');
+    }
+
+    function ensureCoreAccessAccountsInitialized() {
+      if (!Array.isArray(portalAccessOverrides.extraAccounts)) {
+        portalAccessOverrides.extraAccounts = [];
+      }
+      if (!portalAccessOverrides.gaDisabled && !portalAccessOverrides.extraAccounts.some(a => a.code === 'DEPT-GA')) {
+        portalAccessOverrides.extraAccounts.unshift({
+          role: 'GA_ADMIN',
+          code: 'DEPT-GA',
+          name: 'Departemen GA HO Jakarta (All Access 8 Modul)',
+          hintPass: portalAccessOverrides.gaHint || 'Tersimpan di Server',
+          codeHash: portalAccessOverrides.gaHash || '8e0110323e9dac6e22fdf3be78cd66f52cb7f8f7f46c484bb7904727059f8b9d'
+        });
+      }
+      if (!portalAccessOverrides.hrdDisabled && !portalAccessOverrides.extraAccounts.some(a => a.code === 'DEPT-HRD')) {
+        const insertIdx = portalAccessOverrides.extraAccounts.some(a => a.role === 'GA_ADMIN') ? 1 : 0;
+        portalAccessOverrides.extraAccounts.splice(insertIdx, 0, {
+          role: 'HRD_USER',
+          code: 'DEPT-HRD',
+          name: 'Departemen HRD (Portal Onboarding & Fasilitas Pegawai)',
+          hintPass: portalAccessOverrides.hrdHint || 'GEL-HRD-2026',
+          codeHash: portalAccessOverrides.hrdHash || 'f53287fcc6f8ea01cd2c3e704e8136f72553b3eaa17d1f7b930b64ffb80ca46e'
+        });
+      }
+    }
+
+    function onSecAccountRoleChange() {
+      const role = getElVal('secAccountRoleSelect', 'SITE_USER');
+      const codeInp = getEl('secSiteCodeInput');
+      const nameInp = getEl('secSiteNameInput');
+      const passInp = getEl('secSitePassInput');
+      if (role === 'GA_ADMIN') {
+        if (codeInp) codeInp.placeholder = 'Kode (cth: DEPT-GA-02)';
+        if (nameInp) nameInp.placeholder = 'Nama Akun GA (cth: Admin GA HO Jakarta 2)';
+        if (passInp) passInp.placeholder = 'Kode Login GA (min. 6 kar)';
+      } else if (role === 'HRD_USER') {
+        if (codeInp) codeInp.placeholder = 'Kode (cth: DEPT-HRD-02)';
+        if (nameInp) nameInp.placeholder = 'Nama Akun HRD (cth: Staf Rekrutmen HRD)';
+        if (passInp) passInp.placeholder = 'Kode Login HRD (min. 6 kar)';
+      } else {
+        if (codeInp) codeInp.placeholder = 'Kode (cth: SITE-18)';
+        if (nameInp) nameInp.placeholder = 'Nama Site (cth: Site 18 — PT GEL)';
+        if (passInp) passInp.placeholder = 'Kode Login Site (min. 5 kar)';
+      }
+    }
+
+    function resetAccessCodeFormInputs() {
+      setElVal('secAccountRoleSelect', 'SITE_USER');
+      setElVal('secSiteCodeInput', '');
+      setElVal('secSiteNameInput', '');
+      setElVal('secSitePassInput', '');
+      onSecAccountRoleChange();
+    }
+
+    function editAccessAccountRow(role, code) {
+      ensureCoreAccessAccountsInitialized();
+      setElVal('secAccountRoleSelect', role);
+      onSecAccountRoleChange();
+      if (role === 'SITE_USER') {
+        const s = siteAccessDirectory.find(x => x.code === code);
+        if (s) {
+          setElVal('secSiteCodeInput', s.code);
+          setElVal('secSiteNameInput', s.name);
+          setElVal('secSitePassInput', s.hintPass && s.hintPass !== 'Tersimpan di Server' ? s.hintPass : '');
+        }
+      } else {
+        const acc = (portalAccessOverrides.extraAccounts || []).find(x => x.code === code && x.role === role);
+        if (acc) {
+          setElVal('secSiteCodeInput', acc.code);
+          setElVal('secSiteNameInput', acc.name);
+          setElVal('secSitePassInput', acc.hintPass && acc.hintPass !== 'Tersimpan di Server' ? acc.hintPass : '');
+        }
+      }
+      getEl('secSitePassInput')?.focus();
+    }
+
+    async function deleteAccessAccountRow(role, code) {
+      ensureCoreAccessAccountsInitialized();
+      const targetCode = String(code || '').trim().toUpperCase();
+      if (role === 'GA_ADMIN') {
+        const gaList = (portalAccessOverrides.extraAccounts || []).filter(a => a.role === 'GA_ADMIN');
+        if (gaList.length <= 1) {
+          showToast('Minimal harus tersisa 1 akun Dept. GA aktif agar portal tidak terkunci!', 'warning');
+          return;
+        }
+      }
+      if (!confirm(`Hapus akun akses "${targetCode}" secara permanen?`)) return;
+
+      if (role === 'SITE_USER') {
+        siteAccessDirectory = siteAccessDirectory.filter(s => s.code !== targetCode);
+        if (supabaseClient) {
+          try {
+            await supabaseClient.rpc('delete_site_access_code', { p_site_code: targetCode });
+          } catch (err) {}
+        }
+      } else {
+        portalAccessOverrides.extraAccounts = (portalAccessOverrides.extraAccounts || []).filter(a => !(a.role === role && a.code === targetCode));
+        if (targetCode === 'DEPT-GA') {
+          portalAccessOverrides.gaDisabled = true;
+          const nextGa = portalAccessOverrides.extraAccounts.find(a => a.role === 'GA_ADMIN');
+          if (nextGa) {
+            portalAccessOverrides.gaHash = nextGa.codeHash;
+            portalAccessOverrides.gaHint = nextGa.hintPass;
+          }
+        }
+        if (targetCode === 'DEPT-HRD') {
+          portalAccessOverrides.hrdDisabled = true;
+          const nextHrd = portalAccessOverrides.extraAccounts.find(a => a.role === 'HRD_USER');
+          portalAccessOverrides.hrdHash = nextHrd ? nextHrd.codeHash : '0000000000000000000000000000000000000000000000000000000000000000';
+          portalAccessOverrides.hrdHint = nextHrd ? nextHrd.hintPass : '';
+        }
+      }
+
+      saveStorage();
+      renderSiteAccessCodesTable();
+      showToast(`Akun akses ${targetCode} berhasil dihapus!`, 'success');
     }
 
     function renderSiteAccessCodesTable() {
       const tbody = getEl('siteAccessCodesTableBody');
       if (!tbody) return;
-      const gaHint = portalAccessOverrides?.gaHint || 'Tersimpan di Server';
-      const hrdHint = portalAccessOverrides?.hrdHint || 'GEL-HRD-2026';
-      const coreRows = `
-        <tr class="bg-amber-50/70 hover:bg-amber-100/60">
-          <td class="py-2 px-3 font-mono font-black text-amber-950">DEPT-GA</td>
-          <td class="py-2 px-3 font-extrabold text-amber-950">Departemen GA HO Jakarta (All Access 8 Modul)</td>
-          <td class="py-2 px-3 font-mono font-extrabold text-amber-900">${escapeHtml(gaHint)}</td>
-          <td class="py-2 px-3 text-center">
-            <button type="button" onclick="getEl('newGaPasscodeInput')?.focus();" class="px-2.5 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-[10px] font-extrabold">
-              ✎ Ubah Kode
-            </button>
-          </td>
-        </tr>
-        <tr class="bg-purple-50/70 hover:bg-purple-100/60">
-          <td class="py-2 px-3 font-mono font-black text-purple-950">DEPT-HRD</td>
-          <td class="py-2 px-3 font-extrabold text-purple-950">Departemen HRD (Portal Onboarding &amp; Fasilitas Pegawai)</td>
-          <td class="py-2 px-3 font-mono font-extrabold text-purple-900">${escapeHtml(hrdHint)}</td>
-          <td class="py-2 px-3 text-center">
-            <button type="button" onclick="getEl('newHrdPasscodeInput')?.focus();" class="px-2.5 py-1 rounded-lg bg-purple-200 hover:bg-purple-300 text-purple-950 text-[10px] font-extrabold">
-              ✎ Ubah Kode
-            </button>
-          </td>
-        </tr>
-      `;
-      tbody.innerHTML = coreRows + siteAccessDirectory.map(s => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-2 px-3 font-mono font-black text-slate-900">${escapeHtml(s.code)}</td>
-          <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(s.name)}</td>
-          <td class="py-2 px-3 font-mono font-extrabold text-blue-800">${escapeHtml(s.hintPass || 'Tersimpan di Server')}</td>
-          <td class="py-2 px-3 text-center">
-            <button type="button" onclick="setElVal('secSiteCodeInput','${escapeHtml(s.code)}');setElVal('secSiteNameInput','${escapeHtml(s.name)}');setElVal('secSitePassInput','${escapeHtml(s.hintPass || '')}');" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10px] font-extrabold">
-              ✎ Ubah Kode
-            </button>
+      ensureCoreAccessAccountsInitialized();
+      const gaAccounts = (portalAccessOverrides.extraAccounts || []).filter(a => a.role === 'GA_ADMIN');
+      const hrdAccounts = (portalAccessOverrides.extraAccounts || []).filter(a => a.role === 'HRD_USER');
+
+      setElText('countAccGaBadge', `${gaAccounts.length} Akun`);
+      setElText('countAccHrdBadge', `${hrdAccounts.length} Akun`);
+      setElText('countAccSiteBadge', `${siteAccessDirectory.length} Akun`);
+
+      const gaRowsHtml = gaAccounts.map(a => `
+        <tr class="bg-amber-50/75 hover:bg-amber-100/70">
+          <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">🛡️ Dept. GA</span></td>
+          <td class="py-2 px-3 font-mono font-black text-amber-950 whitespace-nowrap">${escapeHtml(a.code)}</td>
+          <td class="py-2 px-3 font-extrabold text-amber-950">${escapeHtml(a.name)}</td>
+          <td class="py-2 px-3 font-mono font-extrabold text-amber-900 whitespace-nowrap">${escapeHtml(a.hintPass || 'Tersimpan di Server')}</td>
+          <td class="py-2 px-3 text-center whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <button type="button" onclick="editAccessAccountRow('GA_ADMIN','${escapeHtml(a.code)}')" class="px-2 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-[10px] font-extrabold">
+                ✎ Ubah Kode
+              </button>
+              <button type="button" onclick="deleteAccessAccountRow('GA_ADMIN','${escapeHtml(a.code)}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-extrabold" title="Hapus Akun GA">
+                🗑️ Hapus
+              </button>
+            </div>
           </td>
         </tr>
       `).join('');
+
+      const hrdRowsHtml = hrdAccounts.map(a => `
+        <tr class="bg-purple-50/75 hover:bg-purple-100/70">
+          <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-purple-200 text-purple-950 text-[10px] font-black">👥 Dept. HRD</span></td>
+          <td class="py-2 px-3 font-mono font-black text-purple-950 whitespace-nowrap">${escapeHtml(a.code)}</td>
+          <td class="py-2 px-3 font-extrabold text-purple-950">${escapeHtml(a.name)}</td>
+          <td class="py-2 px-3 font-mono font-extrabold text-purple-900 whitespace-nowrap">${escapeHtml(a.hintPass || 'Tersimpan di Server')}</td>
+          <td class="py-2 px-3 text-center whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <button type="button" onclick="editAccessAccountRow('HRD_USER','${escapeHtml(a.code)}')" class="px-2 py-1 rounded-lg bg-purple-200 hover:bg-purple-300 text-purple-950 text-[10px] font-extrabold">
+                ✎ Ubah Kode
+              </button>
+              <button type="button" onclick="deleteAccessAccountRow('HRD_USER','${escapeHtml(a.code)}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-extrabold" title="Hapus Akun HRD">
+                🗑️ Hapus
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      const siteRowsHtml = siteAccessDirectory.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 text-[10px] font-black">👷 Tim Site</span></td>
+          <td class="py-2 px-3 font-mono font-black text-slate-900 whitespace-nowrap">${escapeHtml(s.code)}</td>
+          <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(s.name)}</td>
+          <td class="py-2 px-3 font-mono font-extrabold text-blue-800 whitespace-nowrap">${escapeHtml(s.hintPass || 'Tersimpan di Server')}</td>
+          <td class="py-2 px-3 text-center whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <button type="button" onclick="editAccessAccountRow('SITE_USER','${escapeHtml(s.code)}')" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10px] font-extrabold">
+                ✎ Ubah Kode
+              </button>
+              <button type="button" onclick="deleteAccessAccountRow('SITE_USER','${escapeHtml(s.code)}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-extrabold" title="Hapus Akun Site">
+                🗑️ Hapus
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.innerHTML = gaRowsHtml + hrdRowsHtml + siteRowsHtml;
     }
 
     function openGaSecurityModal() {
+      ensureCoreAccessAccountsInitialized();
+      resetAccessCodeFormInputs();
       renderSiteAccessCodesTable();
-      setElText('currentGaPasscodeHint', portalAccessOverrides?.gaHint || 'Aktif di Server');
-      setElText('currentHrdPasscodeHint', portalAccessOverrides?.hrdHint || 'GEL-HRD-2026');
       const m = getEl('gaSecurityModal');
       if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
     }
@@ -4503,70 +4669,55 @@
       if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
     }
 
-    async function saveNewGaPasscode(e) {
-      e.preventDefault();
-      const val = getElVal('newGaPasscodeInput', '').trim();
-      if (val.length < 6) {
-        showToast('Kode akses minimal 6 karakter demi keamanan.', 'warning');
-        return;
-      }
-      const newHash = await sha256Hex(val);
-      portalAccessOverrides.gaHash = newHash;
-      portalAccessOverrides.gaHint = val;
-      if (supabaseClient) {
-        try {
-          await supabaseClient.rpc('update_portal_access_code', {
-            p_target_role: 'GA_ADMIN',
-            p_new_hash: newHash
-          });
-        } catch (err) {}
-      }
-      saveStorage();
-      renderSiteAccessCodesTable();
-      setElText('currentGaPasscodeHint', val);
-      setElVal('newGaPasscodeInput', '');
-      showToast('Kode akses Departemen GA HO berhasil diperbarui & tersinkronisasi.', 'success');
-    }
-
-    async function saveNewHrdPasscode(e) {
-      e.preventDefault();
-      const val = getElVal('newHrdPasscodeInput', '').trim();
-      if (val.length < 6) {
-        showToast('Kode akses Dept. HRD minimal 6 karakter.', 'warning');
-        return;
-      }
-      const newHash = await sha256Hex(val);
-      portalAccessOverrides.hrdHash = newHash;
-      portalAccessOverrides.hrdHint = val;
-      if (supabaseClient) {
-        try {
-          await supabaseClient.rpc('update_portal_access_code', {
-            p_target_role: 'HRD_USER',
-            p_new_hash: newHash
-          });
-        } catch (err) {}
-      }
-      saveStorage();
-      renderSiteAccessCodesTable();
-      setElText('currentHrdPasscodeHint', val);
-      setElVal('newHrdPasscodeInput', '');
-      showToast('Kode akses Departemen HRD berhasil diperbarui & tersinkronisasi!', 'success');
-    }
-
     async function saveSiteAccessCodeForm(e) {
       e.preventDefault();
-      const siteCode = getElVal('secSiteCodeInput', '').trim().toUpperCase();
-      const siteName = getElVal('secSiteNameInput', '').trim();
-      const sitePass = getElVal('secSitePassInput', '').trim();
-      if (!siteCode || !siteName || sitePass.length < 5) {
-        showToast('Lengkapi Kode Site, Nama Site, dan Kode Login minimal 5 karakter.', 'warning');
+      ensureCoreAccessAccountsInitialized();
+      const role = getElVal('secAccountRoleSelect', 'SITE_USER');
+      const code = getElVal('secSiteCodeInput', '').trim().toUpperCase();
+      const name = getElVal('secSiteNameInput', '').trim();
+      const pass = getElVal('secSitePassInput', '').trim();
+      const minLen = role === 'SITE_USER' ? 5 : 6;
+      if (!code || !name || pass.length < minLen) {
+        showToast(`Lengkapi Kode, Nama Akun, dan Kode Login minimal ${minLen} karakter.`, 'warning');
         return;
       }
-      const newHash = await sha256Hex(sitePass);
+      const newHash = await sha256Hex(pass);
+
+      if (role === 'GA_ADMIN' || role === 'HRD_USER') {
+        const list = portalAccessOverrides.extraAccounts;
+        const idx = list.findIndex(x => x.code === code && x.role === role);
+        const recObj = { role, code, name, hintPass: pass, codeHash: newHash };
+        if (idx >= 0) list[idx] = recObj;
+        else list.unshift(recObj);
+
+        if (role === 'GA_ADMIN') {
+          portalAccessOverrides.gaDisabled = false;
+          portalAccessOverrides.gaHash = newHash;
+          portalAccessOverrides.gaHint = pass;
+        } else {
+          portalAccessOverrides.hrdDisabled = false;
+          portalAccessOverrides.hrdHash = newHash;
+          portalAccessOverrides.hrdHint = pass;
+        }
+        if (supabaseClient) {
+          try {
+            await supabaseClient.rpc('update_portal_access_code', {
+              p_target_role: role,
+              p_new_hash: newHash
+            });
+          } catch (err) {}
+        }
+        saveStorage();
+        renderSiteAccessCodesTable();
+        resetAccessCodeFormInputs();
+        showToast(`Akun ${role === 'GA_ADMIN' ? 'Dept. GA' : 'Dept. HRD'} (${code} — ${name}) berhasil disimpan & aktif!`, 'success');
+        return;
+      }
+
       if (supabaseClient) {
         const { error } = await supabaseClient.rpc('upsert_site_access_code', {
-          p_site_code: siteCode,
-          p_site_name: siteName,
+          p_site_code: code,
+          p_site_name: name,
           p_code_hash: newHash
         });
         if (error) {
@@ -4574,24 +4725,25 @@
           return;
         }
       }
-      const existingIdx = siteAccessDirectory.findIndex(x => x.code === siteCode);
+      const existingIdx = siteAccessDirectory.findIndex(x => x.code === code);
       if (existingIdx >= 0) {
-        siteAccessDirectory[existingIdx] = { code: siteCode, name: siteName, hintPass: sitePass };
+        siteAccessDirectory[existingIdx] = { code, name, hintPass: pass };
       } else {
-        siteAccessDirectory.push({ code: siteCode, name: siteName, hintPass: sitePass });
+        siteAccessDirectory.push({ code, name, hintPass: pass });
       }
-      if (!cateringTowerState.sites.some(s => s.id === siteCode)) {
+      if (!cateringTowerState.sites.some(s => s.id === code)) {
         cateringTowerState.sites.push({
-          id: siteCode, name: siteName, kitchenMode: 'SINGLE_VENDOR', vendor: 'Vendor Catering Site',
+          id: code, name, kitchenMode: 'SINGLE_VENDOR', vendor: 'Vendor Catering Site',
           contactPerson: '-', vendorPagi: 'Vendor Catering Site', vendorSiang: 'Vendor Catering Site',
-          vendorMalam: 'Vendor Catering Site', vendorSupper: 'Vendor Catering Site', pic: 'PIC ' + siteCode,
+          vendorMalam: 'Vendor Catering Site', vendorSupper: 'Vendor Catering Site', pic: 'PIC ' + code,
           baseSiteCount: 100, baseLokalCount: 0, rate: 35000, _updatedAt: Date.now()
         });
       }
       saveStorage();
       renderSiteAccessCodesTable();
+      resetAccessCodeFormInputs();
       ctRender();
-      showToast(`Kode akses ${siteName} (${siteCode}) berhasil disimpan & aktif di server!`, 'success');
+      showToast(`Akun Tim Site ${name} (${code}) berhasil disimpan & aktif di server!`, 'success');
     }
 
     function initGaAccessGate() {
@@ -4888,6 +5040,9 @@
       if (Array.isArray(remote.siteAccessDirectory) && remote.siteAccessDirectory.length) { siteAccessDirectory = remote.siteAccessDirectory; }
       if (remote.portalAccessOverrides && typeof remote.portalAccessOverrides === 'object') {
         portalAccessOverrides = { ...portalAccessOverrides, ...remote.portalAccessOverrides };
+      }
+      if (!getEl('gaSecurityModal')?.classList.contains('hidden')) {
+        renderSiteAccessCodesTable();
       }
       if (remote.ptCustomLogos && typeof remote.ptCustomLogos === 'object') {
         ptCustomLogos = { ...remote.ptCustomLogos, ...ptCustomLogos };
@@ -9842,7 +9997,7 @@
         site: getElVal('ctEmpSite', cateringTowerState.sites[0]?.name || 'Site 01 — PT GEL (ARC)'),
         empType: getElVal('ctEmpType', 'SITE'),
         status: getElVal('ctEmpStatus', 'ON_SITE'),
-        overtime: Boolean(getEl('ctEmpOvertime')?.checked),
+        overtime: false,
         _updatedAt: Date.now()
       });
       saveStorage();
@@ -12057,14 +12212,38 @@
         const pax = (p.passengers && p.passengers.length) ? p.passengers : [{ title: 'Mr.', name: 'KARYAWAN', role: '' }];
         const paxCount = Math.max(1, pax.length);
         const totalNom = Number(p.nominal) || 0;
+        const jenis = p.jenis || 'FLIGHT';
+        const vendor = p.vendor || 'Traveloka';
+        const movaRate = jenis === 'HOTEL' ? 0.005 : (vendor === 'Direct Maskapai / Hotel' ? 0 : 0.00135);
         const pvrQuantity = computeRecordPvrQuantity(p);
+        const payMethod = p.payment || 'CC BCA Pak Tony';
+        const prefixNum = vendor === 'Tiket.com' ? (p.invoice || p.receiptCode || '') : (p.receiptCode || p.invoice || '');
+        const prefixHead = prefixNum ? `${prefixNum} - ` : '';
+        const paxStr = pax.map(x => `${x.title} ${toTitleCaseName(x.name)}${x.role ? ' *' + x.role + '*' : ''}`).join(', ');
+        const kepLabel = (p.keperluan || 'Perdin') === 'Perdin' ? 'Perjalanan Dinas' : (p.keperluan || 'Perjalanan Dinas');
+        let autoKet = '';
+        if (jenis === 'HOTEL') {
+          const rmCount = Math.max(1, Number(p.roomsCount) || paxCount || 1);
+          const nightsStr = p.pnr ? (String(p.pnr).replace(/\D/g, '') || '1') : '1';
+          const depStr = formatDateIndo(p.departDate || getTodayIso());
+          const retStr = p.returnDate ? formatDateIndo(p.returnDate) : '';
+          const rangeStr = (p.departDate && p.returnDate && p.departDate.slice(0, 7) === p.returnDate.slice(0, 7))
+            ? `${p.departDate.split('-')[2]}-${retStr}`
+            : (retStr ? `${depStr} s/d ${retStr}` : depStr);
+          autoKet = `${prefixHead}Biaya hotel a/n ${paxStr} ${p.maskapai || 'Hotel'}${p.flightNo ? '- ' + p.flightNo : ''} (${rmCount} Room) tanggal ${rangeStr} (${nightsStr} Malam)\nKeperluan: ${kepLabel}`;
+        } else if (jenis === 'FLIGHT') {
+          const l1 = formatFlightLegClause(p.maskapai || 'Garuda Indonesia', p.flightNo, p.pnr, p.rute, p.departDate || getTodayIso());
+          const hasL2 = Boolean(p.rute2 || p.flightNo2 || p.maskapai2);
+          const l2 = hasL2 ? formatFlightLegClause(p.maskapai2 || p.maskapai || 'Garuda Indonesia', p.flightNo2, p.pnr2 || p.pnr, p.rute2, p.date2 || p.returnDate || p.departDate) : '';
+          autoKet = `${prefixHead}Biaya tiket pesawat a/n ${paxStr} ${l2 ? l1 + ', ' + l2 : l1}\nKeperluan: ${kepLabel}`;
+        }
         records.unshift({
           id: 'REC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
           tanggalOrder: p.tanggalOrder || getTodayIso(),
-          issueTime: '11:00',
+          issueTime: p.issueTime || '11:00',
           divisi: p.divisi || 'GA',
-          jenis: p.jenis || 'FLIGHT',
-          pt: p.pt || 'EPM',
+          jenis,
+          pt: p.pt || 'MDF',
           keperluan: p.keperluan || 'Perdin',
           requestBy: '',
           passengers: pax,
@@ -12084,17 +12263,17 @@
           pnr2: p.pnr2 || '',
           rute2: p.rute2 || '',
           date2: p.date2 || '',
-          vendor: p.vendor || 'Traveloka',
+          vendor,
           nominal: totalNom,
           unitNominal: Math.round(totalNom / paxCount),
-          mova: Math.round(totalNom * 0.00135),
-          payment: 'DC BNI Pak Tony',
-          tujuan: 'DC BNI Pak Tony',
+          mova: Math.round(totalNom * movaRate),
+          payment: payMethod,
+          tujuan: payMethod,
           statusPengajuan: 'Sudah Diajukan',
           noGr: '',
           statusBayar: 'UNPAID',
           statusKet: '',
-          pvrKeterangan: '',
+          pvrKeterangan: autoKet,
           _updatedAt: Date.now()
         });
       });
