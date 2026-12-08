@@ -12259,6 +12259,17 @@
       showToast('Contoh data PDF MDF (Garuda Indonesia PNK - CGK) dimuat ke form.', 'info');
     }
 
+    let __pdfWorkerInitialized = false;
+    function ensurePdfJsWorkerReady() {
+      if (__pdfWorkerInitialized || typeof pdfjsLib === 'undefined') return;
+      __pdfWorkerInitialized = true;
+      try {
+        if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+      } catch (e) {}
+    }
+
     async function extractTextFromPdfFile(file) {
       if (!file) return '';
       const isImageFile = String(file.type || '').startsWith('image/') || /\.(png|jpe?g|webp|bmp)$/i.test(file.name || '');
@@ -12278,49 +12289,53 @@
         }
       }
       if (typeof pdfjsLib === 'undefined') return '';
+      ensurePdfJsWorkerReady();
       try {
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        }
         const buf = await file.arrayBuffer();
-        let pdf;
         const isLocalFileProto = window.location.protocol === 'file:';
+        let pdf;
         if (isLocalFileProto) {
-          pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableWorker: true }).promise;
+          pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableWorker: true, disableFontFace: true }).promise;
         } else {
           try {
-            pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+            pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableFontFace: true }).promise;
           } catch (workerErr) {
-            pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableWorker: true }).promise;
+            pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableWorker: true, disableFontFace: true }).promise;
           }
         }
-        let fullText = '';
-        for (let p = 1; p <= pdf.numPages; p++) {
-          const page = await pdf.getPage(p);
-          const content = await page.getTextContent();
-          const linesMap = {};
-          content.items.forEach(it => {
-            const y = Math.round((it.transform?.[5] || 0) / 4) * 4;
-            if (!linesMap[y]) linesMap[y] = [];
-            linesMap[y].push({ x: it.transform?.[4] || 0, str: it.str });
-          });
-          const sortedY = Object.keys(linesMap).map(Number).sort((a, b) => b - a);
-          sortedY.forEach(y => {
-            const rowStr = linesMap[y].sort((a, b) => a.x - b.x).map(i => i.str).join(' ');
-            fullText += rowStr + '\n';
-          });
-        }
+        const pagesToRead = Math.min(pdf.numPages, 4);
+        const pageTexts = await Promise.all(
+          Array.from({ length: pagesToRead }, async (_, idx) => {
+            const page = await pdf.getPage(idx + 1);
+            const content = await page.getTextContent();
+            const linesMap = {};
+            for (let k = 0; k < content.items.length; k++) {
+              const it = content.items[k];
+              const y = Math.round((it.transform?.[5] || 0) / 4) * 4;
+              if (!linesMap[y]) linesMap[y] = [];
+              linesMap[y].push({ x: it.transform?.[4] || 0, str: it.str });
+            }
+            const sortedY = Object.keys(linesMap).map(Number).sort((a, b) => b - a);
+            let pOut = '';
+            for (let yi = 0; yi < sortedY.length; yi++) {
+              const row = linesMap[sortedY[yi]].sort((a, b) => a.x - b.x);
+              pOut += row.map(i => i.str).join(' ') + '\n';
+            }
+            return pOut;
+          })
+        );
+        let fullText = pageTexts.join('');
         if (fullText.replace(/\s+/g, '').length < 35 && typeof Tesseract !== 'undefined') {
-          const maxPagesOcr = Math.min(pdf.numPages, 5);
+          const maxPagesOcr = Math.min(pdf.numPages, 2);
           let ocrCombined = '';
           for (let p = 1; p <= maxPagesOcr; p++) {
             const page = await pdf.getPage(p);
-            const vp = page.getViewport({ scale: 2.2 });
+            const vp = page.getViewport({ scale: 1.5 });
             const canvas = document.createElement('canvas');
             canvas.width = vp.width;
             canvas.height = vp.height;
             await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-            const ocrRes = await Tesseract.recognize(canvas.toDataURL('image/png'), 'eng');
+            const ocrRes = await Tesseract.recognize(canvas.toDataURL('image/jpeg', 0.85), 'eng');
             if (ocrRes?.data?.text) ocrCombined += ocrRes.data.text + '\n';
           }
           if (ocrCombined.trim()) fullText = ocrCombined.trim();
@@ -12329,6 +12344,25 @@
       } catch (err) {
         return '';
       }
+    }
+
+    async function parsePdfFilesInParallel(fileList, onProgress) {
+      const results = new Array(fileList.length);
+      let completed = 0;
+      const concurrency = Math.min(6, Math.max(1, fileList.length));
+      let cursor = 0;
+      const worker = async () => {
+        while (cursor < fileList.length) {
+          const i = cursor++;
+          const f = fileList[i];
+          const txt = await extractTextFromPdfFile(f);
+          results[i] = parseTravelPdfText(txt, f.name);
+          completed++;
+          if (onProgress) onProgress(completed, fileList.length, f.name);
+        }
+      };
+      await Promise.all(Array.from({ length: concurrency }, () => worker()));
+      return results;
     }
 
     function findBestKtpMatch(rawName, fullPdfText = '') {
@@ -12624,25 +12658,41 @@
         if (uniqueFns.length > 1) parsed.flightNo2 = uniqueFns[1];
       }
 
-      const pnrBlacklist = /^(?:CODE|NUMBER|NOMOR|ID|BOOKING|FLIGHT|TICKET|STATUS|REFUND|ADULT|DEWASA|TRAVEL|CLASS|CABIN|ECONOMY|BUSINESS|PASSENGER|ISSUED|DATE|TIME|ONLINE|CHECK|DIRECT|NONSTOP|MALAM|NIGHT|ROOMS?|RECEIPT|PERDIN|FORM|MUSTIKO|YOYOK|RIZAL|RIKO|DINAR|HTJOPK)$/i;
+      const pnrBlacklist = /^(?:CODE|NUMBER|NOMOR|ID|BOOKING|FLIGHT|TICKET|STATUS|REFUND|ADULT|DEWASA|TRAVEL|CLASS|CABIN|ECONOMY|BUSINESS|PASSENGER|ISSUED|DATE|TIME|ONLINE|CHECK|DIRECT|NONSTOP|MALAM|NIGHT|ROOMS?|RECEIPT|PERDIN|FORM|RETURN|DEPART|AMOUNT|METHOD|CANCEL|CHANGE|PEOPLE|PERSON|FEMALE|SINGLE|DOUBLE|DELUXE|STREET|AVENUE|CENTER|OFFICE|SUNDAY|MONDAY|FRIDAY|AUGUST|ORDERS|HARGA|BIAYA|TOTAL|PAJAK|LUNAS|SUDAH|BELUM|UNTUK|HOTEL|KAMAR|ORIGIN|DESTIN|AIRPORT|BANDARA|TRANSIT|GARUDA|CITILINK|LIONAIR|BATIK|PELITA|WINGS|SUPER|AIRASIA|SCOOT|QANTAS|EMIRATES|QATAR|ETIHAD|SAUDIA|TURKISH)$/i;
       const uniquePnrs = [];
+      const addUniquePnr = (rawCode) => {
+        const cand = String(rawCode || '').trim().toUpperCase();
+        if (cand && /^[A-Z0-9]{6}$/.test(cand) && /[A-Z]/.test(cand) && !pnrBlacklist.test(cand) && !uniquePnrs.includes(cand)) {
+          uniquePnrs.push(cand);
+        }
+      };
+
+      // 1. Cari di sekitar label eksplisit PNR / Airline Booking Code / Kode Booking / Record Locator
       for (let i = 0; i < lines.length; i++) {
-        if (/AIRLINE\s*BOOKING\s*CODE|KODE\s*BOOKING\s*MASKAPAI|\(PNR\)|KODE\s*BOOKING/i.test(lines[i])) {
-          const win = `${lines[i]} ${lines[i + 1] || ''} ${lines[i + 2] || ''}`;
+        if (/AIRLINE\s*BOOKING\s*CODE|KODE\s*BOOKING\s*MASKAPAI|\(PNR\)|\bPNR\b|BOOKING\s*CODE|KODE\s*BOOKING|KODE\s*RESERVASI|RESERVATION\s*CODE|RECORD\s*LOCATOR|CONFIRMATION\s*CODE/i.test(lines[i])) {
+          const win = `${lines[i]} ${lines[i + 1] || ''} ${lines[i + 2] || ''} ${lines[i + 3] || ''}`.toUpperCase();
           const cands = [...win.matchAll(/\b([A-Z0-9]{6})\b/g)].map(m => m[1]);
-          const hit = cands.find(c => !pnrBlacklist.test(c) && /^[A-Z0-9]{6}$/.test(c) && /[A-Z]/.test(c));
-          if (hit && !uniquePnrs.includes(hit)) uniquePnrs.push(hit);
+          cands.forEach(addUniquePnr);
         }
       }
-      if (!uniquePnrs.length) {
-        const fnPnrMatches = [...combined.matchAll(/\b(?:[A-Z]{3}-([A-Z0-9]{6})|([A-Z0-9]{6})-[A-Z]{3})\b/g)];
-        fnPnrMatches.forEach(m => {
-          const cand = (m[1] || m[2] || '').toUpperCase();
-          if (cand && !pnrBlacklist.test(cand) && /[A-Z]/.test(cand) && !uniquePnrs.includes(cand)) {
-            uniquePnrs.push(cand);
+
+      // 2. Cari pola rute-PNR pada nama file maupun isi tiket (misal: CGK-DMJWRB-PLM, CGK-5C76KX, DMJWRB-PLM)
+      const routePnrMatches = [...upper.matchAll(/(?:^|[^A-Z0-9])(?:[A-Z]{3}[-_\s]+([A-Z0-9]{6})(?:[-_\s]+[A-Z]{3})?|([A-Z0-9]{6})[-_\s]+[A-Z]{3})(?:[^A-Z0-9]|$)/g)];
+      routePnrMatches.forEach(m => {
+        addUniquePnr(m[1] || m[2]);
+      });
+
+      // 3. Fallback: cari kode PNR 6 karakter alfanumerik (mengandung huruf & angka, misal 5C76KX) di sekitar nomor penerbangan
+      if (!uniquePnrs.length && parsed.jenis === 'FLIGHT') {
+        for (let i = 0; i < lines.length; i++) {
+          if (/\b(?:GA|ID|IU|QG|JT|SJ|IP|IN|IW|8B|SQ|TR|AK|QZ|FD|MH|CX|TG|VN|VJ|PR|5J|BI|NH|JL|KE|OZ|CZ|MU|CA|BR|EK|QR|EY|SV|TK|QF|JQ|KL|LH|BA|AF)[-\s]?\d{2,4}\b/i.test(lines[i])) {
+            const win = `${lines[i - 1] || ''} ${lines[i]} ${lines[i + 1] || ''} ${lines[i + 2] || ''}`.toUpperCase();
+            const alphaNumCands = [...win.matchAll(/\b([A-Z0-9]{6})\b/g)].map(m => m[1]);
+            alphaNumCands.filter(c => /[A-Z]/.test(c) && /\d/.test(c)).forEach(addUniquePnr);
           }
-        });
+        }
       }
+
       if (uniquePnrs.length && parsed.jenis !== 'HOTEL') {
         parsed.pnr = uniquePnrs[0];
         if (uniquePnrs.length > 1) parsed.pnr2 = uniquePnrs[1];
@@ -12807,12 +12857,41 @@
         });
       }
 
-      const guestMatches = [...combined.matchAll(/(?:NAMA\s*TAMU|TAMU\s*\/\s*GUEST|GUEST\s*NAME|TAMU|GUEST)\s*[:\-]\s*(?:MR\.?|MRS\.?|MS\.?|TN\.?|NY\.?)?\s*([A-Z][A-Z\s'.]{3,40}?)(?=\r?\n|KAMAR|ROOM|CHECK|TIPE|DEWASA|ADULT|$)/gi)];
+      const guestMatches = [...combined.matchAll(/(?:NAMA\s*TAMU|TAMU\s*\/\s*GUEST|GUEST\s*NAME|TAMU|GUEST)\s*[:\-]\s*(?:\(?KAMAR\s*\d+\)?\s*|\(?ROOM\s*\d+\)?\s*)?(?:MR\.?|MRS\.?|MS\.?|TN\.?|NY\.?)?\s*([A-Z][A-Z\s'.]{3,40}?)(?=\r?\n|KAMAR|ROOM|CHECK|TIPE|DEWASA|ADULT|$)/gi)];
       guestMatches.forEach(m => pushPassenger('Mr.', m[1]));
 
+      const detailPaxBlockMatch = combined.match(/DETAIL\s*PENUMPANG[\s\S]{0,450}?(?=HALO\s*TIKET|PT\s*GLOBAL\s*TIKET|HALAMAN|$)/i);
+      if (detailPaxBlockMatch) {
+        detailPaxBlockMatch[0].split(/\r?\n/).forEach(dl => {
+          const dm = dl.match(/^\s*\d+\.\s*(?:(MR|MRS|MS|TN|NY)\.?\s+)?([A-Z][A-Z\s'.]{3,40})\s*$/i);
+          if (dm) {
+            const rt = (dm[1] || '').toUpperCase();
+            const ttl = (rt === 'MRS' || rt === 'NY') ? 'Mrs.' : (rt === 'MS' ? 'Ms.' : 'Mr.');
+            pushPassenger(ttl, dm[2]);
+          }
+        });
+      }
+
       if (!parsed.passengers.length && fileName) {
-        const fnGuestMatch = fileName.match(/(?:BSPC\s*-\s*PORT|SIP\s*-\s*PORT|GEL\s*-\s*PKU|EPM|GEL|GSM|GSJ|KMC|QIN|BSPC|SIP|TER|MDF|KKS|MI|GK|ARC)\s*-\s*([A-Za-z][A-Za-z\s'.]{3,35}?)\s*-\s*(?:Hotel|Sahid|Favehotel|Receipt|E-?Voucher)/i);
-        if (fnGuestMatch) pushPassenger('Mr.', fnGuestMatch[1]);
+        const cleanBaseFn = fileName.replace(/\.[^.]+$/, '');
+        const fnParts = cleanBaseFn.split(/\s+-\s+/);
+        if (fnParts.length >= 2) {
+          const candGuestBlock = fnParts[1].trim();
+          if (candGuestBlock && !/^(?:HOTEL|FLIGHT|RECEIPT|E-?TICKET|E-?VOUCHER|PERDIN|CUTI)/i.test(candGuestBlock)) {
+            candGuestBlock.split(/[,;&\/]+/).forEach(part => {
+              const nm = part.replace(/^(?:MR|MRS|MS|TN|NY)\.?\s+/i, '').trim();
+              if (nm.length >= 4 && !/\b(?:CGK|PLM|PKU|HLP|BTH|JBI|SUB|DPS|UPG|BPN|PNK|PDG|KNO)\b/i.test(nm)) {
+                pushPassenger('Mr.', nm);
+              }
+            });
+          }
+        }
+        if (!parsed.passengers.length) {
+          const fnGuestMatch = cleanBaseFn.match(/(?:BSPC\s*-\s*PORT|SIP\s*-\s*PORT|GEL\s*-\s*PKU|EPM|GEL|GSM|GSJ|KMC|QIN|BSPC|SIP|TER|MDF|KKS|MI|GK|ARC)\s*-\s*([A-Za-z][A-Za-z\s',.&]{3,80}?)\s*-\s*(?:Hotel|Sahid|Favehotel|Receipt|E-?Voucher)/i);
+          if (fnGuestMatch) {
+            fnGuestMatch[1].split(/[,;&\/]+/).forEach(part => pushPassenger('Mr.', part));
+          }
+        }
       }
 
       const tablePaxMatches = [...combined.matchAll(/(?:\|\s*)?\b\d+\.\s*(?:\|\s*)?([A-Z][A-Z\s'.]{3,40}?)\s*\((LAKI-LAKI|PEREMPUAN|MALE|FEMALE)\)/gi)];
@@ -12887,50 +12966,78 @@
       }
     }
 
-    function applyParsedDataToForm(parsed) {
+    let activePdfQueueIndex = 0;
+
+    function applyParsedDataToForm(parsed, queueIdx = -1) {
       if (!parsed) return;
+      if (queueIdx >= 0) activePdfQueueIndex = queueIdx;
+      else {
+        const foundIdx = Array.isArray(pdfQueue) ? pdfQueue.indexOf(parsed) : -1;
+        if (foundIdx >= 0) activePdfQueueIndex = foundIdx;
+      }
       syncDualTypeCompanionFromQueue(parsed);
+
+      const svcType = parsed.jenis || 'FLIGHT';
       if (parsed.pt && PT_FULL_INFO[parsed.pt]) setElVal('fPt', parsed.pt);
-      if (parsed.jenis) { setElVal('fJenisLayanan', parsed.jenis); onServiceTypeChange(); }
-      if (parsed.tanggalOrder) setElVal('fTanggalOrder', parsed.tanggalOrder);
-      if (parsed.issueTime) setElVal('fIssueTime', parsed.issueTime);
-      if (parsed.payment) { setElVal('fPayment', parsed.payment); setElVal('fTujuan', parsed.payment); }
-      if (parsed.maskapai) setElVal('fMaskapaiHotel', parsed.maskapai);
-      if (parsed.flightNo) setElVal('fFlightNoRoom', parsed.flightNo);
-      if (parsed.pnr) setElVal('fPnrNights', parsed.pnr);
-      if (parsed.rute) setElVal('fRute', parsed.rute);
-      else if (parsed.jenis === 'HOTEL') setElVal('fRute', '');
-      if (parsed.departDate) setElVal('fDepartDate', parsed.departDate);
-      if (parsed.returnDate) setElVal('fReturnDate', parsed.returnDate);
-      if (parsed.jenis === 'HOTEL') {
+      setElVal('fJenisLayanan', svcType);
+      onServiceTypeChange();
+
+      setElVal('fTanggalOrder', parsed.tanggalOrder || getTodayIso());
+      setElVal('fIssueTime', parsed.issueTime || '11:00');
+      if (parsed.payment) {
+        setElVal('fPayment', parsed.payment);
+        setElVal('fTujuan', parsed.payment);
+      }
+
+      setElVal('fMaskapaiHotel', parsed.maskapai || '');
+      setElVal('fFlightNoRoom', parsed.flightNo || '');
+      setElVal('fRute', parsed.rute || '');
+      setElVal('fDepartDate', parsed.departDate || getTodayIso());
+      setElVal('fReturnDate', parsed.returnDate || '');
+
+      if (svcType === 'HOTEL') {
         const rooms = Math.max(1, Number(parsed.roomsCount) || 1);
-        const nights = Math.max(1, Number(String(parsed.pnr || '1').replace(/\D/g, '')) || 1);
+        const rawPnrNights = String(parsed.pnr || '').trim();
+        const nightsFromDates = (parsed.departDate && parsed.returnDate) ? calcHotelNightsBetween(parsed.departDate, parsed.returnDate) : 0;
+        const nights = /^\d+$/.test(rawPnrNights)
+          ? Math.max(1, Number(rawPnrNights))
+          : (nightsFromDates > 0 ? nightsFromDates : 1);
         setElVal('fHotelRoomsCount', String(rooms));
         setElVal('fHotelNightsDisplay', String(nights));
         setElVal('fPnrNights', String(nights));
+        setElVal('fHotelFacilities', parsed.hotelFacilities || 'Termasuk Sarapan / Room Only');
+      } else {
+        setElVal('fPnrNights', String(parsed.pnr || '').toUpperCase());
       }
-      const hasLeg2 = Boolean(parsed.rute2 || parsed.flightNo2 || parsed.maskapai2);
+
+      const hasLeg2 = svcType === 'FLIGHT' && Boolean(parsed.rute2 || parsed.flightNo2 || parsed.maskapai2 || parsed.pnr2);
       setElVal('fMaskapai2', hasLeg2 ? (parsed.maskapai2 || '') : '');
       setElVal('fFlightNo2', hasLeg2 ? (parsed.flightNo2 || '') : '');
-      setElVal('fPnr2', hasLeg2 ? (parsed.pnr2 || '') : '');
+      setElVal('fPnr2', hasLeg2 ? String(parsed.pnr2 || '').toUpperCase() : '');
       setElVal('fRute2', hasLeg2 ? (parsed.rute2 || '') : '');
       setElVal('fDate2', hasLeg2 ? (parsed.date2 || '') : '');
-      if (parsed.invoice) setElVal('fInvoice', parsed.invoice);
-      if (parsed.receiptCode) setElVal('fReceiptCode', parsed.receiptCode);
-      if (parsed.nominal > 0) setElVal('fNominal', parsed.nominal);
+
+      setElVal('fInvoice', parsed.invoice || '');
+      setElVal('fReceiptCode', parsed.receiptCode || '');
+      setElVal('fNominal', parsed.nominal > 0 ? String(parsed.nominal) : '');
       if (parsed.divisi) setElVal('fDivisi', parsed.divisi);
       if (parsed.vendor) setElVal('fVendor', parsed.vendor);
       if (parsed.keperluan) setElVal('fKeperluan', parsed.keperluan);
-      if (parsed.passengers && parsed.passengers.length) {
-        const box = getEl('passengerRowsContainer');
-        if (box) {
-          box.innerHTML = '';
+
+      const box = getEl('passengerRowsContainer');
+      if (box) {
+        box.innerHTML = '';
+        if (Array.isArray(parsed.passengers) && parsed.passengers.length > 0) {
           parsed.passengers.forEach(p => addPassengerRow(p));
+        } else {
+          addPassengerRow({ title: 'Mr.', name: '', role: '' });
         }
       }
+
       customPvrTextEdited = false;
       recalculateMova();
       refreshFormDerivedOutputs();
+      renderPdfQueueList();
     }
 
     async function handlePairedSlotUpload(slotNum, files) {
@@ -12940,17 +13047,16 @@
         setElText(`slot${slotNum}FileLabel`, list.length > 1 ? `${list.length} file dipilih` : list[0].name);
         setElText('pairedSlotStatusText', `⏳ Memproses ${list[0].name}...`);
 
-        const newlySlotParsed = [];
-        for (const file of list) {
-          const text = await extractTextFromPdfFile(file);
-          const parsed = parseTravelPdfText(text, file.name);
+        const newlySlotParsed = await parsePdfFilesInParallel(list, (done, total, fname) => {
+          setElText('pairedSlotStatusText', `⚡ Membaca Slot 0${slotNum} (${done}/${total}): ${fname}`);
+        });
+        newlySlotParsed.forEach(parsed => {
           if (slotNum === 3) pairedSlots[3].push(parsed);
           else {
             if (!Array.isArray(pairedSlots[slotNum])) pairedSlots[slotNum] = pairedSlots[slotNum] ? [pairedSlots[slotNum]] : [];
             pairedSlots[slotNum].push(parsed);
           }
-          newlySlotParsed.push(parsed);
-        }
+        });
 
         const existingRaw = pdfQueue.flatMap(item => item._rawDocs || [item]);
         const combinedGroups = groupAndMergeBatchDocs([...existingRaw, ...newlySlotParsed]);
@@ -13001,6 +13107,7 @@
           requestBy: '',
           passengers: pax,
           paxCount,
+          roomsCount: Math.max(1, Number(p.roomsCount) || 1),
           pvrQuantity,
           nama: pax.map(x => `${x.title} ${x.name}`).join(', '),
           invoice: p.invoice || '-',
@@ -13516,13 +13623,10 @@
       if (!files || !files.length) return;
       const list = Array.from(files);
       try {
-        const newlyParsed = [];
-        for (let idx = 0; idx < list.length; idx++) {
-          const f = list[idx];
-          setElText('pairedSlotStatusText', `⏳ Membaca (${idx + 1}/${list.length}): ${f.name}...`);
-          const txt = await extractTextFromPdfFile(f);
-          newlyParsed.push(parseTravelPdfText(txt, f.name));
-        }
+        setElText('pairedSlotStatusText', `⚡ Membaca ${list.length} file PDF secara paralel...`);
+        const newlyParsed = await parsePdfFilesInParallel(list, (done, total, fname) => {
+          setElText('pairedSlotStatusText', `⚡ Membaca (${done}/${total}): ${fname}`);
+        });
         // Gabungkan seluruh dokumen yang merupakan 1 kesatuan transaksi (E-Ticket + Receipt + 3 Perdin/Cuti) menjadi 1 entri tunggal!
         const existingRaw = pdfQueue.flatMap(item => item._rawDocs || [item]);
         const combinedGroups = groupAndMergeBatchDocs([...existingRaw, ...newlyParsed]);
@@ -13549,16 +13653,20 @@
       setElText('pdfQueueCount', pdfQueue.length);
       if (!box) return;
       box.innerHTML = pdfQueue.map((q, i) => {
+        const isCurrent = i === activePdfQueueIndex;
         const mergedBadge = (q.sourceFiles && q.sourceFiles.length > 1)
           ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9.5px] font-black ml-1">${q.sourceFiles.length} Dokumen Tergabung</span>`
           : '';
+        const pnrBadge = (q.jenis === 'FLIGHT' && q.pnr)
+          ? ` • PNR: <b class="font-mono text-blue-700">${escapeHtml(q.pnr)}</b>`
+          : (q.jenis === 'HOTEL' ? ` • ${Math.max(1, Number(q.roomsCount) || 1)} Kamar` : '');
         return `
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+        <div onclick="applyParsedDataToForm(pdfQueue[${i}], ${i})" class="cursor-pointer p-2.5 rounded-xl ${isCurrent ? 'bg-blue-50/90 border-2 border-blue-500 shadow-sm' : 'bg-slate-50 border border-slate-200 hover:bg-amber-50/50 hover:border-amber-300'} flex items-center justify-between gap-2 text-xs transition-all">
           <div class="min-w-0">
             <div class="font-extrabold text-slate-900 truncate">${escapeHtml(q.fileName || 'Dokumen PDF')}${mergedBadge}</div>
-            <div class="text-[10px] text-slate-600">${escapeHtml(q.pt || '-')} • ${escapeHtml(q.maskapai || q.jenis)} • ${escapeHtml(q.rute || '-')} • <b>${formatRupiah(q.nominal)}</b></div>
+            <div class="text-[10px] text-slate-600">${escapeHtml(q.pt || '-')} • ${escapeHtml(q.maskapai || q.jenis)} • ${escapeHtml(q.rute || '-')}${pnrBadge} • <b>${formatRupiah(q.nominal)}</b></div>
           </div>
-          <button type="button" onclick="applyParsedDataToForm(pdfQueue[${i}])" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold shrink-0">Muat</button>
+          <button type="button" onclick="event.stopPropagation(); applyParsedDataToForm(pdfQueue[${i}], ${i})" class="px-2.5 py-1 rounded-lg ${isCurrent ? 'bg-emerald-600' : 'bg-blue-600 hover:bg-blue-700'} text-white text-[10px] font-bold shrink-0">${isCurrent ? '✓ Aktif' : 'Muat'}</button>
         </div>
       `;
       }).join('') || `<p class="text-xs text-slate-400 italic py-4 text-center">Belum ada antrian PDF terbaca.</p>`;
