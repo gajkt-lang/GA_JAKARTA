@@ -11644,10 +11644,35 @@
       }).filter(Boolean);
     }
 
+    function extractHotelRoomsAndNights(r) {
+      if (!r) return { rooms: 1, nights: 1 };
+      const ket = String(r.pvrKeterangan || '');
+      const roomFromKet = ket.match(/(\d+)\s*(?:Room|Kamar)/i);
+      const nightFromKet = ket.match(/(\d+)\s*(?:Malam|Night)/i);
+      const rooms = Math.max(
+        1,
+        Number(r.roomsCount) || (roomFromKet ? Number(roomFromKet[1]) : 0) || 1
+      );
+      const nightsFromDates = (r.departDate && r.returnDate) ? calcHotelNightsBetween(r.departDate, r.returnDate) : 0;
+      const nights = Math.max(
+        1,
+        Number(String(r.pnr || '').replace(/\D/g, '')) || Number(r.nightsCount) || nightsFromDates || (nightFromKet ? Number(nightFromKet[1]) : 0) || 1
+      );
+      return { rooms, nights };
+    }
+
     function computeRecordPvrQuantity(r) {
       if (!r) return 1;
       if (r.pvrQuantity && Number(r.pvrQuantity) > 0) return Number(r.pvrQuantity);
-      if ((r.jenis || 'FLIGHT') !== 'FLIGHT') return 1;
+      const jenis = (r.jenis || 'FLIGHT').toUpperCase();
+      if (jenis === 'HOTEL') {
+        const { rooms, nights } = extractHotelRoomsAndNights(r);
+        return Math.max(1, rooms * nights);
+      }
+      const paxLen = Array.isArray(r.passengers) ? r.passengers.filter(p => p && p.name).length : 0;
+      const paxCnt = Math.max(Number(r.paxCount) || 0, paxLen);
+      if (paxCnt > 1) return paxCnt;
+      if (jenis !== 'FLIGHT') return 1;
       const d1 = String(r.departDate || '').slice(0, 10);
       const d2 = String(r.date2 || r.returnDate || '').slice(0, 10);
       const hasSecondLeg = Boolean(r.rute2 || r.flightNo2 || r.returnDate || r.date2);
@@ -11655,6 +11680,43 @@
         return 2;
       }
       return 1;
+    }
+
+    function computeRecordPvrBreakdown(r) {
+      if (!r) return { qty: 1, unitPrice: 0, adjustment: 0, lineTotal: 0 };
+      const qty = Math.max(1, computeRecordPvrQuantity(r));
+      const total = Number(r.nominal) || 0;
+      if (r.pvrUnitPrice !== undefined && r.pvrUnitPrice !== null && r.pvrUnitPrice !== '') {
+        const unitPrice = Number(r.pvrUnitPrice) || 0;
+        const adjustment = Number(r.pvrAdjustment) || 0;
+        const lineTotal = (qty * unitPrice) + adjustment;
+        return { qty, unitPrice, adjustment, lineTotal };
+      }
+      const unitPrice = Math.round(total / qty);
+      const userAdj = Number(r.pvrAdjustment) || 0;
+      const roundingDiff = total - (unitPrice * qty);
+      const adjustment = userAdj !== 0 ? userAdj : roundingDiff;
+      const lineTotal = (qty * unitPrice) + adjustment;
+      return { qty, unitPrice, adjustment, lineTotal };
+    }
+
+    function computeRecordPvrUnitPrice(r) {
+      return computeRecordPvrBreakdown(r).unitPrice;
+    }
+
+    function parseSignedRupiahCell(txt) {
+      const s = String(txt || '').trim();
+      if (!s || s === '-' || s === 'Rp -' || s === 'Rp-') return 0;
+      const isNeg = s.startsWith('-') || s.includes('(-') || /-\s*Rp/i.test(s) || /Rp\s*-/i.test(s);
+      const digits = Number(s.replace(/[^\d]/g, '')) || 0;
+      return isNeg ? -digits : digits;
+    }
+
+    function formatSignedRupiahPvr(val) {
+      const n = Number(val) || 0;
+      if (n === 0) return 'Rp -';
+      if (n < 0) return '-Rp ' + Math.abs(n).toLocaleString('id-ID');
+      return 'Rp ' + n.toLocaleString('id-ID');
     }
 
     function formatFlightLegClause(maskapai, flightNo, pnr, rute, dateIso) {
@@ -11932,21 +11994,35 @@
       if (!customPvrTextEdited) {
         setElVal('fPvrKeterangan', buildAutoPvrKeterangan());
       }
+      const jenisCur = getElVal('fJenisLayanan', 'FLIGHT');
       const pax = getFormPassengers();
       const paxCount = Math.max(1, pax.length);
       const nom = Number(getElVal('fNominal', 0)) || 0;
-      const unitNom = Math.round(nom / paxCount);
-      setElText('nominalPerPaxHint', `${paxCount} Orang • @ ${formatRupiah(unitNom)} / orang`);
+      const rmCur = Math.max(1, Number(getElVal('fHotelRoomsCount', 1)) || 1);
+      const ngCur = Math.max(1, Number(String(getElVal('fPnrNights', '1')).replace(/\D/g, '')) || 1);
 
       const qtyPreview = computeRecordPvrQuantity({
-        jenis: getElVal('fJenisLayanan', 'FLIGHT'),
+        jenis: jenisCur,
+        passengers: pax,
+        paxCount,
+        roomsCount: rmCur,
+        pnr: String(ngCur),
         departDate: getElVal('fDepartDate', ''),
         returnDate: getElVal('fReturnDate', ''),
         rute2: getElVal('fRute2', ''),
         flightNo2: getElVal('fFlightNo2', ''),
         date2: getElVal('fDate2', '')
       });
-      setElText('pvrQtyBadgeHint', qtyPreview === 2 ? 'PVR Qty: 2 (Beda Tanggal)' : 'PVR Qty: 1');
+
+      if (jenisCur === 'HOTEL') {
+        const unitRoomNight = Math.round(nom / Math.max(1, qtyPreview));
+        setElText('nominalPerPaxHint', `${paxCount} Tamu • ${rmCur} Kamar × ${ngCur} Malam = ${qtyPreview} • @ ${formatRupiah(unitRoomNight)}`);
+        setElText('pvrQtyBadgeHint', `PVR Qty: ${qtyPreview} (${rmCur} Kamar × ${ngCur} Malam)`);
+      } else {
+        const unitNom = Math.round(nom / Math.max(1, qtyPreview));
+        setElText('nominalPerPaxHint', `${paxCount} Orang • Qty PVR: ${qtyPreview} • @ ${formatRupiah(unitNom)}`);
+        setElText('pvrQtyBadgeHint', `PVR Qty: ${qtyPreview}`);
+      }
 
       const tbody = getEl('livePreviewRowBody');
       if (!tbody) return;
@@ -12014,6 +12090,20 @@
         date2: getElVal('fDate2', '')
       });
 
+      const roomsCountVal = Math.max(1, Number(getElVal('fHotelRoomsCount', 1)) || 1);
+      const computedAutoQty = computeRecordPvrQuantity({
+        jenis: getElVal('fJenisLayanan', 'FLIGHT'),
+        passengers: pax,
+        paxCount,
+        roomsCount: roomsCountVal,
+        pnr: getElVal('fPnrNights', '').trim(),
+        departDate: getElVal('fDepartDate', getTodayIso()),
+        returnDate: getElVal('fReturnDate', ''),
+        rute2: getElVal('fRute2', ''),
+        flightNo2: getElVal('fFlightNo2', ''),
+        date2: getElVal('fDate2', '')
+      });
+
       const item = {
         id: editingRecordId || 'REC-' + Date.now(),
         tanggalOrder: getElVal('fTanggalOrder', getTodayIso()),
@@ -12025,7 +12115,8 @@
         requestBy: getElVal('fRequestBy', ''),
         passengers: pax,
         paxCount,
-        pvrQuantity,
+        roomsCount: roomsCountVal,
+        pvrQuantity: computedAutoQty,
         nama: pax.map(p => `${p.title} ${p.name}`).join(', '),
         invoice: getElVal('fInvoice', '').trim(),
         receiptCode: getElVal('fReceiptCode', '').trim(),
@@ -14056,17 +14147,20 @@
 
       const tbody = getEl('docPvrLinesBody');
       if (tbody) {
-        tbody.innerHTML = activeItems.map((r, idx) => `
-          <tr>
+        tbody.innerHTML = activeItems.map((r, idx) => {
+          const { qty, unitPrice, adjustment, lineTotal } = computeRecordPvrBreakdown(r);
+          return `
+          <tr data-rec-id="${escapeHtml(r.id)}" data-total="${lineTotal}">
             <td class="text-center">${idx + 1}</td>
             <td contenteditable="true" class="whitespace-pre-line">${escapeHtml(r.pvrKeterangan || `${r.invoice} - Biaya ${r.jenis} a/n ${r.nama} (${r.rute})`)}${r.rabBudgetId ? `
 [Mata Budget RAB: ${escapeHtml(r.rabBudgetId)}${r.rabBudgetLabel ? ' - ' + escapeHtml(r.rabBudgetLabel) : ''}]` : ''}</td>
-            <td class="text-center" contenteditable="true">${computeRecordPvrQuantity(r)}</td>
-            <td class="text-right" contenteditable="true">${formatRupiahPvr(r.nominal)}</td>
-            <td class="text-right" contenteditable="true">Rp -</td>
-            <td class="text-right font-bold pvr-line-amount" data-val="${Number(r.nominal) || 0}">${formatRupiahPvr(r.nominal)}</td>
+            <td class="text-center pvr-line-qty" contenteditable="true" oninput="onPvrLineCellInput(this, 'qty')" onblur="onPvrLineQtyOrPriceBlur(this, 'qty')">${qty}</td>
+            <td class="text-right pvr-line-price" contenteditable="true" oninput="onPvrLineCellInput(this, 'price')" onblur="onPvrLineQtyOrPriceBlur(this, 'price')">${formatRupiahPvr(unitPrice)}</td>
+            <td class="text-right pvr-line-adj" contenteditable="true" oninput="onPvrLineCellInput(this, 'adj')" onblur="onPvrLineQtyOrPriceBlur(this, 'adj')">${formatSignedRupiahPvr(adjustment)}</td>
+            <td class="text-right font-bold pvr-line-amount" contenteditable="true" onblur="onPvrLineQtyOrPriceBlur(this, 'amount')" data-val="${lineTotal}">${formatRupiahPvr(lineTotal)}</td>
           </tr>
-        `).join('') || `<tr><td colspan="6" class="text-center py-4 text-slate-400">Belum ada item UNPAID dipilih pada PVR ini.</td></tr>`;
+        `;
+        }).join('') || `<tr><td colspan="6" class="text-center py-4 text-slate-400">Belum ada item UNPAID dipilih pada PVR ini.</td></tr>`;
       }
       recalcPvrSheetTotals();
       // Kumpulkan SEMUA Mata Budget RAB (dari item di PVR ini + s/d 3 dropdown Mata Budget RAB yang dipilih)
@@ -14167,18 +14261,153 @@
     function onCustomBankInputChange() { onPvrBankPresetChange(); }
     function regeneratePvrDeskripsiBtn() { customPvrDeskripsiEdited = false; syncPvrMetaInputs(); }
 
+    function onPvrLineCellInput(cell, field) {
+      const tr = cell?.closest('tr');
+      if (!tr) return;
+      const qtyEl = tr.querySelector('.pvr-line-qty');
+      const priceEl = tr.querySelector('.pvr-line-price');
+      const adjEl = tr.querySelector('.pvr-line-adj');
+      const amtEl = tr.querySelector('.pvr-line-amount');
+      const qty = Math.max(1, parseInt(String(qtyEl?.textContent || '1').replace(/[^\d]/g, ''), 10) || 1);
+      const adj = parseSignedRupiahCell(adjEl?.textContent);
+      const recId = tr.dataset.recId;
+      const rec = recId ? records.find(x => x.id === recId) : null;
+
+      if (field === 'qty' && rec && (rec.pvrUnitPrice === undefined || rec.pvrUnitPrice === null || rec.pvrUnitPrice === '')) {
+        const origTotal = Number(rec.nominal) || 0;
+        const newUnit = Math.round(origTotal / qty);
+        const diff = origTotal - (newUnit * qty);
+        if (priceEl) priceEl.textContent = formatRupiahPvr(newUnit);
+        if (adjEl && !Number(rec.pvrAdjustment)) adjEl.textContent = formatSignedRupiahPvr(diff);
+        const lineTotal = (qty * newUnit) + (Number(rec.pvrAdjustment) || diff);
+        if (amtEl) {
+          amtEl.dataset.val = String(lineTotal);
+          amtEl.textContent = formatRupiahPvr(lineTotal);
+        }
+      } else {
+        const unit = parseRupiahCell(priceEl?.textContent);
+        const lineTotal = (qty * unit) + adj;
+        if (amtEl) {
+          amtEl.dataset.val = String(lineTotal);
+          amtEl.textContent = formatRupiahPvr(lineTotal);
+        }
+      }
+      recalcPvrSheetTotals();
+    }
+
+    function onPvrLineQtyOrPriceBlur(cell, field) {
+      const tr = cell?.closest('tr');
+      if (!tr) return;
+      const qtyEl = tr.querySelector('.pvr-line-qty');
+      const priceEl = tr.querySelector('.pvr-line-price');
+      const adjEl = tr.querySelector('.pvr-line-adj');
+      const amtEl = tr.querySelector('.pvr-line-amount');
+      const qty = Math.max(1, parseInt(String(qtyEl?.textContent || '1').replace(/[^\d]/g, ''), 10) || 1);
+      if (qtyEl) qtyEl.textContent = String(qty);
+
+      const recId = tr.dataset.recId;
+      const rec = recId ? records.find(x => x.id === recId) : null;
+
+      if (field === 'amount') {
+        const totalEntered = parseRupiahCell(amtEl?.textContent);
+        const newUnit = Math.round(totalEntered / qty);
+        const diff = totalEntered - (newUnit * qty);
+        if (priceEl) priceEl.textContent = formatRupiahPvr(newUnit);
+        if (adjEl) adjEl.textContent = formatSignedRupiahPvr(diff);
+        if (amtEl) {
+          amtEl.dataset.val = String(totalEntered);
+          amtEl.textContent = formatRupiahPvr(totalEntered);
+        }
+        tr.dataset.total = String(totalEntered);
+        if (rec) {
+          rec.pvrQuantity = qty;
+          rec.pvrUnitPrice = newUnit;
+          rec.pvrAdjustment = diff;
+          rec.nominal = totalEntered;
+          rec._updatedAt = Date.now();
+          saveStorage();
+          renderRekapTable();
+        }
+        recalcPvrSheetTotals();
+        return;
+      }
+
+      if (field === 'qty') {
+        const origTotal = rec ? (Number(rec.nominal) || 0) : (Number(tr.dataset.total) || 0);
+        const hasManualUnit = rec && rec.pvrUnitPrice !== undefined && rec.pvrUnitPrice !== null && rec.pvrUnitPrice !== '';
+        if (hasManualUnit) {
+          const unit = parseRupiahCell(priceEl?.textContent);
+          const adj = parseSignedRupiahCell(adjEl?.textContent);
+          if (priceEl) priceEl.textContent = formatRupiahPvr(unit);
+          if (adjEl) adjEl.textContent = formatSignedRupiahPvr(adj);
+          const lineTotal = (qty * unit) + adj;
+          tr.dataset.total = String(lineTotal);
+          if (amtEl) {
+            amtEl.dataset.val = String(lineTotal);
+            amtEl.textContent = formatRupiahPvr(lineTotal);
+          }
+          if (rec) {
+            rec.pvrQuantity = qty;
+            rec.nominal = lineTotal;
+            rec._updatedAt = Date.now();
+            saveStorage();
+            renderRekapTable();
+          }
+        } else {
+          const newUnit = origTotal > 0 ? Math.round(origTotal / qty) : parseRupiahCell(priceEl?.textContent);
+          const diff = origTotal > 0 ? (origTotal - (newUnit * qty)) : parseSignedRupiahCell(adjEl?.textContent);
+          if (priceEl) priceEl.textContent = formatRupiahPvr(newUnit);
+          if (adjEl) adjEl.textContent = formatSignedRupiahPvr(diff);
+          const lineTotal = (qty * newUnit) + diff;
+          tr.dataset.total = String(lineTotal);
+          if (amtEl) {
+            amtEl.dataset.val = String(lineTotal);
+            amtEl.textContent = formatRupiahPvr(lineTotal);
+          }
+          if (rec) {
+            rec.pvrQuantity = qty;
+            rec.pvrAdjustment = diff;
+            rec._updatedAt = Date.now();
+            saveStorage();
+          }
+        }
+      } else {
+        const unit = parseRupiahCell(priceEl?.textContent);
+        const adj = parseSignedRupiahCell(adjEl?.textContent);
+        if (priceEl) priceEl.textContent = formatRupiahPvr(unit);
+        if (adjEl) adjEl.textContent = formatSignedRupiahPvr(adj);
+        const lineTotal = (qty * unit) + adj;
+        tr.dataset.total = String(lineTotal);
+        if (amtEl) {
+          amtEl.dataset.val = String(lineTotal);
+          amtEl.textContent = formatRupiahPvr(lineTotal);
+        }
+        if (rec) {
+          rec.pvrQuantity = qty;
+          rec.pvrUnitPrice = unit;
+          rec.pvrAdjustment = adj;
+          rec.nominal = lineTotal;
+          rec._updatedAt = Date.now();
+          saveStorage();
+          renderRekapTable();
+        }
+      }
+      recalcPvrSheetTotals();
+    }
+
     function addManualPvrLine() {
       const tbody = getEl('docPvrLinesBody');
       if (!tbody) return;
       const idx = tbody.children.length + 1;
       const tr = document.createElement('tr');
+      tr.dataset.total = '0';
       tr.innerHTML = `
         <td class="text-center">${idx}</td>
         <td contenteditable="true">Biaya Tiket / Akomodasi Tambahan</td>
-        <td class="text-center" contenteditable="true">1</td>
-        <td class="text-right" contenteditable="true">Rp 0</td>
-        <td class="text-right" contenteditable="true">Rp -</td>
-        <td class="text-right font-bold pvr-line-amount" contenteditable="true" onblur="recalcPvrSheetTotals()" data-val="0">Rp 0</td>
+        <td class="text-center pvr-line-qty" contenteditable="true" oninput="onPvrLineCellInput(this, 'qty')" onblur="onPvrLineQtyOrPriceBlur(this, 'qty')">1</td>
+        <td class="text-right pvr-line-price" contenteditable="true" oninput="onPvrLineCellInput(this, 'price')" onblur="onPvrLineQtyOrPriceBlur(this, 'price')">Rp 0</td>
+        <td class="text-right pvr-line-adj" contenteditable="true" oninput="onPvrLineCellInput(this, 'adj')" onblur="onPvrLineQtyOrPriceBlur(this, 'adj')">Rp -</td>
+        <td class="text-right font-bold pvr-line-amount" contenteditable="true" onblur="onPvrLineQtyOrPriceBlur(this, 'amount')" data-val="0">Rp 0</td>
       `;
       tbody.appendChild(tr);
     }
@@ -14310,11 +14539,43 @@
                 <input type="text" id="editPvrRute" required value="${escapeHtml(r.rute || '')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Nominal (Rp) *</label>
-                <input type="number" id="editPvrNominal" required value="${Number(r.nominal) || 0}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold text-blue-950" />
+            <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-black text-amber-950">🧮 Kalkulator Otomatis PVR: Quantity × Harga + Adjustment = Jumlah</span>
+                <span class="text-[10px] font-bold text-amber-800">${(r.jenis || '').toUpperCase() === 'HOTEL' ? 'Hotel: Kamar × Malam = Quantity' : 'Flight: Jumlah Penumpang = Quantity'}</span>
               </div>
+              ${(r.jenis || '').toUpperCase() === 'HOTEL' ? `
+              <div class="grid grid-cols-2 gap-2.5 pb-1 border-b border-amber-200/70">
+                <div>
+                  <label class="block text-[11px] font-bold text-amber-900 mb-1">Jumlah Kamar (Room)</label>
+                  <input type="number" id="editPvrHotelRooms" min="1" value="${extractHotelRoomsAndNights(r).rooms}" oninput="syncEditHotelRoomNightCalc()" class="w-full h-8 px-3 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-amber-900 mb-1">Jumlah Malam (Night)</label>
+                  <input type="number" id="editPvrHotelNights" min="1" value="${extractHotelRoomsAndNights(r).nights}" oninput="syncEditHotelRoomNightCalc()" class="w-full h-8 px-3 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950" />
+                </div>
+              </div>
+              ` : ''}
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">${(r.jenis || '').toUpperCase() === 'HOTEL' ? 'Quantity (Kamar × Malam) *' : 'Quantity (Orang) *'}</label>
+                  <input type="number" id="editPvrQuantity" min="1" required value="${computeRecordPvrBreakdown(r).qty}" oninput="syncEditPvrCalc('qty')" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold text-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Harga Satuan (Rp) *</label>
+                  <input type="number" id="editPvrUnitPrice" required value="${computeRecordPvrBreakdown(r).unitPrice}" oninput="syncEditPvrCalc('price')" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold text-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Adjustment (+/- Rp)</label>
+                  <input type="number" id="editPvrAdjustment" value="${computeRecordPvrBreakdown(r).adjustment}" oninput="syncEditPvrCalc('adj')" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold text-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-blue-900 mb-1">Jumlah Total (Rp) *</label>
+                  <input type="number" id="editPvrNominal" required value="${computeRecordPvrBreakdown(r).lineTotal}" oninput="syncEditPvrCalc('total')" class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/40 font-black text-blue-950" />
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-bold text-blue-800 mb-1">Keterangan Pengajuan *</label>
                 <select id="editPvrStatusPengajuan" class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/40 font-extrabold text-blue-950">
@@ -14353,13 +14614,49 @@
       `);
     }
 
+    function syncEditHotelRoomNightCalc() {
+      const rm = Math.max(1, parseInt(getElVal('editPvrHotelRooms', '1'), 10) || 1);
+      const ng = Math.max(1, parseInt(getElVal('editPvrHotelNights', '1'), 10) || 1);
+      setElVal('editPvrQuantity', String(rm * ng));
+      syncEditPvrCalc('total');
+    }
+
+    function syncEditPvrCalc(source) {
+      const qty = Math.max(1, parseInt(getElVal('editPvrQuantity', '1'), 10) || 1);
+      if (source === 'total') {
+        const total = Number(getElVal('editPvrNominal', '0')) || 0;
+        const unit = Math.round(total / qty);
+        const adj = total - (unit * qty);
+        setElVal('editPvrUnitPrice', String(unit));
+        setElVal('editPvrAdjustment', String(adj));
+      } else {
+        const unit = Number(getElVal('editPvrUnitPrice', '0')) || 0;
+        const adj = Number(getElVal('editPvrAdjustment', '0')) || 0;
+        const total = (qty * unit) + adj;
+        setElVal('editPvrNominal', String(total));
+      }
+    }
+
     function savePvrItemModalEdit(e, recId) {
       e.preventDefault();
       const r = records.find(x => x.id === recId);
       if (!r) return;
       r.nama = getElVal('editPvrNama', r.nama).trim();
       r.rute = getElVal('editPvrRute', r.rute).trim();
-      r.nominal = Number(getElVal('editPvrNominal', r.nominal)) || 0;
+      const qty = Math.max(1, parseInt(getElVal('editPvrQuantity', computeRecordPvrQuantity(r)), 10) || 1);
+      const unitPrice = Number(getElVal('editPvrUnitPrice', '0')) || 0;
+      const adjustment = Number(getElVal('editPvrAdjustment', '0')) || 0;
+      const totalNominal = Number(getElVal('editPvrNominal', (qty * unitPrice) + adjustment)) || ((qty * unitPrice) + adjustment);
+      if ((r.jenis || '').toUpperCase() === 'HOTEL') {
+        const rmEl = getEl('editPvrHotelRooms');
+        const ngEl = getEl('editPvrHotelNights');
+        if (rmEl) r.roomsCount = Math.max(1, parseInt(rmEl.value, 10) || 1);
+        if (ngEl) r.pnr = String(Math.max(1, parseInt(ngEl.value, 10) || 1));
+      }
+      r.pvrQuantity = qty;
+      r.pvrUnitPrice = unitPrice;
+      r.pvrAdjustment = adjustment;
+      r.nominal = totalNominal;
       r.statusPengajuan = getElVal('editPvrStatusPengajuan', 'Sudah Diajukan');
       r.statusBayar = getElVal('editPvrStatusBayar', 'UNPAID');
       r.noGr = getElVal('editPvrNoGr', '').trim().toUpperCase();
