@@ -458,6 +458,7 @@
         page-break-before: always !important;
       }
     }
+    .ga-nav-btn.hidden, .ga-subdrop-btn.hidden, .ga-subdrop-box.hidden { display: none !important; }
   </style>
 </head>
 <body class="min-h-screen relative">
@@ -2199,14 +2200,10 @@
                     </span>
                   </div>
                   <h2 class="text-sm sm:text-base font-black tracking-tight mt-1">Portal Permintaan Ticketing — Khusus HR HO &amp; HR Site</h2>
-                  <p class="text-[11px] text-blue-100/90">Dilindungi otorisasi login HR HO / HR Site &amp; PIN Keamanan Form. Staf umum / divisi lain tidak dapat mengakses menu ini.</p>
+                  <p class="text-[11px] text-blue-100/90">Terhubung langsung ke Antrian Ticketing GA HO. Silakan isi data perjalanan &amp; peserta di bawah ini.</p>
                 </div>
               </div>
-              <div class="flex items-center gap-2">
-                <button type="button" id="btnLockReqForm" onclick="lockHrTicketingFormPin()" class="px-3 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-700 text-white border border-rose-300/40 text-[11px] font-extrabold shadow-sm transition">
-                  🔒 Kunci Form HR
-                </button>
-              </div>
+
             </div>
 
             <!-- PIN Lock Gate (Jika Form Dikunci manual atau dibuka dari perangkat bersama) -->
@@ -3093,7 +3090,7 @@
                 </button>
                 <div id="sewaActionDropdownMenu" class="hidden absolute right-0 mt-2 w-64 rounded-2xl bg-white shadow-2xl border border-amber-200 py-1.5 z-40 text-slate-800">
                   <div class="px-3 py-1 text-[10px] font-black uppercase tracking-wider text-amber-800">Contoh Data Simulasi</div>
-                  <button type="button" onclick="loadSampleSewaLv(); closeSewaActionDropdown();" class="w-full text-left px-3.5 py-2 text-xs font-bold hover:bg-amber-50 flex items-center gap-2">
+                  <button type="button" onclick="loadSampleSewaLv(); closeSewaActionDropdown();" class="ga-only-sewa-po w-full text-left px-3.5 py-2 text-xs font-bold hover:bg-amber-50 flex items-center gap-2">
                     <span>📄</span>
                     <span>+ Contoh Data PO Sudah Jalan</span>
                   </button>
@@ -3107,7 +3104,7 @@
                   </button>
                   <div class="my-1 border-t border-slate-100"></div>
                   <div class="px-3 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400">Export Excel</div>
-                  <button type="button" onclick="exportSewaLvExcel(); closeSewaActionDropdown();" class="w-full text-left px-3.5 py-2 text-xs font-bold hover:bg-emerald-50 text-emerald-800 flex items-center gap-2">
+                  <button type="button" onclick="exportSewaLvExcel(); closeSewaActionDropdown();" class="ga-only-sewa-po w-full text-left px-3.5 py-2 text-xs font-bold hover:bg-emerald-50 text-emerald-800 flex items-center gap-2">
                     <span>📊</span>
                     <span>Export PO Sudah Jalan (.XLSX)</span>
                   </button>
@@ -4076,7 +4073,7 @@
                   </select>
                   <input type="text" id="fasSearchInput" oninput="renderFasilitasViews()" placeholder="🔍 Cari nama, posisi, departemen..." class="h-9 px-3 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs w-56" />
                 </div>
-                <button type="button" id="fasSendKaBtn" onclick="sendMonthlyNewHiresToKartuAkses()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow ga-only-fas-ket">
+                <button type="button" id="fasSendKaBtn" id="fasSendAllToKaBtn" onclick="sendMonthlyNewHiresToKartuAkses()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow ga-only-fas-ket">
                   🪪 Buat Surat Kartu Akses Bulan Ini (RAB &amp; Auto-Kirim ke Kartu Akses)
                 </button>
               </div>
@@ -4799,19 +4796,72 @@
       getEl('siteGateErrorMsg')?.classList.add('hidden');
     }
 
+    function quickFillDefaultLoginAccount() {
+      ensureCoreAccessAccountsInitialized();
+      const extraList = Array.isArray(portalAccessOverrides?.extraAccounts) ? portalAccessOverrides.extraAccounts : [];
+      const hrdAcc = extraList.find(a => a && a.role === 'HRD_USER');
+      const userVal = (hrdAcc && hrdAcc.picUsername) ? hrdAcc.picUsername : 'PIC HRD HO';
+      const passVal = (hrdAcc && hrdAcc.hintPass && hrdAcc.hintPass !== 'Tersimpan di Server')
+        ? hrdAcc.hintPass
+        : (portalAccessOverrides.hrdHint && portalAccessOverrides.hrdHint !== 'Tersimpan di Server' ? portalAccessOverrides.hrdHint : 'GEL-HRD-2026');
+      setElVal('gaLoginStaffName', userVal);
+      setElVal('hrdLoginPasscode', passVal);
+      getEl('hrdGateErrorMsg')?.classList.add('hidden');
+    }
+
     function toggleGatePasswordVisibility() {
       const inp = getEl('gaLoginPasscode');
       if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
     }
 
     function getVisibleSitesForCurrentUser() {
-      const all = cateringTowerState.sites || [];
-      if (currentAccessRole === 'GA_ADMIN' || !currentSiteScope || currentSiteScope === 'ALL' || currentSiteScope === 'HO') return all;
-      const scoped = all.filter(s =>
-        String(s.id || '').toUpperCase() === String(currentSiteScope).toUpperCase() ||
-        String(s.name || '').toUpperCase().includes(String(currentSiteScope).toUpperCase())
-      );
-      return scoped.length ? scoped : all;
+      const baseList = Array.isArray(cateringTowerState.sites) ? [...cateringTowerState.sites] : [];
+      const seenNames = new Set(baseList.map(s => String(s.name || '').trim().toUpperCase()));
+      (Array.isArray(siteAccessDirectory) ? siteAccessDirectory : []).forEach(dir => {
+        if (dir && dir.name && !seenNames.has(String(dir.name).trim().toUpperCase())) {
+          seenNames.add(String(dir.name).trim().toUpperCase());
+          baseList.push({
+            id: dir.code || dir.id || `SITE-${Date.now()}`,
+            name: dir.name,
+            pt: dir.ptCode || extractPtCodeFromLabel(dir.name),
+            vendor: 'Vendor Katering Site',
+            pricePerMeal: 28000,
+            baseSiteCount: 0,
+            baseLokalCount: 0
+          });
+        }
+      });
+      if (window.currentSiteDisplayName && !seenNames.has(String(window.currentSiteDisplayName).trim().toUpperCase())) {
+        baseList.unshift({
+          id: currentSiteScope || 'SITE-ACTIVE',
+          name: window.currentSiteDisplayName,
+          pt: extractPtCodeFromLabel(window.currentSiteDisplayName),
+          vendor: 'Vendor Katering Site',
+          pricePerMeal: 28000,
+          baseSiteCount: 0,
+          baseLokalCount: 0
+        });
+      }
+      if (currentAccessRole === 'GA_ADMIN' || !currentSiteScope || currentSiteScope === 'ALL' || currentSiteScope === 'HO') return baseList;
+      const scopeUp = String(currentSiteScope || '').trim().toUpperCase();
+      const dispUp = String(window.currentSiteDisplayName || '').trim().toUpperCase();
+      const siteOnlyUp = extractSiteOnlyFromLabel(window.currentSiteDisplayName || '').toUpperCase();
+      const scoped = baseList.filter(s => {
+        const sid = String(s.id || '').trim().toUpperCase();
+        const sname = String(s.name || '').trim().toUpperCase();
+        return sid === scopeUp ||
+          (dispUp && sname === dispUp) ||
+          (siteOnlyUp && sname.includes(siteOnlyUp)) ||
+          sname.includes(scopeUp);
+      });
+      return scoped.length ? scoped : baseList;
+    }
+
+    function setRoleElementVisible(elId, isVisible) {
+      const el = getEl(elId);
+      if (!el) return;
+      el.classList.toggle('hidden', !isVisible);
+      el.style.display = isVisible ? '' : 'none';
     }
 
     function applyRoleVisibility(role, staffName, siteScope = 'ALL', siteDisplayName = '') {
@@ -4824,64 +4874,110 @@
       const isAnyHrd = isHrdHo || isHrdSite;
       const isSite = role === 'SITE_USER';
 
-      // Modul khusus GA HO saja
+      // 1. Modul khusus GA HO saja
       ['dashboard', 'ptmaster', 'opsga', 'ppc', 'stnk', 'kartuakses', 'rab'].forEach(mod => {
-        getEl(`navGroup-${mod}`)?.classList.toggle('hidden', !isGa);
-        getEl(`modBtn-${mod}`)?.classList.toggle('hidden', !isGa);
-        getEl(`mobBtn-${mod}`)?.classList.toggle('hidden', !isGa);
-        getEl(`quickBtn-${mod}`)?.classList.toggle('hidden', !isGa);
+        setRoleElementVisible(`navGroup-${mod}`, isGa);
+        setRoleElementVisible(`modBtn-${mod}`, isGa);
+        setRoleElementVisible(`mobBtn-${mod}`, isGa);
+        setRoleElementVisible(`quickBtn-${mod}`, isGa);
       });
 
-      // Ticketing: HANYA GA HO (akses penuh) serta HR HO & HR Site (hanya Form Permintaan Tiket). Tim Site TIDAK akses Ticketing!
+      // 2. Ticketing: GA HO (akses penuh), HR HO & HR Site (HANYA Form Permintaan Tiket). Tim Site tidak akses.
       const canAccessTicketing = isGa || isAnyHrd;
-      getEl('navGroup-ticketing')?.classList.toggle('hidden', !canAccessTicketing);
-      getEl('modBtn-ticketing')?.classList.toggle('hidden', !canAccessTicketing);
-      getEl('mobBtn-ticketing')?.classList.toggle('hidden', !canAccessTicketing);
-      getEl('quickBtn-ticketing')?.classList.toggle('hidden', !canAccessTicketing);
+      setRoleElementVisible('navGroup-ticketing', canAccessTicketing);
+      setRoleElementVisible('modBtn-ticketing', canAccessTicketing);
+      setRoleElementVisible('mobBtn-ticketing', canAccessTicketing);
+      setRoleElementVisible('quickBtn-ticketing', canAccessTicketing);
       ['input', 'rekap', 'pvr', 'ktp'].forEach(sub => {
-        getEl(`sideTickBtn-${sub}`)?.classList.toggle('hidden', !isGa);
+        setRoleElementVisible(`sideTickBtn-${sub}`, isGa);
       });
-      getEl('sideTickBtn-request')?.classList.toggle('hidden', !canAccessTicketing);
+      setRoleElementVisible('sideTickBtn-request', canAccessTicketing);
       if (isAnyHrd) {
-        switchMainTab('request');
+        ['input', 'rekap', 'pvr', 'ktp', 'request'].forEach(t => {
+          const cap = t.charAt(0).toUpperCase() + t.slice(1);
+          setRoleElementVisible(`section${cap}`, t === 'request');
+          getEl(`sideTickBtn-${t}`)?.classList.toggle('active', t === 'request');
+        });
+        resetTicketingRequestForm();
+      } else if (isGa) {
+        ['input', 'rekap', 'pvr', 'ktp', 'request'].forEach(t => {
+          const cap = t.charAt(0).toUpperCase() + t.slice(1);
+          const el = getEl(`section${cap}`);
+          if (el) el.style.display = '';
+        });
       }
 
-      // Sewa Kendaraan & Monitoring Katering Site: HANYA GA HO & Tim Site
+      // 3. Sewa Kendaraan & Monitoring Katering Site: HANYA GA HO & Tim Site (HR HO & HR Site TIDAK akses)
       const canAccessSiteOps = isGa || isSite;
       ['sewalv', 'catering'].forEach(mod => {
-        getEl(`navGroup-${mod}`)?.classList.toggle('hidden', !canAccessSiteOps);
-        getEl(`modBtn-${mod}`)?.classList.toggle('hidden', !canAccessSiteOps);
-        getEl(`mobBtn-${mod}`)?.classList.toggle('hidden', !canAccessSiteOps);
-        getEl(`quickBtn-${mod}`)?.classList.toggle('hidden', !canAccessSiteOps);
+        setRoleElementVisible(`navGroup-${mod}`, canAccessSiteOps);
+        setRoleElementVisible(`modBtn-${mod}`, canAccessSiteOps);
+        setRoleElementVisible(`mobBtn-${mod}`, canAccessSiteOps);
+        setRoleElementVisible(`quickBtn-${mod}`, canAccessSiteOps);
+        if (!canAccessSiteOps) {
+          setRoleElementVisible(`subDrop-${mod}`, false);
+          setRoleElementVisible(`moduleWrapper${mod.charAt(0).toUpperCase() + mod.slice(1)}`, false);
+        }
       });
 
-      // Form Fasilitas Karyawan Baru: HANYA GA HO & Tim HR HO (HR Site & Tim Site tidak akses)
+      // Sub-menu Sewa Kendaraan: PVR Sewa PO Sudah Jalan HANYA GA HO; Tim Site langsung ke Pengajuan Sewa & Perubahan PO
+      setRoleElementVisible('sideSewaBtn-po', isGa);
+      setRoleElementVisible('sewaPanelPoJalan', isGa);
+      if (isSite) {
+        setRoleElementVisible('sewaPanelPoJalan', false);
+        setRoleElementVisible('sewaPanelPengajuan', true);
+        setRoleElementVisible('sewaPanelPerubahan', false);
+        setElText('sewaActiveHeaderTitle', 'PENGAJUAN SEWA (PT → GA → PROCUREMENT)');
+        ['po', 'pengajuan', 'perubahan'].forEach(k => getEl(`sideSewaBtn-${k}`)?.classList.toggle('active', k === 'pengajuan'));
+      }
+
+      // Sub-menu Katering Site: Executive Dashboard (Cost) & Master Site HANYA GA HO; Tim Site langsung ke Meal Actual, Roster, Lembur & Guest
+      ['dashboard', 'sites'].forEach(sub => {
+        setRoleElementVisible(`sideCtBtn-${sub}`, isGa);
+      });
+      if (isSite) {
+        cateringTowerState.currentPage = 'actual';
+        ['dashboard', 'sites', 'actual', 'employees', 'overtime', 'guests'].forEach(k => {
+          getEl(`sideCtBtn-${k}`)?.classList.toggle('active', k === 'actual');
+        });
+      }
+
+      // 4. Form Fasilitas Karyawan Baru: HANYA GA HO & Tim HR HO (HR Site & Tim Site TIDAK akses)
       const canAccessFasilitas = isGa || isHrdHo;
-      getEl('navGroup-fasilitas')?.classList.toggle('hidden', !canAccessFasilitas);
-      getEl('modBtn-fasilitas')?.classList.toggle('hidden', !canAccessFasilitas);
-      getEl('mobBtn-fasilitas')?.classList.toggle('hidden', !canAccessFasilitas);
-      getEl('quickBtn-fasilitas')?.classList.toggle('hidden', !canAccessFasilitas);
+      setRoleElementVisible('navGroup-fasilitas', canAccessFasilitas);
+      setRoleElementVisible('modBtn-fasilitas', canAccessFasilitas);
+      setRoleElementVisible('mobBtn-fasilitas', canAccessFasilitas);
+      setRoleElementVisible('quickBtn-fasilitas', canAccessFasilitas);
+      if (!canAccessFasilitas) {
+        setRoleElementVisible('subDrop-fasilitas', false);
+        setRoleElementVisible('moduleWrapperFasilitas', false);
+      }
       // Untuk HR HO, langsung fokus ke Form Fasilitas Karyawan Baru (sembunyikan Dashboard Fasilitas & Kartu Akses Gedung)
-      getEl('sideFasBtn-dashboard')?.classList.toggle('hidden', !isGa);
-      getEl('fasTabBtn-dashboard')?.classList.toggle('hidden', !isGa);
-      getEl('subDrop-kartuakses')?.classList.toggle('hidden', !isGa);
+      setRoleElementVisible('sideFasBtn-dashboard', isGa);
+      setRoleElementVisible('fasTabBtn-dashboard', isGa);
+      setRoleElementVisible('fasPanelDashboard', isGa);
+      setRoleElementVisible('navGroup-kartuakses', isGa);
+      setRoleElementVisible('subDrop-kartuakses', isGa);
       if (isHrdHo) {
-        switchFasilitasSubTab('form');
+        setRoleElementVisible('fasPanelDashboard', false);
+        setRoleElementVisible('fasPanelForm', true);
+        setRoleElementVisible('sideFasBtn-dashboard', false);
+        getEl('sideFasBtn-dashboard')?.classList.remove('active');
+        getEl('sideFasBtn-form')?.classList.add('active');
       }
 
       // Kolom & input Keterangan Fasilitas HANYA bisa dilihat & diisi oleh GA HO
       document.querySelectorAll('.ga-only-fas-ket').forEach(el => {
         el.classList.toggle('hidden', !isGa);
       });
+      document.querySelectorAll('.ga-only-sewa-po').forEach(el => {
+        el.classList.toggle('hidden', !isGa);
+      });
 
       // Footer Sidebar (Online Sync, Install App, GA HO Verified Session, Kode) HANYA tampil di GA HO saja!
       // Untuk HR HO, HR Site, dan Tim Site hanya tampil tombol Logout saja.
       ['sidebarFooterCloudRow', 'sidebarFooterSessionCard', 'sidebarChangeCodeBtn', 'mobHeaderSyncBtn', 'mobDrawerCloudBtn'].forEach(elId => {
-        const el = getEl(elId);
-        if (el) {
-          el.classList.toggle('hidden', !isGa);
-          el.style.display = isGa ? '' : 'none';
-        }
+        setRoleElementVisible(elId, isGa);
       });
 
       setElText('sidebarLockBtnIcon', isGa ? '🔒' : '🚪');
@@ -4920,6 +5016,7 @@
         ctDashboardSiteFilter = 'ALL';
       }
 
+      setRoleElementVisible('fasSendAllToKaBtn', isGa);
       const ident = resolveLoggedInCreatorIdentity();
       if (getEl('fasKantor')) {
         getEl('fasKantor').value = ident.originUnit;
@@ -4932,6 +5029,12 @@
       }
       if (getEl('psLokasi')) {
         getEl('psLokasi').value = ident.originUnit;
+      }
+      if (getEl('gpEntitasPt') && PT_FULL_INFO[ident.ptCode]) {
+        getEl('gpEntitasPt').value = ident.ptCode;
+      }
+      if (getEl('gpUserSite')) {
+        getEl('gpUserSite').value = ident.originUnit.toUpperCase();
       }
       if (getEl('lvUser') && (isSite || isHrdSite)) {
         getEl('lvUser').value = ident.originUnit.toUpperCase();
@@ -5062,75 +5165,77 @@
       let codeHash = '';
 
       try {
-        await Promise.race([
-          (async () => {
-            if (!supabaseClient) {
-              await initSupabaseCloudSync();
-            }
-            if (supabaseClient) {
-              await pullStateFromSupabase(true);
-            }
-          })(),
-          new Promise(resolve => setTimeout(resolve, 2500))
-        ]);
-
         codeHash = await sha256Hex(rawCode);
 
-        ensureCoreAccessAccountsInitialized();
-        const extraList = Array.isArray(portalAccessOverrides?.extraAccounts) ? portalAccessOverrides.extraAccounts : [];
+        const tryVerifyAgainstCurrentAccounts = async () => {
+          ensureCoreAccessAccountsInitialized();
+          const extraList = Array.isArray(portalAccessOverrides?.extraAccounts) ? portalAccessOverrides.extraAccounts : [];
+          if (isGa) {
+            for (const a of extraList) {
+              if (!a || a.role !== 'GA_ADMIN') continue;
+              const aHash = a.codeHash || (a.hintPass ? await sha256Hex(a.hintPass) : '');
+              if (aHash && aHash === codeHash && matchesRegisteredUsername(a.picUsername, staff)) {
+                verifiedRole = 'GA_ADMIN';
+                siteScope = 'ALL';
+                loggedSiteName = 'Head Office Jakarta';
+                loggedPtCode = a.ptCode || 'GEL';
+                siteDisplayName = a.name || `GA HO — ${a.picUsername}`;
+                return true;
+              }
+            }
+          } else if (isHrd) {
+            for (const a of extraList) {
+              if (!a || a.role !== 'HRD_USER') continue;
+              const aHash = a.codeHash || (a.hintPass ? await sha256Hex(a.hintPass) : '');
+              if (aHash && aHash === codeHash && matchesRegisteredUsername(a.picUsername, staff)) {
+                verifiedRole = 'HRD_USER';
+                siteScope = 'HO';
+                loggedSiteName = 'Head Office Jakarta';
+                loggedPtCode = a.ptCode || 'GEL';
+                siteDisplayName = a.name || `Tim HRD HO — ${a.picUsername}`;
+                return true;
+              }
+            }
+          } else if (isHrdSite) {
+            for (const a of extraList) {
+              if (!a || a.role !== 'HRD_SITE') continue;
+              const aHash = a.codeHash || (a.hintPass ? await sha256Hex(a.hintPass) : '');
+              if (aHash && aHash === codeHash && matchesRegisteredUsername(a.picUsername, staff)) {
+                verifiedRole = 'HRD_SITE';
+                siteScope = a.siteCode || a.code || 'ALL';
+                loggedSiteName = a.siteName || extractSiteOnlyFromLabel(a.name);
+                loggedPtCode = a.ptCode || extractPtCodeFromLabel(a.name);
+                siteDisplayName = a.name || siteScope;
+                return true;
+              }
+            }
+          } else if (isSite) {
+            for (const s of siteAccessDirectory) {
+              if (!s) continue;
+              const sHash = s.codeHash || (s.hintPass ? await sha256Hex(s.hintPass) : '');
+              if (sHash && sHash === codeHash && matchesRegisteredUsername(s.picUsername, staff)) {
+                verifiedRole = 'SITE_USER';
+                siteScope = s.code;
+                loggedSiteName = s.siteName || extractSiteOnlyFromLabel(s.name);
+                loggedPtCode = s.ptCode || extractPtCodeFromLabel(s.name);
+                siteDisplayName = s.name;
+                return true;
+              }
+            }
+          }
+          return false;
+        };
 
-        if (isGa) {
-          for (const a of extraList) {
-            if (!a || a.role !== 'GA_ADMIN') continue;
-            const aHash = a.codeHash || (a.hintPass ? await sha256Hex(a.hintPass) : '');
-            if (aHash && aHash === codeHash && matchesRegisteredUsername(a.picUsername, staff)) {
-              verifiedRole = 'GA_ADMIN';
-              siteScope = 'ALL';
-              loggedSiteName = 'Head Office Jakarta';
-              loggedPtCode = a.ptCode || 'GEL';
-              siteDisplayName = a.name || `GA HO — ${a.picUsername}`;
-              break;
-            }
-          }
-        } else if (isHrd) {
-          for (const a of extraList) {
-            if (!a || a.role !== 'HRD_USER') continue;
-            const aHash = a.codeHash || (a.hintPass ? await sha256Hex(a.hintPass) : '');
-            if (aHash && aHash === codeHash && matchesRegisteredUsername(a.picUsername, staff)) {
-              verifiedRole = 'HRD_USER';
-              siteScope = 'HO';
-              loggedSiteName = 'Head Office Jakarta';
-              loggedPtCode = a.ptCode || 'GEL';
-              siteDisplayName = a.name || `Tim HRD HO — ${a.picUsername}`;
-              break;
-            }
-          }
-        } else if (isHrdSite) {
-          for (const a of extraList) {
-            if (!a || a.role !== 'HRD_SITE') continue;
-            const aHash = a.codeHash || (a.hintPass ? await sha256Hex(a.hintPass) : '');
-            if (aHash && aHash === codeHash && matchesRegisteredUsername(a.picUsername, staff)) {
-              verifiedRole = 'HRD_SITE';
-              siteScope = a.siteCode || a.code || 'ALL';
-              loggedSiteName = a.siteName || extractSiteOnlyFromLabel(a.name);
-              loggedPtCode = a.ptCode || extractPtCodeFromLabel(a.name);
-              siteDisplayName = a.name || siteScope;
-              break;
-            }
-          }
-        } else if (isSite) {
-          for (const s of siteAccessDirectory) {
-            if (!s) continue;
-            const sHash = s.codeHash || (s.hintPass ? await sha256Hex(s.hintPass) : '');
-            if (sHash && sHash === codeHash && matchesRegisteredUsername(s.picUsername, staff)) {
-              verifiedRole = 'SITE_USER';
-              siteScope = s.code;
-              loggedSiteName = s.siteName || extractSiteOnlyFromLabel(s.name);
-              loggedPtCode = s.ptCode || extractPtCodeFromLabel(s.name);
-              siteDisplayName = s.name;
-              break;
-            }
-          }
+        const matchedLocally = await tryVerifyAgainstCurrentAccounts();
+        if (!matchedLocally) {
+          await Promise.race([
+            (async () => {
+              if (!supabaseClient) await initSupabaseCloudSync();
+              if (supabaseClient) await pullStateFromSupabase(true);
+            })(),
+            new Promise(resolve => setTimeout(resolve, 1200))
+          ]);
+          await tryVerifyAgainstCurrentAccounts();
         }
       } catch (authErr) {
         console.warn('Auth check warning:', authErr);
@@ -5754,7 +5859,7 @@
     }
 
 function initGaAccessGate() {
-      switchLoginGateMode('SITE');
+      switchLoginGateMode('HRD');
       try {
         const saved = safeGetSession(GA_SESSION_KEY);
         if (saved) {
@@ -5775,26 +5880,33 @@ function initGaAccessGate() {
         getEl('navGroup-dashboard')?.classList.add('hidden');
         getEl('modBtn-dashboard')?.classList.add('hidden');
         getEl('mobBtn-dashboard')?.classList.add('hidden');
+        getEl('quickBtn-dashboard')?.classList.add('hidden');
       }
       if (currentAccessRole === 'SITE_USER' && !['sewalv', 'catering'].includes(modName)) {
         modName = 'sewalv';
       }
-      if (currentAccessRole === 'HRD_USER' && !['fasilitas', 'ticketing'].includes(modName)) {
-        modName = 'ticketing';
+      if (currentAccessRole === 'HRD_USER') {
+        ['sewalv', 'catering', 'kartuakses', 'dashboard', 'ptmaster', 'opsga', 'ppc', 'stnk', 'rab'].forEach(m => {
+          setRoleElementVisible(`navGroup-${m}`, false);
+          setRoleElementVisible(`modBtn-${m}`, false);
+          setRoleElementVisible(`mobBtn-${m}`, false);
+          setRoleElementVisible(`quickBtn-${m}`, false);
+        });
+        if (!['fasilitas', 'ticketing'].includes(modName)) modName = 'ticketing';
       }
       if (currentAccessRole === 'HRD_SITE') {
+        ['fasilitas', 'sewalv', 'catering', 'kartuakses', 'dashboard', 'ptmaster', 'opsga', 'ppc', 'stnk', 'rab'].forEach(m => {
+          setRoleElementVisible(`navGroup-${m}`, false);
+          setRoleElementVisible(`modBtn-${m}`, false);
+          setRoleElementVisible(`mobBtn-${m}`, false);
+          setRoleElementVisible(`quickBtn-${m}`, false);
+        });
         modName = 'ticketing';
       }
-      if ((currentAccessRole === 'HRD_USER' || currentAccessRole === 'HRD_SITE') && modName === 'ticketing') {
-        switchMainTab('request');
-      }
-      if (currentAccessRole === 'HRD_USER' && modName === 'fasilitas') {
-        switchFasilitasSubTab('form');
-      }
-      const dropIds = ['ticketing', 'kartuakses', 'fasilitas', 'rab', 'sewalv', 'catering'];
       if (!isGaRole && modName === 'dashboard') {
         modName = (currentAccessRole === 'HRD_SITE' || currentAccessRole === 'HRD_USER') ? 'ticketing' : 'sewalv';
       }
+
       const wrappers = {
         dashboard: 'moduleWrapperDashboard',
         ticketing: 'moduleWrapperTicketing',
@@ -5820,55 +5932,107 @@ function initGaAccessGate() {
         }
       });
 
+      const dropIds = ['ticketing', 'kartuakses', 'fasilitas', 'rab', 'sewalv', 'catering'];
       dropIds.forEach(d => {
         const box = getEl(`subDrop-${d}`);
         const arr = getEl(`arrow-${d}`);
         if (!box) return;
-        if (d === 'kartuakses' && currentAccessRole !== 'GA_ADMIN') {
+        if (d === 'kartuakses' && !isGaRole) {
           box.classList.add('hidden');
           return;
         }
-        let isOpen = d === modName ? (toggleDropdown ? box.classList.contains('hidden') : true) : false;
-        if (d === 'fasilitas' && modName === 'kartuakses' && currentAccessRole === 'GA_ADMIN') {
+        let isOpen = (d === modName);
+        if (d === 'fasilitas' && modName === 'kartuakses' && isGaRole) {
           isOpen = true;
         }
-        if (d === 'kartuakses' && modName === 'kartuakses' && currentAccessRole === 'GA_ADMIN') {
+        if (d === 'kartuakses' && modName === 'kartuakses' && isGaRole) {
           isOpen = true;
         }
         box.classList.toggle('hidden', !isOpen);
         if (arr) arr.textContent = isOpen ? '▼' : '▶';
       });
-      if (modName === 'kartuakses') {
+      if (modName === 'kartuakses' && isGaRole) {
         getEl('modBtn-fasilitas')?.classList.add('active');
       }
 
+      if (!window.__workspaceDataVersion) window.__workspaceDataVersion = 1;
+      if (!window.__renderedModuleVersions) window.__renderedModuleVersions = {};
+      const cacheKey = `${currentAccessRole}:${currentSiteScope}:${modName}`;
+      const isUpToDate = window.__renderedModuleVersions[cacheKey] === window.__workspaceDataVersion;
+
       const safeModRun = (fn) => { try { fn(); } catch (err) { console.warn('Module render warning:', err); } };
-      if (modName === 'dashboard') {
-        safeModRun(renderExecutiveDashboard);
-      } else if (modName === 'ticketing') {
-        if (!getEl('sectionRekap')?.classList.contains('hidden')) safeModRun(renderRekapTable);
-        if (!getEl('sectionPvr')?.classList.contains('hidden')) safeModRun(() => renderPvrPreview(false));
-        if (!getEl('sectionKtp')?.classList.contains('hidden')) safeModRun(renderKtpTable);
-        if (!getEl('sectionRequest')?.classList.contains('hidden')) safeModRun(() => { updateRequestFormRoleBanner(); renderTicketingRequestTable(); });
-        if (typeof renderSubmittedPvrArchive === 'function') safeModRun(renderSubmittedPvrArchive);
-        requestAnimationFrame(fitPvrSheetsToViewport);
-      } else if (modName === 'opsga') {
-        safeModRun(renderOpsGelTable);
-      } else if (modName === 'ppc') {
-        safeModRun(renderPpcTable);
-      } else if (modName === 'stnk') {
-        safeModRun(renderStnkTable);
-      } else if (modName === 'kartuakses') {
-        safeModRun(renderKartuAksesHistory);
-      } else if (modName === 'fasilitas') {
-        safeModRun(renderFasilitasViews);
-      } else if (modName === 'rab') {
-        safeModRun(() => { initRabYearSelector(); renderRabViews(); });
-      } else if (modName === 'sewalv') {
-        safeModRun(() => { renderSewaLvTable(); renderPengajuanSewaTable(); renderPerubahanPoTable(); });
-      } else if (modName === 'catering') {
-        safeModRun(ctRender);
+      if (!isGaRole) {
+        if (modName === 'ticketing') {
+          ['input', 'rekap', 'pvr', 'ktp', 'request'].forEach(t => {
+            const cap = t.charAt(0).toUpperCase() + t.slice(1);
+            getEl(`section${cap}`)?.classList.toggle('hidden', t !== 'request');
+            getEl(`sideTickBtn-${t}`)?.classList.toggle('active', t === 'request');
+          });
+          if (!getEl('reqPassengersContainer')?.children.length) {
+            safeModRun(resetTicketingRequestForm);
+          } else {
+            safeModRun(updateRequestFormRoleBanner);
+          }
+        } else if (modName === 'fasilitas') {
+          getEl('fasPanelDashboard')?.classList.add('hidden');
+          getEl('fasPanelForm')?.classList.remove('hidden');
+          getEl('sideFasBtn-dashboard')?.classList.remove('active');
+          getEl('sideFasBtn-form')?.classList.add('active');
+        } else if (modName === 'sewalv') {
+          getEl('sideSewaBtn-po')?.classList.add('hidden');
+          getEl('sewaPanelPoJalan')?.classList.add('hidden');
+          const curSewaTab = !getEl('sewaPanelPerubahan')?.classList.contains('hidden') ? 'perubahan' : 'pengajuan';
+          getEl('sewaPanelPengajuan')?.classList.toggle('hidden', curSewaTab !== 'pengajuan');
+          getEl('sewaPanelPerubahan')?.classList.toggle('hidden', curSewaTab !== 'perubahan');
+          ['po', 'pengajuan', 'perubahan'].forEach(k => getEl(`sideSewaBtn-${k}`)?.classList.toggle('active', k === curSewaTab));
+        } else if (modName === 'catering') {
+          if (cateringTowerState.currentPage === 'dashboard' || cateringTowerState.currentPage === 'sites') {
+            cateringTowerState.currentPage = 'actual';
+          }
+        }
       }
+
+      if (isUpToDate) {
+        if (modName === 'ticketing' && isGaRole && !getEl('sectionPvr')?.classList.contains('hidden')) {
+          requestAnimationFrame(fitPvrSheetsToViewport);
+        }
+        return;
+      }
+
+      requestAnimationFrame(() => {
+        window.__renderedModuleVersions[cacheKey] = window.__workspaceDataVersion;
+        if (modName === 'dashboard') {
+          safeModRun(renderExecutiveDashboard);
+        } else if (modName === 'ticketing') {
+          if (!isGaRole) {
+            safeModRun(renderTicketingRequestTable);
+          } else {
+            if (!getEl('sectionRekap')?.classList.contains('hidden')) safeModRun(renderRekapTable);
+            if (!getEl('sectionPvr')?.classList.contains('hidden')) safeModRun(() => renderPvrPreview(false));
+            if (!getEl('sectionKtp')?.classList.contains('hidden')) safeModRun(renderKtpTable);
+            if (!getEl('sectionRequest')?.classList.contains('hidden')) safeModRun(() => { updateRequestFormRoleBanner(); renderTicketingRequestTable(); });
+            if (typeof renderSubmittedPvrArchive === 'function') safeModRun(renderSubmittedPvrArchive);
+            requestAnimationFrame(fitPvrSheetsToViewport);
+          }
+        } else if (modName === 'opsga') {
+          safeModRun(renderOpsGelTable);
+        } else if (modName === 'ppc') {
+          safeModRun(renderPpcTable);
+        } else if (modName === 'stnk') {
+          safeModRun(renderStnkTable);
+        } else if (modName === 'kartuakses') {
+          safeModRun(renderKartuAksesHistory);
+        } else if (modName === 'fasilitas') {
+          safeModRun(renderFasilitasViews);
+        } else if (modName === 'rab') {
+          safeModRun(() => { initRabYearSelector(); renderRabViews(); });
+        } else if (modName === 'sewalv') {
+          if (isGaRole) safeModRun(renderSewaLvTable);
+          safeModRun(() => { renderPengajuanSewaTable(); renderPerubahanPoTable(); });
+        } else if (modName === 'catering') {
+          safeModRun(ctRender);
+        }
+      });
     }
 
     let __submittedPvrBatchesCache = {};
@@ -6053,17 +6217,7 @@ function initGaAccessGate() {
     window.addEventListener('resize', fitPvrSheetsToViewport);
 
     function initPwaAppExperience() {
-      if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
-        try {
-          const swCode = `
-            self.addEventListener('install', (e) => self.skipWaiting());
-            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-            self.addEventListener('fetch', (e) => {});
-          `;
-          const swBlob = new Blob([swCode], { type: 'application/javascript' });
-          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-        } catch (e) {}
-      }
+
 
       window.addEventListener('beforeinstallprompt', e => {
         e.preventDefault();
@@ -6536,6 +6690,7 @@ function initGaAccessGate() {
     }
 
     function saveStorage(immediate = false) {
+      window.__workspaceDataVersion = (window.__workspaceDataVersion || 1) + 1;
       updateNavBadge();
       if (immediate) {
         clearTimeout(localSaveTimer);
@@ -7664,6 +7819,7 @@ function initGaAccessGate() {
 
     let deferredViewsTimer = null;
     function renderAllWorkspaceViews() {
+      window.__workspaceDataVersion = (window.__workspaceDataVersion || 1) + 1;
       const safeRun = (fn) => { try { fn(); } catch (err) { console.warn('Render warning:', err); } };
       const isGaNow = currentAccessRole === 'GA_ADMIN';
       if (!isGaNow) {
@@ -7673,14 +7829,24 @@ function initGaAccessGate() {
           if (el) { el.classList.add('hidden'); el.style.display = 'none'; }
         });
       }
-      // Render modul yang sedang aktif/terlihat terlebih dahulu agar instan tanpa jeda
+      // Update badge ringan tanpa merender modul tersembunyi (Super Cepat & Anti-Lemot)
+      setElText('navBadgeCount', Array.isArray(records) ? records.length : 0);
+      setElText('ktpBadgeCount', Array.isArray(ktpRecords) ? ktpRecords.length : 0);
+      setElText('reqTickBadgeCount', Array.isArray(ticketingRequests) ? ticketingRequests.length : 0);
+      setElText('fasTotalBadgeCount', Array.isArray(fasilitasRecords) ? fasilitasRecords.length : 0);
+
+      // Hanya render modul yang sedang dibuka saat ini
       if (!getEl('moduleWrapperDashboard')?.classList.contains('hidden')) {
         safeRun(renderExecutiveDashboard);
       } else if (!getEl('moduleWrapperTicketing')?.classList.contains('hidden')) {
-        if (!getEl('sectionRekap')?.classList.contains('hidden')) safeRun(renderRekapTable);
-        if (!getEl('sectionPvr')?.classList.contains('hidden')) safeRun(() => renderPvrPreview(false));
-        if (!getEl('sectionKtp')?.classList.contains('hidden')) safeRun(renderKtpTable);
-        if (!getEl('sectionRequest')?.classList.contains('hidden')) safeRun(renderTicketingRequestTable);
+        if (!isGaNow) {
+          safeRun(() => { updateRequestFormRoleBanner(); renderTicketingRequestTable(); });
+        } else {
+          if (!getEl('sectionRekap')?.classList.contains('hidden')) safeRun(renderRekapTable);
+          if (!getEl('sectionPvr')?.classList.contains('hidden')) safeRun(() => renderPvrPreview(false));
+          if (!getEl('sectionKtp')?.classList.contains('hidden')) safeRun(renderKtpTable);
+          if (!getEl('sectionRequest')?.classList.contains('hidden')) safeRun(() => { updateRequestFormRoleBanner(); renderTicketingRequestTable(); });
+        }
       } else if (!getEl('moduleWrapperOpsga')?.classList.contains('hidden')) {
         safeRun(renderOpsGelTable);
       } else if (!getEl('moduleWrapperPpc')?.classList.contains('hidden')) {
@@ -7694,30 +7860,14 @@ function initGaAccessGate() {
       } else if (!getEl('moduleWrapperRab')?.classList.contains('hidden')) {
         safeRun(() => { initRabYearSelector(); renderRabViews(); });
       } else if (!getEl('moduleWrapperSewalv')?.classList.contains('hidden')) {
-        safeRun(() => { renderSewaLvTable(); renderPengajuanSewaTable(); renderPerubahanPoTable(); });
+        safeRun(() => {
+          if (isGaNow) renderSewaLvTable();
+          renderPengajuanSewaTable();
+          renderPerubahanPoTable();
+        });
       } else if (!getEl('moduleWrapperCatering')?.classList.contains('hidden')) {
         safeRun(ctRender);
       }
-
-      // Jadwalkan sinkronisasi tampilan modul lain di latar belakang secara ringan
-      clearTimeout(deferredViewsTimer);
-      deferredViewsTimer = setTimeout(() => {
-        safeRun(renderExecutiveDashboard);
-        safeRun(renderRekapTable);
-        safeRun(() => renderPvrPreview(false));
-        safeRun(renderKtpTable);
-        safeRun(renderTicketingRequestTable);
-        safeRun(renderOpsGelTable);
-        safeRun(renderPpcTable);
-        safeRun(renderStnkTable);
-        safeRun(renderKartuAksesHistory);
-        safeRun(renderFasilitasViews);
-        safeRun(() => { initRabYearSelector(); renderRabViews(); });
-        safeRun(populateTicketingRabDropdown);
-        safeRun(populateOpsRabDropdown);
-        safeRun(() => { renderSewaLvTable(); renderPengajuanSewaTable(); renderPerubahanPoTable(); });
-        safeRun(ctRender);
-      }, 60);
     }
 
     function isUserActivelyEditingForm() {
@@ -8040,14 +8190,22 @@ function initGaAccessGate() {
 
     let lastKnownRemoteUpdatedAt = '';
     let isPullingFromSupabase = false;
+    let activeSupabasePullPromise = null;
     async function pullStateFromSupabase(forceFull = false) {
-      if (!supabaseClient || isApplyingRemoteSync || isPullingFromSupabase) return;
+      if (!supabaseClient || isApplyingRemoteSync) return;
+      if (isPullingFromSupabase) {
+        if (forceFull && activeSupabasePullPromise) {
+          try { await activeSupabasePullPromise; } catch (e) {}
+        }
+        return;
+      }
       const usageInfo = getSbThreeWarningsStatus();
       if (usageInfo.st.safeModePaused && !forceFull) {
         updateCloudQuotaBadgeUi(usageInfo.st);
         return;
       }
       isPullingFromSupabase = true;
+      activeSupabasePullPromise = (async () => {
       try {
         lastCloudPullAt = Date.now();
         if (!forceFull && lastKnownRemoteUpdatedAt) {
@@ -8084,7 +8242,10 @@ function initGaAccessGate() {
       } catch (e) {
       } finally {
         isPullingFromSupabase = false;
+        activeSupabasePullPromise = null;
       }
+      })();
+      await activeSupabasePullPromise;
     }
 
     let realtimePullDebounceTimer = null;
@@ -9875,6 +10036,9 @@ function initGaAccessGate() {
     }
 
     function switchSewaSubTab(tab) {
+      if (currentAccessRole !== 'GA_ADMIN' && tab === 'po') {
+        tab = 'pengajuan';
+      }
       getEl('sewaPanelPoJalan')?.classList.toggle('hidden', tab !== 'po');
       getEl('sewaPanelPengajuan')?.classList.toggle('hidden', tab !== 'pengajuan');
       getEl('sewaPanelPerubahan')?.classList.toggle('hidden', tab !== 'perubahan');
@@ -10072,14 +10236,16 @@ function initGaAccessGate() {
 
     function handleSavePengajuanSewa(e) {
       e.preventDefault();
+      const ident = resolveLoggedInCreatorIdentity();
       pengajuanSewaRecords.unshift({
         id: 'PS-' + Date.now(),
-        pt: getElVal('psEntitasPt', 'ARC'),
+        siteScope: currentSiteScope || ident.scope || 'ALL',
+        pt: getElVal('psEntitasPt', ident.ptCode || 'ARC'),
         noLambung: getElVal('psNoLambung', '').trim().toUpperCase(),
         nopol: getElVal('psNopol', '').trim().toUpperCase(),
         jenisKendaraan: getElVal('psJenisKendaraan', '').trim().toUpperCase(),
-        pic: getElVal('psPic', '').trim(),
-        lokasi: getElVal('psLokasi', '').trim(),
+        pic: getElVal('psPic', ident.picDisplay).trim(),
+        lokasi: getElVal('psLokasi', ident.originUnit).trim(),
         vendor: getElVal('psVendor', '').trim().toUpperCase(),
         hargaPerbulan: Number(getElVal('psHargaPerbulan', 0)) || 0,
         nominalSewa: Number(getElVal('psNominalSewa', 0)) || 0,
@@ -10093,6 +10259,12 @@ function initGaAccessGate() {
         kontrakName: currentPengajuanKontrakPdf.fileName,
         _updatedAt: Date.now()
       });
+      currentPengajuanKontrakPdf = { dataUrl: '', fileName: '' };
+      setElText('psKontrakFileLabel', 'Belum diunggah');
+      getEl('pengajuanSewaForm')?.reset();
+      if (getEl('psEntitasPt') && PT_FULL_INFO[ident.ptCode]) getEl('psEntitasPt').value = ident.ptCode;
+      if (getEl('psPic')) getEl('psPic').value = ident.picDisplay;
+      if (getEl('psLokasi')) getEl('psLokasi').value = ident.originUnit;
       saveStorage();
       renderPengajuanSewaTable();
       showToast('Pengajuan sewa berhasil disimpan & terkirim ke GA HO!', 'success');
@@ -10113,12 +10285,23 @@ function initGaAccessGate() {
     function renderPengajuanSewaTable() {
       const tbody = getEl('pengajuanSewaTableBody');
       if (!tbody) return;
-      setElText('psKpiCount', `${pengajuanSewaRecords.length} Unit`);
-      setElText('psKpiPerbulan', formatRupiah(pengajuanSewaRecords.reduce((a, r) => a + (Number(r.hargaPerbulan) || 0), 0)));
-      setElText('psKpiNominal', formatRupiah(pengajuanSewaRecords.reduce((a, r) => a + (Number(r.nominalSewa) || 0), 0)));
-      setElText('psKpiKontrakDocs', `${pengajuanSewaRecords.filter(r => r.kontrakPdf).length} Kontrak`);
+      const isScopedSite = currentAccessRole === 'SITE_USER' && currentSiteScope && currentSiteScope !== 'ALL';
+      const scopeUp = String(currentSiteScope || '').toUpperCase();
+      const dispUp = String(window.currentSiteDisplayName || '').toUpperCase();
+      const siteOnlyUp = extractSiteOnlyFromLabel(window.currentSiteDisplayName || '').toUpperCase();
+      const visibleList = isScopedSite
+        ? pengajuanSewaRecords.filter(r => {
+            const rs = String(r.siteScope || '').toUpperCase();
+            const rl = String(r.lokasi || '').toUpperCase();
+            return rs === scopeUp || (dispUp && rl.includes(dispUp)) || (siteOnlyUp && rl.includes(siteOnlyUp)) || rl.includes(scopeUp);
+          })
+        : pengajuanSewaRecords;
+      setElText('psKpiCount', `${visibleList.length} Unit`);
+      setElText('psKpiPerbulan', formatRupiah(visibleList.reduce((a, r) => a + (Number(r.hargaPerbulan) || 0), 0)));
+      setElText('psKpiNominal', formatRupiah(visibleList.reduce((a, r) => a + (Number(r.nominalSewa) || 0), 0)));
+      setElText('psKpiKontrakDocs', `${visibleList.filter(r => r.kontrakPdf).length} Kontrak`);
 
-      tbody.innerHTML = pengajuanSewaRecords.map((r, i) => `
+      tbody.innerHTML = visibleList.map((r, i) => `
         <tr>
           <td class="border border-slate-300 py-2 px-2.5 text-center">${i + 1}</td>
           <td class="border border-slate-300 py-2 px-2.5 font-mono font-bold">${escapeHtml(r.noLambung)}</td>
@@ -10229,9 +10412,11 @@ function initGaAccessGate() {
       const nominalBaru = Number(getElVal('gpNominalBaru', 0)) || 0;
       const userSite = getElVal('gpUserSite', '').trim().toUpperCase();
 
+      const gpIdent = resolveLoggedInCreatorIdentity();
       perubahanPoRecords.unshift({
         id: 'GP-' + Date.now(),
-        pt: getElVal('gpEntitasPt', 'ARC'),
+        siteScope: currentSiteScope || gpIdent.scope || 'ALL',
+        pt: getElVal('gpEntitasPt', gpIdent.ptCode || 'ARC'),
         noPoLama,
         unitLama: getElVal('gpUnitLama', '').trim().toUpperCase(),
         vendorLama: getElVal('gpVendorLama', '').trim().toUpperCase(),
@@ -10291,6 +10476,8 @@ function initGaAccessGate() {
       setElText('gpPdfDocLabel', 'Belum diunggah');
       setElText('gpKontrakBaruPdfLabel', 'Belum diunggah');
       getEl('perubahanPoForm')?.reset();
+      if (getEl('gpEntitasPt') && PT_FULL_INFO[gpIdent.ptCode]) getEl('gpEntitasPt').value = gpIdent.ptCode;
+      if (getEl('gpUserSite')) getEl('gpUserSite').value = gpIdent.originUnit.toUpperCase();
 
       saveStorage();
       renderPerubahanPoTable();
@@ -10312,13 +10499,24 @@ function initGaAccessGate() {
     function renderPerubahanPoTable() {
       const tbody = getEl('perubahanPoTableBody');
       if (!tbody) return;
-      setElText('gpKpiCount', `${perubahanPoRecords.length} Pergantian`);
-      setElText('gpKpiOldTotal', formatRupiah(perubahanPoRecords.reduce((a, r) => a + (Number(r.nominalLama) || 0), 0)));
-      setElText('gpKpiNewTotal', formatRupiah(perubahanPoRecords.reduce((a, r) => a + (Number(r.nominalBaru) || 0), 0)));
-      const totalDocs = perubahanPoRecords.reduce((a, r) => a + (r.poLamaPdf ? 1 : 0) + (r.kontrakLamaPdf ? 1 : 0) + (r.pdfDoc ? 1 : 0) + (r.kontrakBaruPdf ? 1 : 0), 0);
+      const isScopedSite = currentAccessRole === 'SITE_USER' && currentSiteScope && currentSiteScope !== 'ALL';
+      const scopeUp = String(currentSiteScope || '').toUpperCase();
+      const dispUp = String(window.currentSiteDisplayName || '').toUpperCase();
+      const siteOnlyUp = extractSiteOnlyFromLabel(window.currentSiteDisplayName || '').toUpperCase();
+      const visibleGpList = isScopedSite
+        ? perubahanPoRecords.filter(r => {
+            const rs = String(r.siteScope || '').toUpperCase();
+            const ru = String(r.userSite || '').toUpperCase();
+            return rs === scopeUp || (dispUp && ru.includes(dispUp)) || (siteOnlyUp && ru.includes(siteOnlyUp)) || ru.includes(scopeUp);
+          })
+        : perubahanPoRecords;
+      setElText('gpKpiCount', `${visibleGpList.length} Pergantian`);
+      setElText('gpKpiOldTotal', formatRupiah(visibleGpList.reduce((a, r) => a + (Number(r.nominalLama) || 0), 0)));
+      setElText('gpKpiNewTotal', formatRupiah(visibleGpList.reduce((a, r) => a + (Number(r.nominalBaru) || 0), 0)));
+      const totalDocs = visibleGpList.reduce((a, r) => a + (r.poLamaPdf ? 1 : 0) + (r.kontrakLamaPdf ? 1 : 0) + (r.pdfDoc ? 1 : 0) + (r.kontrakBaruPdf ? 1 : 0), 0);
       setElText('gpKpiDocsCount', `${totalDocs} Dokumen`);
 
-      tbody.innerHTML = perubahanPoRecords.map((r, i) => {
+      tbody.innerHTML = visibleGpList.map((r, i) => {
         const docBtns = [];
         if (r.poLamaPdf) docBtns.push(`<button type="button" onclick="previewPerubahanAttachment('${r.id}','poLama')" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 text-[10px] font-extrabold">📄 PO Lama</button>`);
         if (r.kontrakLamaPdf) docBtns.push(`<button type="button" onclick="previewPerubahanAttachment('${r.id}','kontrakLama')" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10px] font-extrabold">📜 Kontrak Lama</button>`);
@@ -10390,10 +10588,6 @@ function initGaAccessGate() {
     };
 
     function switchKartuAksesType(typeKey) {
-      if (currentAccessRole !== 'GA_ADMIN') {
-        switchPrimaryModule('fasilitas');
-        return;
-      }
       currentKartuAksesType = KA_TYPE_CONFIG[typeKey] ? typeKey : 'NEW_JOIN';
       const cfg = KA_TYPE_CONFIG[currentKartuAksesType];
 
@@ -11051,7 +11245,7 @@ function initGaAccessGate() {
       saveStorage();
       getEl('fasilitasForm')?.reset();
       setElText('fasFormKtpStatus', 'Belum ada');
-      setElVal('fasKantor', 'PT GEL - HEAD OFFICE');
+      setElVal('fasKantor', resolveLoggedInCreatorIdentity().originUnit || 'PT GEL - HEAD OFFICE');
       setElVal('fasAksesLantai', 'LT 6, 26, 29, 30');
       setElVal('fasLaptopStatus', 'ON PROSES');
       setElVal('fasKartuAksesStatus', 'ON PROSES');
@@ -11126,8 +11320,9 @@ function initGaAccessGate() {
       setElText('fasKpiReceivedItems', `${laptopDone + kartuDone} Item`);
       setElText('fasKpiReceivedBreakdown', `Laptop: ${laptopDone} | Kartu Akses: ${kartuDone}`);
 
-      // 2. Render Tabel Dashboard per Departemen (22 Departemen — Laptop & Kartu Akses)
-      const deptBody = getEl('fasDashDeptBody');
+      // 2. Render Tabel Dashboard per Departemen (Hanya jika Dashboard Fasilitas aktif/terlihat)
+      const isFasDashVisible = !getEl('fasPanelDashboard')?.classList.contains('hidden');
+      const deptBody = isFasDashVisible ? getEl('fasDashDeptBody') : null;
       if (deptBody) {
         const deptStats = {};
         FAS_MASTER_DEPTS.forEach(d => {
@@ -11162,8 +11357,8 @@ function initGaAccessGate() {
         }).join('');
       }
 
-      // 3. Render Tabel Dashboard per Level / Jabatan (9 Level — Laptop & Kartu Akses)
-      const lvlBody = getEl('fasDashLevelBody');
+      // 3. Render Tabel Dashboard per Level / Jabatan (Hanya jika Dashboard Fasilitas aktif/terlihat)
+      const lvlBody = isFasDashVisible ? getEl('fasDashLevelBody') : null;
       if (lvlBody) {
         const lvlStats = {};
         FAS_MASTER_LEVELS.forEach(l => {
@@ -11213,9 +11408,16 @@ function initGaAccessGate() {
 
       const statusBtnHtml = (recId, field, val) => {
         const v = String(val || 'ON PROSES').toUpperCase();
+        const isGaRole = currentAccessRole === 'GA_ADMIN';
         const cls = v === 'DONE'
           ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
           : (v === 'TIDAK PERLU' ? 'bg-rose-50 text-rose-800 border-rose-300' : 'bg-amber-100 text-amber-900 border-amber-300');
+        if (!isGaRole) {
+          return `<select onchange="setFasItemStatus('${recId}','${field}',this.value)" title="Pilih apakah pegawai baru memerlukan fasilitas ini" class="h-7 px-2 rounded-lg border text-[10.5px] font-black ${cls} cursor-pointer">
+            <option value="ON PROSES" ${v !== 'TIDAK PERLU' ? 'selected' : ''}>YA (Perlu Fasilitas)${v === 'DONE' ? ' • DONE GA ✓' : ''}</option>
+            <option value="TIDAK PERLU" ${v === 'TIDAK PERLU' ? 'selected' : ''}>TIDAK (Tidak Diberi)</option>
+          </select>`;
+        }
         return `<select onchange="setFasItemStatus('${recId}','${field}',this.value)" title="YA = Perlu (ON PROSES / DONE), TIDAK = Tidak Diberi" class="h-7 px-2 rounded-lg border text-[10.5px] font-black ${cls} cursor-pointer">
           <option value="ON PROSES" ${v === 'ON PROSES' ? 'selected' : ''}>YA • ON PROSES</option>
           <option value="DONE" ${v === 'DONE' ? 'selected' : ''}>YA • DONE ✓</option>
@@ -11376,6 +11578,9 @@ function initGaAccessGate() {
     // =========================================================================
     function ctSwitchPage(pageName) { ctGo(pageName); }
     function ctGo(pageName) {
+      if (currentAccessRole !== 'GA_ADMIN' && (pageName === 'dashboard' || pageName === 'sites')) {
+        pageName = 'actual';
+      }
       cateringTowerState.currentPage = pageName;
       ['dashboard', 'sites', 'actual', 'employees', 'overtime', 'guests'].forEach(k => {
         getEl(`sideCtBtn-${k}`)?.classList.toggle('active', k === pageName);
@@ -11403,7 +11608,7 @@ function initGaAccessGate() {
     function ctApproveDualRole(repId, level) {
       const r = cateringTowerState.reports.find(x => x.id === repId);
       if (!r) return;
-      const approverName = getElVal('sidebarActiveStaffLabel', level === 'SITE' ? 'Atasan Site' : 'GA HO');
+      const approverName = resolveLoggedInCreatorIdentity().staffName || (level === 'SITE' ? 'Atasan Site' : 'GA HO');
       if (level === 'SITE') {
         r.approvedBySiteHead = true;
         r.siteHeadName = approverName;
@@ -11730,6 +11935,35 @@ function initGaAccessGate() {
       };
     }
 
+    function ctRecalcDirectMealSum() {
+      const p = Number(getElVal('ctMaPagi', 0)) || 0;
+      const s = Number(getElVal('ctMaSiang', 0)) || 0;
+      const m = Number(getElVal('ctMaMalam', 0)) || 0;
+      const sup = Number(getElVal('ctMaSupper', 0)) || 0;
+      setElVal('ctMaTotalPorsi', p + s + m + sup);
+    }
+
+    function ctRecalcMealBreakdownInputs() {
+      const tot = Number(getElVal('ctMaTotalEmp', 0)) || 0;
+      const cuti = Number(getElVal('ctMaCuti', 0)) || 0;
+      const perdin = Number(getElVal('ctMaPerdin', 0)) || 0;
+      const resign = Number(getElVal('ctMaResign', 0)) || 0;
+      const lokal = Number(getElVal('ctMaLokal', 0)) || 0;
+      const tamu = Number(getElVal('ctMaTamu', 0)) || 0;
+      const lembur = Number(getElVal('ctMaLembur', 0)) || 0;
+      const activeTotal = Math.max(0, tot - cuti - perdin - resign);
+      const activeMess = Math.max(0, activeTotal - lokal);
+      const pagi = activeMess + tamu;
+      const siang = activeTotal + tamu;
+      const malam = activeTotal + tamu;
+      const supper = lembur;
+      setElVal('ctMaPagi', pagi);
+      setElVal('ctMaSiang', siang);
+      setElVal('ctMaMalam', malam);
+      setElVal('ctMaSupper', supper);
+      setElVal('ctMaTotalPorsi', pagi + siang + malam + supper);
+    }
+
     function ctSyncModalFromSiteMaster() {
       const siteName = getElVal('ctMaSite', '');
       const dateIso = getElVal('ctMaDate', getTodayIso());
@@ -11775,7 +12009,7 @@ function initGaAccessGate() {
 
             <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-[11px] font-black text-slate-800 uppercase">🔒 Data Otomatis Terkunci dari Master Roster, Guest &amp; Lembur</span>
+                <span class="text-[11px] font-black text-slate-800 uppercase">📊 Ringkasan Karyawan, Tamu &amp; Lembur (Otomatis + Bisa Disesuaikan)</span>
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button type="button" onclick="closeUniversalModal(); ctGo('employees');" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10px] font-extrabold">♙ Update Roster/Cuti</button>
                   <button type="button" onclick="closeUniversalModal(); ctGo('overtime');" class="px-2 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-950 text-[10px] font-extrabold">🌙 Update Lembur</button>
@@ -11783,45 +12017,45 @@ function initGaAccessGate() {
                 </div>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div><label class="block text-[10px] font-bold text-slate-600">Total Karyawan (Auto Roster)</label><input type="number" id="ctMaTotalEmp" readonly class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-slate-100 font-black text-slate-900 cursor-not-allowed" /></div>
-                <div><label class="block text-[10px] font-bold text-rose-700">Cuti (Auto No Makan)</label><input type="number" id="ctMaCuti" readonly class="w-full h-8 px-2 text-xs border border-rose-300 rounded-lg bg-rose-50/70 font-black text-rose-900 cursor-not-allowed" /></div>
-                <div><label class="block text-[10px] font-bold text-rose-700">Perdin (Auto No Makan)</label><input type="number" id="ctMaPerdin" readonly class="w-full h-8 px-2 text-xs border border-rose-300 rounded-lg bg-rose-50/70 font-black text-rose-900 cursor-not-allowed" /></div>
-                <div><label class="block text-[10px] font-bold text-rose-700">Resign (Auto No Makan)</label><input type="number" id="ctMaResign" readonly class="w-full h-8 px-2 text-xs border border-rose-300 rounded-lg bg-rose-50/70 font-black text-rose-900 cursor-not-allowed" /></div>
-                <div><label class="block text-[10px] font-bold text-amber-800">Karyawan Lokal (No Pagi)</label><input type="number" id="ctMaLokal" readonly class="w-full h-8 px-2 text-xs border border-amber-300 rounded-lg bg-amber-50/70 font-black text-amber-950 cursor-not-allowed" /></div>
-                <div><label class="block text-[10px] font-bold text-emerald-700">Guest / Tamu (Auto +)</label><input type="number" id="ctMaTamu" readonly class="w-full h-8 px-2 text-xs border border-emerald-300 rounded-lg bg-emerald-50/70 font-black text-emerald-950 cursor-not-allowed" /></div>
-                <div><label class="block text-[10px] font-bold text-indigo-700">Lembur / Supper (Auto +)</label><input type="number" id="ctMaLembur" readonly class="w-full h-8 px-2 text-xs border border-indigo-300 rounded-lg bg-indigo-50/70 font-black text-indigo-950 cursor-not-allowed" /></div>
-                <div><label class="block text-[10px] font-bold text-blue-900">TOTAL ACTUAL PORSI</label><input type="number" id="ctMaTotalPorsi" readonly class="w-full h-8 px-2 text-xs border border-blue-400 rounded-lg bg-blue-100 font-black text-blue-950 cursor-not-allowed" /></div>
+                <div><label class="block text-[10px] font-bold text-slate-600">Total Karyawan Site</label><input type="number" min="0" id="ctMaTotalEmp" oninput="ctRecalcMealBreakdownInputs()" class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white font-black text-slate-900" /></div>
+                <div><label class="block text-[10px] font-bold text-rose-700">Cuti (No Makan)</label><input type="number" min="0" id="ctMaCuti" oninput="ctRecalcMealBreakdownInputs()" class="w-full h-8 px-2 text-xs border border-rose-300 rounded-lg bg-white font-black text-rose-900" /></div>
+                <div><label class="block text-[10px] font-bold text-rose-700">Perdin (No Makan)</label><input type="number" min="0" id="ctMaPerdin" oninput="ctRecalcMealBreakdownInputs()" class="w-full h-8 px-2 text-xs border border-rose-300 rounded-lg bg-white font-black text-rose-900" /></div>
+                <div><label class="block text-[10px] font-bold text-rose-700">Resign (No Makan)</label><input type="number" min="0" id="ctMaResign" oninput="ctRecalcMealBreakdownInputs()" class="w-full h-8 px-2 text-xs border border-rose-300 rounded-lg bg-white font-black text-rose-900" /></div>
+                <div><label class="block text-[10px] font-bold text-amber-800">Karyawan Lokal (No Pagi)</label><input type="number" min="0" id="ctMaLokal" oninput="ctRecalcMealBreakdownInputs()" class="w-full h-8 px-2 text-xs border border-amber-300 rounded-lg bg-white font-black text-amber-950" /></div>
+                <div><label class="block text-[10px] font-bold text-emerald-700">Guest / Tamu (+)</label><input type="number" min="0" id="ctMaTamu" oninput="ctRecalcMealBreakdownInputs()" class="w-full h-8 px-2 text-xs border border-emerald-300 rounded-lg bg-white font-black text-emerald-950" /></div>
+                <div><label class="block text-[10px] font-bold text-indigo-700">Lembur / Supper (+)</label><input type="number" min="0" id="ctMaLembur" oninput="ctRecalcMealBreakdownInputs()" class="w-full h-8 px-2 text-xs border border-indigo-300 rounded-lg bg-white font-black text-indigo-950" /></div>
+                <div><label class="block text-[10px] font-bold text-blue-900">TOTAL ACTUAL PORSI</label><input type="number" min="0" id="ctMaTotalPorsi" readonly class="w-full h-8 px-2 text-xs border border-blue-400 rounded-lg bg-blue-100 font-black text-blue-950" /></div>
               </div>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div class="p-2.5 rounded-xl border border-slate-200 bg-white space-y-1.5">
-                <div class="text-[11px] font-black text-slate-800">🌅 Makan Pagi (Auto)</div>
-                <input type="number" id="ctMaPagi" readonly class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-slate-100 font-black text-blue-900 cursor-not-allowed" />
+                <div class="text-[11px] font-black text-slate-800">🌅 Makan Pagi (Porsi)</div>
+                <input type="number" min="0" id="ctMaPagi" oninput="ctRecalcDirectMealSum()" class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white font-black text-blue-900" />
                 <label class="block p-1.5 rounded-lg border border-dashed border-amber-400 bg-amber-50/50 text-center cursor-pointer text-[10px] font-extrabold text-amber-950">
                   📷 Foto Pagi * (<span id="ctCntPagi">0</span>)
                   <input type="file" accept="image/*" multiple onchange="ctHandleShiftPhoto('pagi', this.files)" class="hidden" />
                 </label>
               </div>
               <div class="p-2.5 rounded-xl border border-slate-200 bg-white space-y-1.5">
-                <div class="text-[11px] font-black text-slate-800">☀️ Makan Siang (Auto)</div>
-                <input type="number" id="ctMaSiang" readonly class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-slate-100 font-black text-blue-900 cursor-not-allowed" />
+                <div class="text-[11px] font-black text-slate-800">☀️ Makan Siang (Porsi)</div>
+                <input type="number" min="0" id="ctMaSiang" oninput="ctRecalcDirectMealSum()" class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white font-black text-blue-900" />
                 <label class="block p-1.5 rounded-lg border border-dashed border-amber-400 bg-amber-50/50 text-center cursor-pointer text-[10px] font-extrabold text-amber-950">
                   📷 Foto Siang * (<span id="ctCntSiang">0</span>)
                   <input type="file" accept="image/*" multiple onchange="ctHandleShiftPhoto('siang', this.files)" class="hidden" />
                 </label>
               </div>
               <div class="p-2.5 rounded-xl border border-slate-200 bg-white space-y-1.5">
-                <div class="text-[11px] font-black text-slate-800">🌆 Makan Malam (Auto)</div>
-                <input type="number" id="ctMaMalam" readonly class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-slate-100 font-black text-blue-900 cursor-not-allowed" />
+                <div class="text-[11px] font-black text-slate-800">🌆 Makan Malam (Porsi)</div>
+                <input type="number" min="0" id="ctMaMalam" oninput="ctRecalcDirectMealSum()" class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white font-black text-blue-900" />
                 <label class="block p-1.5 rounded-lg border border-dashed border-amber-400 bg-amber-50/50 text-center cursor-pointer text-[10px] font-extrabold text-amber-950">
                   📷 Foto Malam * (<span id="ctCntMalam">0</span>)
                   <input type="file" accept="image/*" multiple onchange="ctHandleShiftPhoto('malam', this.files)" class="hidden" />
                 </label>
               </div>
               <div class="p-2.5 rounded-xl border border-slate-200 bg-white space-y-1.5">
-                <div class="text-[11px] font-black text-slate-800">🌙 Supper / Lembur (Auto)</div>
-                <input type="number" id="ctMaSupper" readonly class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-slate-100 font-black text-indigo-900 cursor-not-allowed" />
+                <div class="text-[11px] font-black text-slate-800">🌙 Supper / Lembur</div>
+                <input type="number" min="0" id="ctMaSupper" oninput="ctRecalcDirectMealSum()" class="w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white font-black text-indigo-900" />
                 <label class="block p-1.5 rounded-lg border border-dashed border-amber-400 bg-amber-50/50 text-center cursor-pointer text-[10px] font-extrabold text-amber-950">
                   📷 Foto Supper * (<span id="ctCntTengahMalam">0</span>)
                   <input type="file" accept="image/*" multiple onchange="ctHandleShiftPhoto('tengahMalam', this.files)" class="hidden" />
@@ -11879,7 +12113,7 @@ function initGaAccessGate() {
         status: 'pending',
         approvedBySiteHead: false,
         approvedByGaHo: false,
-        pic: getElVal('sidebarActiveStaffLabel', 'PIC Site'),
+        pic: resolveLoggedInCreatorIdentity().staffName || 'PIC Site',
         _updatedAt: Date.now()
       });
       saveStorage();
@@ -12409,7 +12643,11 @@ function initGaAccessGate() {
     function ctRender() {
       const container = getEl('ctDynamicContent');
       if (!container) return;
-      const page = cateringTowerState.currentPage || 'dashboard';
+      let page = cateringTowerState.currentPage || (currentAccessRole === 'GA_ADMIN' ? 'dashboard' : 'actual');
+      if (currentAccessRole !== 'GA_ADMIN' && (page === 'dashboard' || page === 'sites')) {
+        page = 'actual';
+        cateringTowerState.currentPage = 'actual';
+      }
       ['dashboard', 'sites', 'actual', 'employees', 'overtime', 'guests'].forEach(k => {
         getEl(`sideCtBtn-${k}`)?.classList.toggle('active', k === page);
       });
@@ -12648,7 +12886,8 @@ function initGaAccessGate() {
           </div>
         `;
       } else if (page === 'actual') {
-        const list = (cateringTowerState.reports || []).filter(r => r.type === 'Meal Actual');
+        const allowedSiteNames = new Set(getVisibleSitesForCurrentUser().map(s => String(s.name || '').toUpperCase()));
+        const list = (cateringTowerState.reports || []).filter(r => r.type === 'Meal Actual' && (currentAccessRole === 'GA_ADMIN' || allowedSiteNames.has(String(r.site || '').toUpperCase())));
         const todayStr = getTodayIso();
         const complianceBadges = getVisibleSitesForCurrentUser().map(s => {
           const doneToday = list.some(r => r.site === s.name && r.date === todayStr);
@@ -12772,7 +13011,7 @@ function initGaAccessGate() {
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200 bg-white">
-                  ${(cateringTowerState.employees || []).map(emp => {
+                  ${(cateringTowerState.employees || []).filter(emp => currentAccessRole === 'GA_ADMIN' || getVisibleSitesForCurrentUser().some(s => String(s.name || '').toUpperCase() === String(emp.site || '').toUpperCase())).map(emp => {
                     const isEligible = emp.status === 'ON_SITE';
                     const isLokal = emp.empType === 'LOKAL';
                     return `
@@ -12849,7 +13088,7 @@ function initGaAccessGate() {
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200 bg-white">
-                  ${(cateringTowerState.overtimeLogs || []).map(o => `
+                  ${(cateringTowerState.overtimeLogs || []).filter(o => currentAccessRole === 'GA_ADMIN' || getVisibleSitesForCurrentUser().some(s => String(s.name || '').toUpperCase() === String(o.site || '').toUpperCase())).map(o => `
                     <tr class="hover:bg-slate-50">
                       <td class="py-2 px-3">${formatDateShort(o.date)}</td>
                       <td class="py-2 px-3 font-bold">${escapeHtml(o.site)}</td>
@@ -14864,13 +15103,20 @@ function initGaAccessGate() {
         getEl(`section${cap}`)?.classList.toggle('hidden', t !== tabName);
         getEl(`sideTickBtn-${t}`)?.classList.toggle('active', t === tabName);
       });
-      if (tabName === 'rekap') renderRekapTable();
-      if (tabName === 'pvr') { renderPvrPreview(false); requestAnimationFrame(fitPvrSheetsToViewport); }
-      if (tabName === 'ktp') renderKtpTable();
       if (tabName === 'request') {
-        updateRequestFormRoleBanner();
-        renderTicketingRequestTable();
+        if (!getEl('reqPassengersContainer')?.children.length) {
+          resetTicketingRequestForm();
+        } else {
+          updateRequestFormRoleBanner();
+        }
+        requestAnimationFrame(renderTicketingRequestTable);
+        return;
       }
+      requestAnimationFrame(() => {
+        if (tabName === 'rekap') renderRekapTable();
+        if (tabName === 'pvr') { renderPvrPreview(false); requestAnimationFrame(fitPvrSheetsToViewport); }
+        if (tabName === 'ktp') renderKtpTable();
+      });
     }
 
     function addPassengerRow(def = {}) {
@@ -17291,9 +17537,10 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         picInp.readOnly = true;
       }
 
-      const isManuallyLocked = safeGetSession(HR_REQ_PIN_SESSION_KEY) === 'LOCKED';
-      getEl('reqFormPinLockBox')?.classList.toggle('hidden', !isManuallyLocked);
-      getEl('reqFormMainGrid')?.classList.toggle('hidden', isManuallyLocked);
+      safeRemoveSession(HR_REQ_PIN_SESSION_KEY);
+      getEl('reqFormPinLockBox')?.classList.add('hidden');
+      getEl('reqFormMainGrid')?.classList.remove('hidden');
+      getEl('btnLockReqForm')?.classList.add('hidden');
     }
 
     function lockHrTicketingFormPin() {
@@ -18502,15 +18749,12 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       try { loadStorage(); } catch (e) {}
       try { initGaAccessGate(); } catch (e) {}
       try { resetBookingForm(); } catch (e) {}
-      try { resetTicketingRequestForm(); renderTicketingRequestTable(); } catch (e) {}
+      try { resetTicketingRequestForm(); } catch (e) {}
       try { resetOpsGelForm(); } catch (e) {}
       try { resetPpcForm(); } catch (e) {}
       try { resetStnkForm(); } catch (e) {}
       try { resetSewaLvForm(); } catch (e) {}
       try { switchKartuAksesType('NEW_JOIN'); } catch (e) {}
-      try { renderKartuAksesHistory(); } catch (e) {}
-      try { renderFasilitasViews(); } catch (e) {}
-      try { if (currentAccessRole === 'GA_ADMIN') renderExecutiveDashboard(); } catch (e) {}
       try { renderAllWorkspaceViews(); } catch (e) {}
       try { initPwaAppExperience(); } catch (e) {}
       initSupabaseCloudSync().catch(() => {});
