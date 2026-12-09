@@ -937,15 +937,26 @@
     <!-- Main Right Workspace Area -->
     <div class="flex-1 min-w-0 flex flex-col">
 
-      <!-- Mobile Header Only -->
+      <!-- Mobile / Narrow Window Header -->
       <header class="no-print md:hidden sticky top-0 z-30 bg-gradient-to-r from-amber-50/95 via-white/95 to-amber-50/95 backdrop-blur-xl border-b border-amber-300/80 text-amber-950 shadow-sm">
-        <div class="px-4 py-2.5 flex items-center justify-between gap-3">
-          <button type="button" onclick="toggleMobileSidebar()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 text-white text-xs font-black">
-            ☰ Menu GA GEL
-          </button>
-          <button type="button" onclick="triggerInstallPwaApp()" class="px-2.5 py-1.5 rounded-xl bg-amber-500 text-white text-[11px] font-black">
-            📲 Install
-          </button>
+        <div class="px-3 py-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" onclick="toggleMobileSidebar()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 text-white text-xs font-black shrink-0 shadow-sm">
+              ☰ Menu
+            </button>
+            <div class="min-w-0">
+              <div class="text-[11px] font-black text-amber-950 truncate">GA GEL • PT GEL</div>
+              <div id="mobileRoleSubLabel" class="text-[9.5px] font-bold text-emerald-700 truncate">● Sesi Aktif</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="pushStateToSupabase()" class="px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-900 border border-sky-300 text-[10.5px] font-extrabold">
+              ☁️ Sync
+            </button>
+            <button type="button" onclick="lockGaPortal()" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-800 border border-rose-300 text-[10.5px] font-extrabold">
+              🔒 Keluar
+            </button>
+          </div>
         </div>
       </header>
 
@@ -2122,9 +2133,14 @@
                     <h3 class="text-base font-black text-slate-900">Database Hasil Scan KTP Karyawan / Penumpang</h3>
                     <p class="text-xs text-slate-500">Menyimpan NIK, Nama Lengkap, dan Foto KTP untuk koreksi otomatis saat scan PDF tiket/hotel.</p>
                   </div>
-                  <button type="button" onclick="exportKtpExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
-                    Export Data KTP (.XLSX)
-                  </button>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="wipeAllKtpRecords()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm">
+                      🗑️ Hapus Semua Data KTP
+                    </button>
+                    <button type="button" onclick="exportKtpExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
+                      Export Data KTP (.XLSX)
+                    </button>
+                  </div>
                 </div>
 
                 <div>
@@ -4794,7 +4810,7 @@
       const isAnyHrd = isHrdHo || isHrdSite;
       const isSite = role === 'SITE_USER';
 
-      ['dashboard', 'opsga', 'ppc', 'stnk', 'kartuakses', 'rab'].forEach(mod => {
+      ['dashboard', 'ptmaster', 'opsga', 'ppc', 'stnk', 'kartuakses', 'rab'].forEach(mod => {
         getEl(`navGroup-${mod}`)?.classList.toggle('hidden', !isGa);
         getEl(`modBtn-${mod}`)?.classList.toggle('hidden', !isGa);
         getEl(`mobBtn-${mod}`)?.classList.toggle('hidden', !isGa);
@@ -4811,14 +4827,17 @@
         getEl('subDrop-kartuakses')?.classList.add('hidden');
         switchMainTab('request');
       }
+      // Sewa Kendaraan & Monitoring Katering: Hanya GA HO & Tim Site (HRD HO & HRD Site tidak akses)
       ['sewalv', 'catering'].forEach(mod => {
         getEl(`navGroup-${mod}`)?.classList.toggle('hidden', isAnyHrd);
         getEl(`modBtn-${mod}`)?.classList.toggle('hidden', isAnyHrd);
         getEl(`mobBtn-${mod}`)?.classList.toggle('hidden', isAnyHrd);
       });
-      getEl('navGroup-fasilitas')?.classList.toggle('hidden', isSite);
-      getEl('modBtn-fasilitas')?.classList.toggle('hidden', isSite);
-      getEl('mobBtn-fasilitas')?.classList.toggle('hidden', isSite);
+      // Monitoring Fasilitas Pegawai Baru: HANYA GA HO & Tim HRD HO (HRD Site & Tim Site tidak akses)
+      const canAccessFasilitas = isGa || isHrdHo;
+      getEl('navGroup-fasilitas')?.classList.toggle('hidden', !canAccessFasilitas);
+      getEl('modBtn-fasilitas')?.classList.toggle('hidden', !canAccessFasilitas);
+      getEl('mobBtn-fasilitas')?.classList.toggle('hidden', !canAccessFasilitas);
 
       // Kolom & input Keterangan Fasilitas HANYA bisa dilihat & diisi oleh GA HO
       document.querySelectorAll('.ga-only-fas-ket').forEach(el => {
@@ -4842,7 +4861,9 @@
               ? '● Tim HRD HO Session'
               : (isHrdSite ? `● Tim HRD Site${siteBadge}` : `● Tim Site${siteBadge}`))
       );
-      setElText('sidebarActiveStaffLabel', staffName || (isGa ? 'Admin GA HO' : (isHrdHo ? 'PIC HRD HO' : `PIC ${resolvedSiteName}`)));
+      const activeLabelTxt = staffName || (isGa ? 'Admin GA HO' : (isHrdHo ? 'PIC HRD HO' : `PIC ${resolvedSiteName}`));
+      setElText('sidebarActiveStaffLabel', activeLabelTxt);
+      setElText('mobileRoleSubLabel', `● ${activeLabelTxt}${siteBadge}`);
 
       cateringTowerState.role = isGa ? 'supervisor' : 'pic';
 
@@ -4875,7 +4896,7 @@
       }
       updateRequestFormRoleBanner();
 
-      switchPrimaryModule(isGa ? 'dashboard' : (isHrdSite ? 'ticketing' : (isHrdHo ? 'fasilitas' : 'sewalv')));
+      switchPrimaryModule(isGa ? 'dashboard' : ((isHrdSite || isHrdHo) ? 'ticketing' : 'sewalv'));
       renderAllWorkspaceViews();
     }
 
@@ -4987,7 +5008,12 @@
       if (btn) { btn.disabled = true; btn.textContent = '⏳ Memverifikasi Akses...'; }
 
       try {
-        if (!supabaseClient) await initSupabaseCloudSync();
+        if (!supabaseClient) {
+          await Promise.race([
+            initSupabaseCloudSync(),
+            new Promise(resolve => setTimeout(resolve, 2500))
+          ]);
+        }
         const codeHash = await sha256Hex(rawCode);
         let verifiedRole = null;
         let siteScope = 'ALL';
@@ -5088,9 +5114,15 @@
 
         const sessionObj = { role: verifiedRole, staff, siteScope, siteName: loggedSiteName, ptCode: loggedPtCode, siteDisplayName, codeHash };
         safeSetSession(GA_SESSION_KEY, JSON.stringify(sessionObj));
+        try {
+          applyRoleVisibility(verifiedRole, staff, siteScope, siteDisplayName);
+        } catch (visErr) {
+          console.warn('applyRoleVisibility recovery:', visErr);
+          getEl('moduleWrapperDashboard')?.classList.remove('hidden');
+        }
         getEl('gaAccessGateOverlay')?.classList.add('hidden');
-        applyRoleVisibility(verifiedRole, staff, siteScope, siteDisplayName);
-        await pullStateFromSupabase();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        pullStateFromSupabase().catch(() => {});
         showToast(
           verifiedRole === 'GA_ADMIN'
             ? `Selamat datang ${staff} — Kontrol Penuh GA HO aktif.`
@@ -5102,7 +5134,9 @@
           'success'
         );
       } catch (err) {
-        showToast('Gagal terhubung ke server otorisasi perusahaan.', 'error');
+        console.error('Login error:', err);
+        getEl('gaAccessGateOverlay')?.classList.remove('hidden');
+        showToast('Terjadi kendala saat memproses login. Silakan coba lagi.', 'error');
       } finally {
         if (btn) {
           btn.disabled = false;
@@ -5142,10 +5176,26 @@
       let sess = {};
       try { sess = JSON.parse(safeGetSession(GA_SESSION_KEY) || '{}') || {}; } catch (e) {}
 
-      // Hapus seluruh akun Site bawaan/lama
+      if (!Array.isArray(portalAccessOverrides.deletedAccountIds)) portalAccessOverrides.deletedAccountIds = [];
+      siteAccessDirectory.forEach(s => {
+        if (s?.id) portalAccessOverrides.deletedAccountIds.push(s.id);
+        if (s?.code) portalAccessOverrides.deletedAccountIds.push(s.code);
+      });
+      (portalAccessOverrides.extraAccounts || []).forEach(a => {
+        if (a?.role !== 'GA_ADMIN') {
+          if (a?.id) portalAccessOverrides.deletedAccountIds.push(a.id);
+          if (a?.code) portalAccessOverrides.deletedAccountIds.push(a.code);
+        }
+      });
+      DEFAULT_17_SITE_KEYS.forEach(def => portalAccessOverrides.deletedAccountIds.push(def.code));
+      portalAccessOverrides.deletedAccountIds.push('DEPT-HRD');
+
+      // Hapus seluruh akun Site, HRD Site & HRD HO bawaan/lama
       siteAccessDirectory = [];
       portalAccessOverrides.siteDirectoryWiped = true;
       portalAccessOverrides.hrdDisabled = true;
+      portalAccessOverrides.hrdHash = '0000000000000000000000000000000000000000000000000000000000000000';
+      portalAccessOverrides.hrdHint = '';
 
       // Pertahankan hanya akun GA HO yang sedang login saat ini agar tidak terkunci
       const currentGaHash = sess.codeHash || portalAccessOverrides.gaHash || '8e0110323e9dac6e22fdf3be78cd66f52cb7f8f7f46c484bb7904727059f8b9d';
@@ -5164,6 +5214,7 @@
         hintPass: portalAccessOverrides.gaHint || 'Tersimpan di Server',
         codeHash: currentGaHash
       }];
+      portalAccessOverrides._updatedAt = Date.now();
 
       if (supabaseClient) {
         try {
@@ -5173,10 +5224,11 @@
         } catch (err) {}
       }
 
-      saveStorage();
+      saveStorage(true);
+      await pushStateToSupabase(true);
       renderSiteAccessCodesTable();
       resetAccessCodeFormInputs();
-      showToast('Semua data login lama telah dihapus! Silakan daftarkan akun baru sekarang.', 'success');
+      showToast('Semua data login lama telah dihapus permanen! Silakan daftarkan akun baru sekarang.', 'success');
     }
 
     function ensureCoreAccessAccountsInitialized() {
@@ -5342,8 +5394,13 @@
       }
       if (!confirm('Hapus akun akses ini secara permanen?')) return;
 
+      if (!Array.isArray(portalAccessOverrides.deletedAccountIds)) portalAccessOverrides.deletedAccountIds = [];
+      portalAccessOverrides.deletedAccountIds.push(accKey);
+
       if (role === 'SITE_USER') {
         const target = siteAccessDirectory.find(s => (s.id || s.code) === accKey || s.code === accKey);
+        if (target?.code) portalAccessOverrides.deletedAccountIds.push(target.code);
+        if (target?.id) portalAccessOverrides.deletedAccountIds.push(target.id);
         siteAccessDirectory = siteAccessDirectory.filter(s => (s.id || s.code) !== accKey && s.code !== accKey);
         if (supabaseClient && target?.code) {
           try {
@@ -5352,6 +5409,8 @@
         }
       } else {
         const target = (portalAccessOverrides.extraAccounts || []).find(a => a.role === role && (a.id || a.code) === accKey);
+        if (target?.code) portalAccessOverrides.deletedAccountIds.push(target.code);
+        if (target?.id) portalAccessOverrides.deletedAccountIds.push(target.id);
         portalAccessOverrides.extraAccounts = (portalAccessOverrides.extraAccounts || []).filter(a => !(a.role === role && (a.id || a.code) === accKey));
         if (target?.code === 'DEPT-GA') {
           portalAccessOverrides.gaDisabled = true;
@@ -5369,9 +5428,11 @@
         }
       }
 
-      saveStorage();
+      portalAccessOverrides._updatedAt = Date.now();
+      saveStorage(true);
+      await pushStateToSupabase(true);
       renderSiteAccessCodesTable();
-      showToast('Akun akses berhasil dihapus!', 'success');
+      showToast('Akun akses berhasil dihapus permanen!', 'success');
     }
 
     function renderSiteAccessCodesTable() {
@@ -5641,7 +5702,9 @@
         });
       }
 
-      saveStorage();
+      portalAccessOverrides._updatedAt = Date.now();
+      saveStorage(true);
+      pushStateToSupabase(true);
       renderSiteAccessCodesTable();
       resetAccessCodeFormInputs();
       ctRender();
@@ -5667,15 +5730,18 @@ function initGaAccessGate() {
       if (currentAccessRole === 'SITE_USER' && !['sewalv', 'catering', 'ticketing'].includes(modName)) {
         modName = 'sewalv';
       }
-      if ((currentAccessRole === 'HRD_USER' || currentAccessRole === 'HRD_SITE') && !['fasilitas', 'ticketing'].includes(modName)) {
-        modName = 'fasilitas';
+      if (currentAccessRole === 'HRD_USER' && !['fasilitas', 'ticketing'].includes(modName)) {
+        modName = 'ticketing';
+      }
+      if (currentAccessRole === 'HRD_SITE') {
+        modName = 'ticketing';
       }
       if ((currentAccessRole === 'SITE_USER' || currentAccessRole === 'HRD_USER' || currentAccessRole === 'HRD_SITE') && modName === 'ticketing') {
         switchMainTab('request');
       }
       const dropIds = ['ticketing', 'kartuakses', 'fasilitas', 'rab', 'sewalv', 'catering'];
       if (currentAccessRole !== 'GA_ADMIN' && modName === 'dashboard') {
-        modName = currentAccessRole === 'HRD_SITE' ? 'ticketing' : (currentAccessRole === 'HRD_USER' ? 'fasilitas' : 'sewalv');
+        modName = currentAccessRole === 'HRD_SITE' ? 'ticketing' : (currentAccessRole === 'HRD_USER' ? 'ticketing' : 'sewalv');
       }
       const wrappers = {
         dashboard: 'moduleWrapperDashboard',
@@ -6120,14 +6186,46 @@ function initGaAccessGate() {
       pengajuanSewaRecords = mergeByKey(pengajuanSewaRecords, remote.pengajuanSewaRecords, ps => ps?.id);
       perubahanPoRecords = mergeByKey(perubahanPoRecords, remote.perubahanPoRecords, gp => gp?.id);
       ktpRecords = mergeByKey(ktpRecords, remote.ktpRecords, k => k?.nik || k?.id);
+      ticketingRequests = mergeByKey(ticketingRequests, remote.ticketingRequests, tr => tr?.id);
       kartuAksesRecords = mergeByKey(kartuAksesRecords, remote.kartuAksesRecords, ka => ka?.id);
       fasilitasRecords = mergeByKey(fasilitasRecords, remote.fasilitasRecords, f => f?.id);
+      if (remote.pvrStateByPt && typeof remote.pvrStateByPt === 'object') {
+        pvrStateByPt = { ...pvrStateByPt, ...remote.pvrStateByPt };
+      }
       if (Array.isArray(remote.rabRecords)) {
         rabRecords = mergeByKey(rabRecords, remote.rabRecords, r => r?.id);
       }
-      if (Array.isArray(remote.siteAccessDirectory) && (remote.siteAccessDirectory.length || remote.portalAccessOverrides?.siteDirectoryWiped)) { siteAccessDirectory = remote.siteAccessDirectory; }
+      const localAccTs = Number(portalAccessOverrides?._updatedAt) || 0;
+      const remoteAccTs = Number(remote.portalAccessOverrides?._updatedAt) || 0;
+      const deletedAccSet = new Set([
+        ...(Array.isArray(portalAccessOverrides?.deletedAccountIds) ? portalAccessOverrides.deletedAccountIds : []),
+        ...(Array.isArray(remote.portalAccessOverrides?.deletedAccountIds) ? remote.portalAccessOverrides.deletedAccountIds : [])
+      ]);
+
       if (remote.portalAccessOverrides && typeof remote.portalAccessOverrides === 'object') {
-        portalAccessOverrides = { ...portalAccessOverrides, ...remote.portalAccessOverrides };
+        if (remoteAccTs >= localAccTs) {
+          portalAccessOverrides = {
+            ...portalAccessOverrides,
+            ...remote.portalAccessOverrides,
+            deletedAccountIds: Array.from(deletedAccSet)
+          };
+        } else {
+          portalAccessOverrides.deletedAccountIds = Array.from(deletedAccSet);
+        }
+      }
+
+      if (portalAccessOverrides.siteDirectoryWiped) {
+        if (remoteAccTs > localAccTs && Array.isArray(remote.siteAccessDirectory)) {
+          siteAccessDirectory = remote.siteAccessDirectory.filter(s => !deletedAccSet.has(s?.id || s?.code) && !deletedAccSet.has(s?.code));
+        } else {
+          siteAccessDirectory = siteAccessDirectory.filter(s => !deletedAccSet.has(s?.id || s?.code) && !deletedAccSet.has(s?.code));
+        }
+      } else if (Array.isArray(remote.siteAccessDirectory) && remote.siteAccessDirectory.length) {
+        siteAccessDirectory = remote.siteAccessDirectory.filter(s => !deletedAccSet.has(s?.id || s?.code) && !deletedAccSet.has(s?.code));
+      }
+
+      if (Array.isArray(portalAccessOverrides.extraAccounts)) {
+        portalAccessOverrides.extraAccounts = portalAccessOverrides.extraAccounts.filter(a => !deletedAccSet.has(a?.id || a?.code) && !deletedAccSet.has(a?.code));
       }
       if (!getEl('gaSecurityModal')?.classList.contains('hidden')) {
         renderSiteAccessCodesTable();
@@ -7443,18 +7541,36 @@ function initGaAccessGate() {
           return { ...rep, mealPhotos: slimPhotos };
         })
       };
+      const slimTicketingRequests = (Array.isArray(ticketingRequests) ? ticketingRequests : []).map(tr => ({
+        ...tr,
+        participants: (Array.isArray(tr.participants) ? tr.participants : []).map(p => ({
+          ...p,
+          ktpDataUrl: (p.ktpDataUrl && p.ktpDataUrl.length <= 220000) ? p.ktpDataUrl : ''
+        })),
+        attachments: (Array.isArray(tr.attachments) ? tr.attachments : []).map(a => ({
+          ...a,
+          dataUrl: (a.dataUrl && a.dataUrl.length <= 350000) ? a.dataUrl : ''
+        })),
+        issuedDocs: (Array.isArray(tr.issuedDocs) ? tr.issuedDocs : []).map(d => ({
+          ...d,
+          dataUrl: (d.dataUrl && d.dataUrl.length <= 450000) ? d.dataUrl : ''
+        }))
+      }));
       return {
         records,
         ptCustomLogos,
+        customPtEntities,
         opsGelRecords,
+        ppcRecords,
+        rabRecords,
         stnkRecords: stripHeavyAttachments(stnkRecords, ['photo']),
         sewaLvRecords: stripHeavyAttachments(sewaLvRecords, ['poPdf', 'kontrakPdf', 'baPdf', 'photo']),
         pengajuanSewaRecords: stripHeavyAttachments(pengajuanSewaRecords, ['kontrakPdf']),
         perubahanPoRecords: stripHeavyAttachments(perubahanPoRecords, ['poLamaPdf', 'kontrakLamaPdf', 'pdfDoc', 'kontrakBaruPdf']),
         ktpRecords: stripHeavyAttachments(ktpRecords, ['photo']),
-        ticketingRequests: stripHeavyAttachments(ticketingRequests, []),
-        kartuAksesRecords: (Array.isArray(kartuAksesRecords) ? kartuAksesRecords : []).map(rec => ({ ...rec, items: (rec.items || []).map(it => ({ ...it, ktpPhoto: (it.ktpPhoto && it.ktpPhoto.length <= 250000) ? it.ktpPhoto : '' })) })),
-        fasilitasRecords: (Array.isArray(fasilitasRecords) ? fasilitasRecords : []).map(f => ({ ...f, ktpPhoto: (f.ktpPhoto && f.ktpPhoto.length <= 250000) ? f.ktpPhoto : '' })),
+        ticketingRequests: slimTicketingRequests,
+        kartuAksesRecords: (Array.isArray(kartuAksesRecords) ? kartuAksesRecords : []).map(rec => ({ ...rec, items: (rec.items || []).map(it => ({ ...it, ktpPhoto: (it.ktpPhoto && it.ktpPhoto.length <= 220000) ? it.ktpPhoto : '' })) })),
+        fasilitasRecords: (Array.isArray(fasilitasRecords) ? fasilitasRecords : []).map(f => ({ ...f, ktpPhoto: (f.ktpPhoto && f.ktpPhoto.length <= 220000) ? f.ktpPhoto : '' })),
         siteAccessDirectory,
         portalAccessOverrides,
         pvrStateByPt,
@@ -7463,19 +7579,21 @@ function initGaAccessGate() {
       };
     }
 
-    async function pushStateToSupabase() {
+    async function pushStateToSupabase(skipPreMerge = false) {
       if (!supabaseClient) return;
       try {
-        const { data } = await supabaseClient.from(SUPABASE_TABLE_NAME).select('payload').eq('id', SUPABASE_ROW_ID).maybeSingle();
-        if (data && data.payload) {
-          isApplyingRemoteSync = true;
-          mergeWorkspaceStates(data.payload);
-          isApplyingRemoteSync = false;
+        if (!skipPreMerge) {
+          const { data } = await supabaseClient.from(SUPABASE_TABLE_NAME).select('payload').eq('id', SUPABASE_ROW_ID).maybeSingle();
+          if (data && data.payload) {
+            isApplyingRemoteSync = true;
+            mergeWorkspaceStates(data.payload);
+            isApplyingRemoteSync = false;
+          }
         }
         const fullPayload = buildCompactCloudPayload();
         let { error } = await supabaseClient.from(SUPABASE_TABLE_NAME).upsert({ id: SUPABASE_ROW_ID, payload: fullPayload, updated_at: new Date().toISOString() });
         setElText('cloudSyncBadge', error ? '☁️ Sync Error' : '☁️ Online Sync');
-        if (!error) renderAllWorkspaceViews();
+        if (!error && !skipPreMerge) renderAllWorkspaceViews();
       } catch (err) {
         setElText('cloudSyncBadge', '☁️ Offline');
       }
@@ -14168,10 +14286,58 @@ function initGaAccessGate() {
           <td class="py-2.5 px-3">${escapeHtml(k.gender)}</td>
           <td class="py-2.5 px-3"><b>${escapeHtml(k.pt)}</b><div class="text-[10px] text-slate-500">${escapeHtml(k.role || '-')}</div></td>
           <td class="py-2.5 px-3 text-center">
-            <button type="button" onclick="markEntityDeleted('${k.id}');ktpRecords=ktpRecords.filter(x=>x.id!=='${k.id}');saveStorage();renderKtpTable();" class="px-2 py-1 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">Hapus</button>
+            <button type="button" onclick="deleteKtpRecord('${escapeHtml(k.nik || '')}', '${escapeHtml(k.id || '')}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10.5px] font-extrabold">🗑️ Hapus</button>
           </td>
         </tr>
       `).join('') || `<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada database KTP tersimpan.</td></tr>`;
+    }
+
+    async function deleteKtpRecord(nikVal, idVal) {
+      const nikClean = String(nikVal || '').trim();
+      const idClean = String(idVal || '').trim();
+      if (!confirm('Hapus data KTP ini secara permanen dari database?')) return;
+
+      ktpRecords = (Array.isArray(ktpRecords) ? ktpRecords : []).filter(x => {
+        const xNik = String(x?.nik || '').trim();
+        const xId = String(x?.id || '').trim();
+        if (nikClean && xNik === nikClean) {
+          if (xId) markEntityDeleted(xId);
+          markEntityDeleted(nikClean);
+          return false;
+        }
+        if (idClean && xId === idClean) {
+          if (xNik) markEntityDeleted(xNik);
+          markEntityDeleted(idClean);
+          return false;
+        }
+        return true;
+      });
+      if (nikClean) markEntityDeleted(nikClean);
+      if (idClean) markEntityDeleted(idClean);
+
+      saveStorage(true);
+      await pushStateToSupabase(true);
+      renderKtpTable();
+      showToast('Data KTP berhasil dihapus permanen!', 'success');
+    }
+
+    async function wipeAllKtpRecords() {
+      if (!Array.isArray(ktpRecords) || !ktpRecords.length) {
+        showToast('Database KTP sudah kosong.', 'info');
+        return;
+      }
+      if (!confirm(`Hapus SEMUA (${ktpRecords.length}) data KTP yang tersimpan saat ini agar database bersih untuk sosialisasi?`)) {
+        return;
+      }
+      ktpRecords.forEach(k => {
+        if (k?.nik) markEntityDeleted(String(k.nik).trim());
+        if (k?.id) markEntityDeleted(String(k.id).trim());
+      });
+      ktpRecords = [];
+      saveStorage(true);
+      await pushStateToSupabase(true);
+      renderKtpTable();
+      showToast('Seluruh database KTP telah dikosongkan!', 'success');
     }
 
     function exportKtpExcel() {
