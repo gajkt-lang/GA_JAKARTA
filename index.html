@@ -5054,61 +5054,69 @@
 
       if (btn) { btn.disabled = true; btn.textContent = '⏳ Memverifikasi Akun...'; }
 
+      let verifiedRole = null;
+      let siteScope = 'ALL';
+      let siteDisplayName = '';
+      let loggedSiteName = '';
+      let loggedPtCode = 'GEL';
+      let codeHash = '';
+
       try {
-        if (!supabaseClient) {
-          await Promise.race([
-            initSupabaseCloudSync(),
-            new Promise(resolve => setTimeout(resolve, 2200))
-          ]);
-        }
-        const codeHash = await sha256Hex(rawCode);
-        let verifiedRole = null;
-        let siteScope = 'ALL';
-        let siteDisplayName = '';
-        let loggedSiteName = '';
-        let loggedPtCode = 'GEL';
+        await Promise.race([
+          (async () => {
+            if (!supabaseClient) {
+              await initSupabaseCloudSync();
+            }
+            if (supabaseClient) {
+              await pullStateFromSupabase(true);
+            }
+          })(),
+          new Promise(resolve => setTimeout(resolve, 2500))
+        ]);
+
+        codeHash = await sha256Hex(rawCode);
 
         ensureCoreAccessAccountsInitialized();
         const extraList = Array.isArray(portalAccessOverrides?.extraAccounts) ? portalAccessOverrides.extraAccounts : [];
 
         if (isGa) {
-          const gaMatch = extraList.find(a =>
-            a && a.role === 'GA_ADMIN' &&
-            a.codeHash === codeHash &&
-            matchesRegisteredUsername(a.picUsername, staff)
-          );
-          if (gaMatch) {
-            verifiedRole = 'GA_ADMIN';
-            siteScope = 'ALL';
-            loggedSiteName = 'Head Office Jakarta';
-            loggedPtCode = gaMatch.ptCode || 'GEL';
-            siteDisplayName = gaMatch.name || `GA HO — ${gaMatch.picUsername}`;
+          for (const a of extraList) {
+            if (!a || a.role !== 'GA_ADMIN') continue;
+            const aHash = a.codeHash || (a.hintPass ? await sha256Hex(a.hintPass) : '');
+            if (aHash && aHash === codeHash && matchesRegisteredUsername(a.picUsername, staff)) {
+              verifiedRole = 'GA_ADMIN';
+              siteScope = 'ALL';
+              loggedSiteName = 'Head Office Jakarta';
+              loggedPtCode = a.ptCode || 'GEL';
+              siteDisplayName = a.name || `GA HO — ${a.picUsername}`;
+              break;
+            }
           }
         } else if (isHrd) {
-          const hrdMatch = extraList.find(a =>
-            a && a.role === 'HRD_USER' &&
-            a.codeHash === codeHash &&
-            matchesRegisteredUsername(a.picUsername, staff)
-          );
-          if (hrdMatch) {
-            verifiedRole = 'HRD_USER';
-            siteScope = 'HO';
-            loggedSiteName = 'Head Office Jakarta';
-            loggedPtCode = hrdMatch.ptCode || 'GEL';
-            siteDisplayName = hrdMatch.name || `Tim HRD HO — ${hrdMatch.picUsername}`;
+          for (const a of extraList) {
+            if (!a || a.role !== 'HRD_USER') continue;
+            const aHash = a.codeHash || (a.hintPass ? await sha256Hex(a.hintPass) : '');
+            if (aHash && aHash === codeHash && matchesRegisteredUsername(a.picUsername, staff)) {
+              verifiedRole = 'HRD_USER';
+              siteScope = 'HO';
+              loggedSiteName = 'Head Office Jakarta';
+              loggedPtCode = a.ptCode || 'GEL';
+              siteDisplayName = a.name || `Tim HRD HO — ${a.picUsername}`;
+              break;
+            }
           }
         } else if (isHrdSite) {
-          const hrdSiteMatch = extraList.find(a =>
-            a && a.role === 'HRD_SITE' &&
-            a.codeHash === codeHash &&
-            matchesRegisteredUsername(a.picUsername, staff)
-          );
-          if (hrdSiteMatch) {
-            verifiedRole = 'HRD_SITE';
-            siteScope = hrdSiteMatch.siteCode || hrdSiteMatch.code || 'ALL';
-            loggedSiteName = hrdSiteMatch.siteName || extractSiteOnlyFromLabel(hrdSiteMatch.name);
-            loggedPtCode = hrdSiteMatch.ptCode || extractPtCodeFromLabel(hrdSiteMatch.name);
-            siteDisplayName = hrdSiteMatch.name || siteScope;
+          for (const a of extraList) {
+            if (!a || a.role !== 'HRD_SITE') continue;
+            const aHash = a.codeHash || (a.hintPass ? await sha256Hex(a.hintPass) : '');
+            if (aHash && aHash === codeHash && matchesRegisteredUsername(a.picUsername, staff)) {
+              verifiedRole = 'HRD_SITE';
+              siteScope = a.siteCode || a.code || 'ALL';
+              loggedSiteName = a.siteName || extractSiteOnlyFromLabel(a.name);
+              loggedPtCode = a.ptCode || extractPtCodeFromLabel(a.name);
+              siteDisplayName = a.name || siteScope;
+              break;
+            }
           }
         } else if (isSite) {
           for (const s of siteAccessDirectory) {
@@ -5124,41 +5132,8 @@
             }
           }
         }
-
-        if (!verifiedRole) {
-          if (isSite) getEl('siteGateErrorMsg')?.classList.remove('hidden');
-          else if (isHrd) getEl('hrdGateErrorMsg')?.classList.remove('hidden');
-          else if (isHrdSite) getEl('hrdSiteGateErrorMsg')?.classList.remove('hidden');
-          else getEl('gaGateErrorMsg')?.classList.remove('hidden');
-          showToast('Login ditolak: Username atau Password salah / belum didaftarkan GA HO.', 'error');
-          return;
-        }
-
-        const sessionObj = { role: verifiedRole, staff, siteScope, siteName: loggedSiteName, ptCode: loggedPtCode, siteDisplayName, codeHash };
-        safeSetSession(GA_SESSION_KEY, JSON.stringify(sessionObj));
-        try {
-          applyRoleVisibility(verifiedRole, staff, siteScope, siteDisplayName);
-        } catch (visErr) {
-          console.warn('applyRoleVisibility recovery:', visErr);
-          switchPrimaryModule(verifiedRole === 'GA_ADMIN' ? 'dashboard' : ((verifiedRole === 'HRD_USER' || verifiedRole === 'HRD_SITE') ? 'ticketing' : 'sewalv'));
-        }
-        getEl('gaAccessGateOverlay')?.classList.add('hidden');
-        window.scrollTo({ top: 0, behavior: 'instant' });
-        pullStateFromSupabase().catch(() => {});
-        showToast(
-          verifiedRole === 'GA_ADMIN'
-            ? `Selamat datang ${staff} — Kontrol Penuh GA HO aktif.`
-            : (verifiedRole === 'HRD_USER'
-                ? `Selamat datang ${staff} — Portal Tim HRD HO aktif.`
-                : (verifiedRole === 'HRD_SITE'
-                    ? `Selamat datang ${staff} — Portal Tim HRD Site (${siteDisplayName || siteScope}) aktif.`
-                    : `Selamat datang ${staff} — Portal Tim Site (${siteDisplayName || siteScope}) aktif.`)),
-          'success'
-        );
-      } catch (err) {
-        console.error('Login error:', err);
-        getEl('gaAccessGateOverlay')?.classList.remove('hidden');
-        showToast('Terjadi kendala saat memproses login. Silakan coba lagi.', 'error');
+      } catch (authErr) {
+        console.warn('Auth check warning:', authErr);
       } finally {
         if (btn) {
           btn.disabled = false;
@@ -5169,6 +5144,38 @@
                 : (isHrdSite ? '🏢 Masuk Portal Tim HRD Site' : '🛡️ Masuk Kontrol Penuh GA HO'));
         }
       }
+
+      if (!verifiedRole) {
+        if (isSite) getEl('siteGateErrorMsg')?.classList.remove('hidden');
+        else if (isHrd) getEl('hrdGateErrorMsg')?.classList.remove('hidden');
+        else if (isHrdSite) getEl('hrdSiteGateErrorMsg')?.classList.remove('hidden');
+        else getEl('gaGateErrorMsg')?.classList.remove('hidden');
+        showToast('Login ditolak: Username atau Password salah / belum didaftarkan GA HO.', 'error');
+        return;
+      }
+
+      const sessionObj = { role: verifiedRole, staff, siteScope, siteName: loggedSiteName, ptCode: loggedPtCode, siteDisplayName, codeHash };
+      safeSetSession(GA_SESSION_KEY, JSON.stringify(sessionObj));
+      getEl('gaAccessGateOverlay')?.classList.add('hidden');
+      try {
+        applyRoleVisibility(verifiedRole, staff, siteScope, siteDisplayName);
+      } catch (visErr) {
+        console.warn('applyRoleVisibility recovery:', visErr);
+        try {
+          switchPrimaryModule(verifiedRole === 'GA_ADMIN' ? 'dashboard' : ((verifiedRole === 'HRD_USER' || verifiedRole === 'HRD_SITE') ? 'ticketing' : 'sewalv'));
+        } catch (modErr) {}
+      }
+      try { window.scrollTo(0, 0); } catch (scrollErr) {}
+      showToast(
+        verifiedRole === 'GA_ADMIN'
+          ? `Selamat datang ${staff} — Kontrol Penuh GA HO aktif.`
+          : (verifiedRole === 'HRD_USER'
+              ? `Selamat datang ${staff} — Portal Tim HRD HO aktif.`
+              : (verifiedRole === 'HRD_SITE'
+                  ? `Selamat datang ${staff} — Portal Tim HRD Site (${siteDisplayName || siteScope}) aktif.`
+                  : `Selamat datang ${staff} — Portal Tim Site (${siteDisplayName || siteScope}) aktif.`)),
+        'success'
+      );
     }
 
     function lockGaPortal() {
@@ -5194,7 +5201,7 @@
       const targetTab = prevRole === 'HRD_USER' ? 'HRD' : (prevRole === 'HRD_SITE' ? 'HRD_SITE' : (prevRole === 'GA_ADMIN' ? 'GA' : 'SITE'));
       switchLoginGateMode(targetTab);
       getEl('gaAccessGateOverlay')?.classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      try { window.scrollTo(0, 0); } catch (scrollErr) {}
     }
 
     async function wipeAllLoginAccountsAndReset() {
@@ -5686,11 +5693,13 @@
           }
         }
 
-        saveStorage();
+        portalAccessOverrides._updatedAt = Date.now();
+        saveStorage(true);
+        pushStateToSupabase(true).catch(() => {});
         renderSiteAccessCodesTable();
         resetAccessCodeFormInputs();
         const roleTitle = role === 'GA_ADMIN' ? 'GA HO' : (role === 'HRD_USER' ? 'Tim HRD HO' : 'Tim HRD Site');
-        showToast(`Akun ${roleTitle} (${picUsername}) berhasil disimpan & aktif!`, 'success');
+        showToast(`Akun ${roleTitle} (${picUsername}) berhasil disimpan & tersinkron!`, 'success');
         return;
       }
 
