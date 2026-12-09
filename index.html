@@ -133,7 +133,7 @@
       filter: contrast(1.08) saturate(1.14);
       will-change: transform, opacity;
       transition: transform 0.22s ease-out, opacity 0.25s ease;
-      animation: kenBurnsMining 34s ease-in-out infinite alternate;
+      
     }
     @keyframes kenBurnsMining {
       0% { transform: scale(1) translate3d(0, 0, 0); }
@@ -148,7 +148,7 @@
       height: 560px;
       border-radius: 9999px;
       background: radial-gradient(circle, rgba(253, 224, 71, 0.38) 0%, rgba(245, 158, 11, 0.16) 42%, transparent 72%);
-      animation: pulseSun 9s ease-in-out infinite alternate;
+      
     }
     @keyframes pulseSun {
       0% { opacity: 0.55; transform: scale(0.95); }
@@ -177,7 +177,7 @@
       filter: contrast(1.14) saturate(1.32) brightness(0.88);
       will-change: transform;
       transition: transform 0.2s ease-out;
-      animation: kenBurnsMining 28s ease-in-out infinite alternate;
+      
     }
     .login-gate-vignette {
       position: absolute;
@@ -480,7 +480,7 @@
     <div class="login-gate-vignette" aria-hidden="true"></div>
     <div class="mining-sun-glow" aria-hidden="true"></div>
 
-    <div class="relative z-10 w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.72)] border border-amber-400/50 bg-slate-950/75 backdrop-blur-2xl my-auto">
+    <div class="relative z-10 w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.72)] border border-amber-400/50 bg-slate-950/75  my-auto">
       <div class="lg:col-span-5 relative p-8 sm:p-10 flex flex-col items-center justify-center text-center text-white border-b lg:border-b-0 lg:border-r border-amber-400/25 bg-gradient-to-br from-slate-950/90 via-slate-900/80 to-amber-950/70">
         <div class="w-28 h-28 rounded-3xl bg-white p-2.5 flex items-center justify-center shadow-[0_0_40px_rgba(245,158,11,0.35)] ring-2 ring-amber-400/70">
           <img src="https://gelgroup.co.id/images/logo-gel.png" alt="Logo GEL" onerror="this.onerror=null;this.src=window.__GEL_ICON_PNG_DATA_URL || '';" class="w-full h-full object-contain" />
@@ -493,7 +493,7 @@
         </p>
       </div>
 
-      <div class="lg:col-span-7 bg-white/95 backdrop-blur-xl p-6 sm:p-8 flex flex-col justify-center">
+      <div class="lg:col-span-7 bg-white/95  p-6 sm:p-8 flex flex-col justify-center">
         <div class="mb-4">
           <h2 class="text-lg sm:text-xl font-black text-slate-900">Login Portal Operasional</h2>
         </div>
@@ -910,7 +910,7 @@
 
       <!-- Footer Sidebar -->
       <div class="p-3.5 border-t border-amber-300/70 bg-amber-50/90 space-y-2 mt-auto">
-        <div class="grid grid-cols-2 gap-1.5">
+        <div id="sidebarFooterCloudRow" class="grid grid-cols-2 gap-1.5">
           <button type="button" id="cloudSyncBadge" onclick="openSupabaseConfigModal()" class="px-2 py-1.5 rounded-xl bg-white hover:bg-amber-50 border border-amber-300 text-[10px] font-extrabold text-amber-950 truncate">
             ☁️ Cloud Sync
           </button>
@@ -918,7 +918,7 @@
             📲 Install App
           </button>
         </div>
-        <div class="px-2.5 py-2 rounded-xl bg-white border border-amber-300/80 flex items-center justify-between">
+        <div id="sidebarFooterSessionCard" class="px-2.5 py-2 rounded-xl bg-white border border-amber-300/80 flex items-center justify-between">
           <div class="min-w-0">
             <div id="sidebarSessionRoleBadge" class="text-[9px] font-black uppercase tracking-wider text-emerald-700">● GA Verified Session</div>
             <div id="sidebarActiveStaffLabel" class="text-[11px] font-extrabold text-amber-950 truncate">Tim General Affair</div>
@@ -928,8 +928,8 @@
           </button>
         </div>
         <button type="button" id="sidebarLockBtn" onclick="lockGaPortal()" class="w-full py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[11px] font-extrabold text-rose-700 flex items-center justify-center gap-1.5 transition">
-          <span>🔒</span>
-          <span>Ganti Akun / Kunci Portal</span>
+          <span id="sidebarLockBtnIcon">🔒</span>
+          <span id="sidebarLockBtnText">Ganti Akun / Kunci Portal</span>
         </button>
       </div>
     </aside>
@@ -938,7 +938,7 @@
     <div class="flex-1 min-w-0 flex flex-col">
 
       <!-- Mobile / Narrow Window Header -->
-      <header class="no-print md:hidden sticky top-0 z-30 bg-gradient-to-r from-amber-50/95 via-white/95 to-amber-50/95 backdrop-blur-xl border-b border-amber-300/80 text-amber-950 shadow-sm">
+      <header class="no-print md:hidden sticky top-0 z-30 bg-gradient-to-r from-amber-50/95 via-white/95 to-amber-50/95  border-b border-amber-300/80 text-amber-950 shadow-sm">
         <div class="px-3 py-2 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <button type="button" onclick="toggleMobileSidebar()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 text-white text-xs font-black shrink-0 shadow-sm">
@@ -950,11 +950,11 @@
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="pushStateToSupabase()" class="px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-900 border border-sky-300 text-[10.5px] font-extrabold">
+            <button type="button" id="mobHeaderSyncBtn" onclick="pushStateToSupabase(false, true)" class="px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-900 border border-sky-300 text-[10.5px] font-extrabold">
               ☁️ Sync
             </button>
-            <button type="button" onclick="lockGaPortal()" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-800 border border-rose-300 text-[10.5px] font-extrabold">
-              🔒 Keluar
+            <button type="button" id="mobHeaderLockBtn" onclick="lockGaPortal()" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-800 border border-rose-300 text-[10.5px] font-extrabold">
+              🚪 Logout
             </button>
           </div>
         </div>
@@ -978,19 +978,33 @@
           <button type="button" id="mobBtn-sewalv" onclick="switchPrimaryModule('sewalv');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">🚙 MONITORING SEWA KENDARAAN</button>
           <button type="button" id="mobBtn-catering" onclick="switchPrimaryModule('catering');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">🍱 MONITORING KATERING SITE</button>
           <div class="pt-3 border-t border-white/10 space-y-1.5">
-            <button type="button" onclick="openSupabaseConfigModal();toggleMobileSidebar()" class="w-full py-2 px-3 rounded-xl bg-sky-500/20 text-sky-300 text-xs font-extrabold">☁️ Setup Supabase Cloud</button>
-            <button type="button" onclick="lockGaPortal();toggleMobileSidebar()" class="w-full py-2 px-3 rounded-xl bg-rose-500/20 text-rose-200 text-xs font-extrabold">🔒 Ganti Akun / Kunci</button>
+            <button type="button" id="mobDrawerCloudBtn" onclick="openSupabaseConfigModal();toggleMobileSidebar()" class="w-full py-2 px-3 rounded-xl bg-sky-500/20 text-sky-300 text-xs font-extrabold">☁️ Setup Supabase Cloud</button>
+            <button type="button" id="mobDrawerLockBtn" onclick="lockGaPortal();toggleMobileSidebar()" class="w-full py-2 px-3 rounded-xl bg-rose-500/20 text-rose-200 text-xs font-extrabold">🚪 Logout</button>
           </div>
         </div>
       </div>
 
       <!-- MAIN CONTENT CONTAINER -->
-      <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6">
+      <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5">
+        <!-- Quick-Jump Top Module Bar (Otomatis menyesuaikan role akun yang login agar pindah modul 1x klik) -->
+        <div id="quickJumpModuleBar" class="no-print mb-4 flex flex-wrap items-center gap-1.5 bg-white border border-amber-200 rounded-2xl p-2 shadow-sm">
+          <span class="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-amber-900">⚡ Menu Cepat:</span>
+          <button type="button" id="quickBtn-dashboard" onclick="switchPrimaryModule('dashboard')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">📊 Dashboard</button>
+          <button type="button" id="quickBtn-rab" onclick="switchPrimaryModule('rab')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">💰 RAB</button>
+          <button type="button" id="quickBtn-ticketing" onclick="switchPrimaryModule('ticketing')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">✈️ Ticketing</button>
+          <button type="button" id="quickBtn-opsga" onclick="switchPrimaryModule('opsga')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">🏢 Ops GA</button>
+          <button type="button" id="quickBtn-ppc" onclick="switchPrimaryModule('ppc')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">💵 PPC Cash</button>
+          <button type="button" id="quickBtn-fasilitas" onclick="switchPrimaryModule('fasilitas')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">💼 Fasilitas</button>
+          <button type="button" id="quickBtn-kartuakses" onclick="switchPrimaryModule('kartuakses')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">🪪 Kartu Akses</button>
+          <button type="button" id="quickBtn-stnk" onclick="switchPrimaryModule('stnk')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">🚗 STNK</button>
+          <button type="button" id="quickBtn-sewalv" onclick="switchPrimaryModule('sewalv')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">🚙 Sewa LV</button>
+          <button type="button" id="quickBtn-catering" onclick="switchPrimaryModule('catering')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">🍱 Katering</button>
+        </div>
 
         <!-- =====================================================================
              MODUL 0: EXECUTIVE MASTER DASHBOARD (RINGKASAN TERPADU 8 MODUL GA)
         ====================================================================== -->
-        <div id="moduleWrapperDashboard" class="space-y-6">
+        <div id="moduleWrapperDashboard" class="hidden space-y-6">
           <!-- Hero Command Banner (Same Dark-Gold Theme, Clean & Concise + Filter Tahun/Bulan/PT) -->
           <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-stone-900 to-amber-950 text-white p-6 shadow-2xl border border-amber-400/40">
             <div class="absolute -right-16 -top-16 w-72 h-72 rounded-full bg-amber-500/15 blur-2xl pointer-events-none"></div>
@@ -1060,7 +1074,7 @@
 
           <!-- Bottom Row: PT Financial Consolidation + Action Center -->
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-            <div class="xl:col-span-7 bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-slate-200 overflow-hidden">
+            <div class="xl:col-span-7 bg-white/95  rounded-3xl shadow-lg border border-slate-200 overflow-hidden">
               <div class="px-5 py-3.5 bg-gradient-to-r from-slate-900 to-stone-800 text-white flex items-center justify-between gap-2">
                 <h3 class="text-sm font-black uppercase tracking-wide">RAB vs Realisasi Per PT</h3>
                 <button type="button" onclick="switchPrimaryModule('rab')" class="px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black transition">
@@ -1070,7 +1084,7 @@
               <div id="execDashPtConsolidationBox" class="p-4"></div>
             </div>
 
-            <div class="xl:col-span-5 bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-rose-200 overflow-hidden">
+            <div class="xl:col-span-5 bg-white/95  rounded-3xl shadow-lg border border-rose-200 overflow-hidden">
               <div class="px-5 py-3.5 bg-gradient-to-r from-rose-900 via-amber-900 to-stone-900 text-white flex items-center justify-between gap-2">
                 <h3 class="text-sm font-black uppercase tracking-wide">Action Center</h3>
                 <span id="execDashAlertCountBadge" class="px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-[10.5px] font-black">0</span>
@@ -1088,7 +1102,7 @@
           <!-- SECTION 1: UPLOAD PDF & FORM INPUT -->
           <section id="sectionInput" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div class="lg:col-span-4 space-y-5">
-              <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-amber-200 overflow-hidden">
+              <div class="bg-white/95  rounded-3xl shadow-lg border border-amber-200 overflow-hidden">
                 <div class="px-5 py-4 bg-gradient-to-r from-amber-700 via-amber-600 to-yellow-600 text-white border-b border-amber-300/60 flex items-center justify-between gap-2">
                   <div>
                     <span class="inline-block px-2 py-0.5 rounded-full bg-white/20 border border-white/35 text-amber-50 text-[10px] font-black tracking-wider uppercase">
@@ -1172,7 +1186,7 @@
                 </div>
               </div>
 
-              <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-slate-200/90 p-5">
+              <div class="bg-white/95  rounded-3xl shadow-lg border border-slate-200/90 p-5">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
                   <h3 class="text-xs font-black uppercase tracking-wider text-slate-800">
                     Antrian PDF Terbaca (<span id="pdfQueueCount" class="text-blue-600">0</span>)
@@ -1193,7 +1207,7 @@
             </div>
 
             <div class="lg:col-span-8 space-y-5">
-              <form id="bookingForm" onsubmit="handleSaveForm(event)" class="bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-amber-200 overflow-hidden">
+              <form id="bookingForm" onsubmit="handleSaveForm(event)" class="bg-white/95  rounded-3xl shadow-lg border border-amber-200 overflow-hidden">
                 <div class="px-6 py-4 bg-gradient-to-r from-amber-700 via-amber-600 to-yellow-600 text-white border-b border-amber-300/60 flex flex-wrap items-center justify-between gap-3">
                   <div class="flex items-center gap-3">
                     <div class="w-9 h-9 rounded-xl bg-white/20 border border-white/35 text-amber-50 flex items-center justify-center font-black text-base">
@@ -1504,7 +1518,7 @@
                 </div>
               </form>
 
-              <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-slate-200/90 p-5">
+              <div class="bg-white/95  rounded-3xl shadow-lg border border-slate-200/90 p-5">
                 <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 mb-3">Preview Baris Laporan Excel GA (Header Biru #00B0F0)</h3>
                 <div class="overflow-x-auto rounded-xl border border-slate-300">
                   <table class="min-w-full text-[11px] border-collapse">
@@ -1539,7 +1553,7 @@
 
           <!-- SECTION 2: REKAPITULASI & REKONSILIASI -->
           <section id="sectionRekap" class="hidden space-y-5">
-            <div class="bg-white/95 backdrop-blur rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
+            <div class="bg-white/95  rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="text-lg font-black text-slate-900">Rekap &amp; Rekonsiliasi</h2>
                 <div class="flex flex-wrap items-center gap-2">
@@ -1680,7 +1694,7 @@
           <!-- SECTION 3: GENERATOR PENGAJUAN PVR PER PT (A4 PORTRAIT) -->
           <section id="sectionPvr" class="hidden">
             <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-              <div class="xl:col-span-5 no-print bg-white/95 backdrop-blur rounded-3xl shadow-lg border border-amber-200 p-5 space-y-4">
+              <div class="xl:col-span-5 no-print bg-white/95  rounded-3xl shadow-lg border border-amber-200 p-5 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
                   <h2 class="text-base font-black text-slate-900">Pengajuan PVR per PT (A4)</h2>
                   <div class="flex flex-wrap items-center gap-1.5">
@@ -2037,7 +2051,7 @@
           <!-- SECTION 4: SCAN KTP OTOMATIS -->
           <section id="sectionKtp" class="hidden space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div class="lg:col-span-5 bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-amber-200 overflow-hidden">
+              <div class="lg:col-span-5 bg-white/95  rounded-3xl shadow-lg border border-amber-200 overflow-hidden">
                 <div class="px-5 py-4 bg-gradient-to-r from-amber-700 via-amber-600 to-yellow-600 text-white border-b border-amber-300/60 flex items-center justify-between gap-2">
                   <div>
                     <span class="inline-block px-2 py-0.5 rounded-full bg-white/20 border border-white/35 text-amber-50 text-[10px] font-black uppercase tracking-wider">
@@ -2127,7 +2141,7 @@
                 </div>
               </div>
 
-              <div class="lg:col-span-7 bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-slate-200 p-5 sm:p-6 space-y-4">
+              <div class="lg:col-span-7 bg-white/95  rounded-3xl shadow-lg border border-slate-200 p-5 sm:p-6 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                   <div>
                     <h3 class="text-base font-black text-slate-900">Database Hasil Scan KTP Karyawan / Penumpang</h3>
@@ -2196,7 +2210,7 @@
             </div>
 
             <!-- PIN Lock Gate (Jika Form Dikunci manual atau dibuka dari perangkat bersama) -->
-            <div id="reqFormPinLockBox" class="hidden max-w-md mx-auto bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border-2 border-amber-400 p-6 text-center space-y-4">
+            <div id="reqFormPinLockBox" class="hidden max-w-md mx-auto bg-white/95  rounded-3xl shadow-xl border-2 border-amber-400 p-6 text-center space-y-4">
               <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-2xl">
                 🔐
               </div>
@@ -2219,7 +2233,7 @@
 
             <div id="reqFormMainGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <!-- Kiri: Form Permintaan Tiketing -->
-              <div class="lg:col-span-6 bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-blue-200 overflow-hidden">
+              <div class="lg:col-span-6 bg-white/95  rounded-3xl shadow-lg border border-blue-200 overflow-hidden">
                 <div class="px-5 py-4 bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-700 text-white border-b border-blue-300/60 flex items-center justify-between gap-2">
                   <div>
                     <div class="flex flex-wrap items-center gap-1.5">
@@ -2392,7 +2406,7 @@
               </div>
 
               <!-- Kanan: Antrian Permintaan Tiket Masuk (GA HO) -->
-              <div class="lg:col-span-6 bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-slate-200 p-5 space-y-4">
+              <div class="lg:col-span-6 bg-white/95  rounded-3xl shadow-lg border border-slate-200 p-5 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                   <div>
                     <h3 class="text-sm font-black text-slate-900">📋 Daftar Permintaan Tiketing Masuk (GA HO)</h3>
@@ -2420,7 +2434,7 @@
         <!-- ============================================================== -->
         <div id="moduleWrapperOpsga" class="hidden">
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-            <div class="xl:col-span-5 bg-white/95 backdrop-blur rounded-3xl shadow-xl border border-amber-200 overflow-hidden no-print">
+            <div class="xl:col-span-5 bg-white/95  rounded-3xl shadow-xl border border-amber-200 overflow-hidden no-print">
               <div class="px-5 py-4 bg-gradient-to-r from-amber-700 via-amber-600 to-yellow-600 text-white border-b border-amber-300/60 flex flex-wrap items-center justify-between gap-2">
                 <h2 id="opsGaHeaderTitle" class="text-sm sm:text-base font-black text-white">Operasional GA — Multi-PT (GEL)</h2>
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -2690,7 +2704,7 @@
         <!-- ============================================================== -->
         <div id="moduleWrapperPpc" class="hidden">
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-            <div class="xl:col-span-5 bg-white/95 backdrop-blur rounded-3xl shadow-xl border border-amber-200 overflow-hidden no-print">
+            <div class="xl:col-span-5 bg-white/95  rounded-3xl shadow-xl border border-amber-200 overflow-hidden no-print">
               <div class="px-5 py-4 bg-gradient-to-r from-amber-700 via-amber-600 to-yellow-600 text-white border-b border-amber-300/60 flex flex-wrap items-center justify-between gap-2">
                 <h2 id="ppcHeaderTitle" class="text-sm sm:text-base font-black text-white">PPC (Permintaan Pembayaran Cash) — GEL</h2>
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -2962,7 +2976,7 @@
         <!-- MODUL 3: PERPANJANGAN STNK (KAPITAL + KIR + STANDARISASI)      -->
         <!-- ============================================================== -->
         <div id="moduleWrapperStnk" class="hidden space-y-6">
-          <div class="bg-white/95 backdrop-blur rounded-3xl shadow-xl border border-amber-200 overflow-hidden">
+          <div class="bg-white/95  rounded-3xl shadow-xl border border-amber-200 overflow-hidden">
             <div class="px-6 py-4 bg-gradient-to-r from-amber-700 via-amber-600 to-yellow-600 text-white border-b border-amber-300/60 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span class="px-2.5 py-0.5 rounded-full bg-white/20 border border-white/35 text-amber-50 text-[10px] font-black uppercase">FLEET &amp; VEHICLE COMPLIANCE • STNK, KIR &amp; STANDARISASI</span>
@@ -3631,7 +3645,7 @@
         <!-- MODUL 5: MONITORING KATERING SITE (REVISI ATASAN LENGKAP)      -->
         <!-- ============================================================== -->
         <div id="moduleWrapperCatering" class="hidden space-y-6">
-          <div class="bg-white/95 backdrop-blur rounded-3xl shadow-xl border border-amber-200 overflow-hidden">
+          <div class="bg-white/95  rounded-3xl shadow-xl border border-amber-200 overflow-hidden">
             <div class="px-6 py-4 bg-gradient-to-r from-amber-700 via-amber-600 to-yellow-600 text-white border-b border-amber-300/60 flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-xs">
@@ -3662,7 +3676,7 @@
         <div id="moduleWrapperKartuakses" class="hidden space-y-6">
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
             <!-- Panel Kiri: Form Pengajuan & Riwayat -->
-            <div class="xl:col-span-5 bg-white/95 backdrop-blur rounded-3xl shadow-xl border border-amber-200 overflow-hidden no-print">
+            <div class="xl:col-span-5 bg-white/95  rounded-3xl shadow-xl border border-amber-200 overflow-hidden no-print">
               <div class="px-5 py-4 bg-gradient-to-r from-amber-700 via-amber-600 to-yellow-600 text-white border-b border-amber-300/60 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span class="px-2 py-0.5 rounded-full bg-white/20 border border-white/35 text-amber-50 text-[10px] font-black uppercase">GEDUNG ARTHA GRAHA • PT. GEL</span>
@@ -3776,7 +3790,7 @@
         <!-- ============================================================== -->
         <div id="moduleWrapperFasilitas" class="hidden space-y-6">
           <!-- Header & Sub-Tab Navigasi -->
-          <div class="bg-white/95 backdrop-blur rounded-3xl shadow-xl border border-amber-200 overflow-hidden">
+          <div class="bg-white/95  rounded-3xl shadow-xl border border-amber-200 overflow-hidden">
             <div class="px-5 py-4 bg-gradient-to-r from-amber-700 via-amber-600 to-yellow-600 text-white border-b border-amber-300/60 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span class="px-2.5 py-0.5 rounded-full bg-white/20 border border-white/35 text-amber-50 text-[10px] font-black uppercase">ONBOARDING HRD → KOORDINASI PENUH GA</span>
@@ -4409,23 +4423,23 @@
     let currentSiteScope = 'ALL';
     let loginGateMode = 'SITE';
     const DEFAULT_17_SITE_KEYS = [
-      { code: 'SITE-01', name: 'Site 01 — PT GEL (ARC)', hintPass: 'SITE01ARC' },
-      { code: 'SITE-02', name: 'Site 02 — PT GEL (MI)', hintPass: 'SITE02MI' },
-      { code: 'SITE-03', name: 'Site 03 — PT GEL (BSPC)', hintPass: 'SITE03BSPC' },
-      { code: 'SITE-04', name: 'Site 04 — PT GEL (EPM)', hintPass: 'SITE04EPM' },
-      { code: 'SITE-05', name: 'Site 05 — PT GEL (GSM)', hintPass: 'SITE05GSM' },
-      { code: 'SITE-06', name: 'Site 06 — PT GEL (GSJ)', hintPass: 'SITE06GSJ' },
-      { code: 'SITE-07', name: 'Site 07 — PT GEL (KMC)', hintPass: 'SITE07KMC' },
-      { code: 'SITE-08', name: 'Site 08 — PT GEL (QIN)', hintPass: 'SITE08QIN' },
-      { code: 'SITE-09', name: 'Site 09 — PT GEL (BSPC-PORT)', hintPass: 'SITE09PORT' },
-      { code: 'SITE-10', name: 'Site 10 — PT GEL (SIP)', hintPass: 'SITE10SIP' },
-      { code: 'SITE-11', name: 'Site 11 — PT GEL (SIP-PORT)', hintPass: 'SITE11PORT' },
-      { code: 'SITE-12', name: 'Site 12 — PT GEL (TER)', hintPass: 'SITE12TER' },
-      { code: 'SITE-13', name: 'Site 13 — PT GEL (MDF)', hintPass: 'SITE13MDF' },
-      { code: 'SITE-14', name: 'Site 14 — PT GEL (KKS)', hintPass: 'SITE14KKS' },
-      { code: 'SITE-15', name: 'Site 15 — PT GEL (GK)', hintPass: 'SITE15GK' },
-      { code: 'SITE-16', name: 'Site 16 — PT GEL (PKU)', hintPass: 'SITE16PKU' },
-      { code: 'SITE-17', name: 'Site 17 — PT GEL (HO-OPS)', hintPass: 'SITE17HO' }
+      { code: 'SITE-01', picUsername: 'PIC SITE-01', name: 'Site 01 — PT GEL (ARC)', hintPass: 'SITE01ARC' },
+      { code: 'SITE-02', picUsername: 'PIC SITE-02', name: 'Site 02 — PT GEL (MI)', hintPass: 'SITE02MI' },
+      { code: 'SITE-03', picUsername: 'PIC SITE-03', name: 'Site 03 — PT GEL (BSPC)', hintPass: 'SITE03BSPC' },
+      { code: 'SITE-04', picUsername: 'PIC SITE-04', name: 'Site 04 — PT GEL (EPM)', hintPass: 'SITE04EPM' },
+      { code: 'SITE-05', picUsername: 'PIC SITE-05', name: 'Site 05 — PT GEL (GSM)', hintPass: 'SITE05GSM' },
+      { code: 'SITE-06', picUsername: 'PIC SITE-06', name: 'Site 06 — PT GEL (GSJ)', hintPass: 'SITE06GSJ' },
+      { code: 'SITE-07', picUsername: 'PIC SITE-07', name: 'Site 07 — PT GEL (KMC)', hintPass: 'SITE07KMC' },
+      { code: 'SITE-08', picUsername: 'PIC SITE-08', name: 'Site 08 — PT GEL (QIN)', hintPass: 'SITE08QIN' },
+      { code: 'SITE-09', picUsername: 'PIC SITE-09', name: 'Site 09 — PT GEL (BSPC-PORT)', hintPass: 'SITE09PORT' },
+      { code: 'SITE-10', picUsername: 'PIC SITE-10', name: 'Site 10 — PT GEL (SIP)', hintPass: 'SITE10SIP' },
+      { code: 'SITE-11', picUsername: 'PIC SITE-11', name: 'Site 11 — PT GEL (SIP-PORT)', hintPass: 'SITE11PORT' },
+      { code: 'SITE-12', picUsername: 'PIC SITE-12', name: 'Site 12 — PT GEL (TER)', hintPass: 'SITE12TER' },
+      { code: 'SITE-13', picUsername: 'PIC SITE-13', name: 'Site 13 — PT GEL (MDF)', hintPass: 'SITE13MDF' },
+      { code: 'SITE-14', picUsername: 'PIC SITE-14', name: 'Site 14 — PT GEL (KKS)', hintPass: 'SITE14KKS' },
+      { code: 'SITE-15', picUsername: 'PIC SITE-15', name: 'Site 15 — PT GEL (GK)', hintPass: 'SITE15GK' },
+      { code: 'SITE-16', picUsername: 'PIC SITE-16', name: 'Site 16 — PT GEL (PKU)', hintPass: 'SITE16PKU' },
+      { code: 'SITE-17', picUsername: 'PIC SITE-17', name: 'Site 17 — PT GEL (HO-OPS)', hintPass: 'SITE17HO' }
     ];
     let siteAccessDirectory = JSON.parse(JSON.stringify(DEFAULT_17_SITE_KEYS));
     let portalAccessOverrides = { gaHash: '', gaHint: '', hrdHash: '', hrdHint: 'GEL-HRD-2026' };
@@ -4705,7 +4719,7 @@
         info: 'bg-slate-900/95 border-sky-400 text-sky-100'
       };
       const div = document.createElement('div');
-      div.className = `px-4 py-3 rounded-2xl border shadow-xl text-xs font-bold backdrop-blur-md transition ${colors[type] || colors.info}`;
+      div.className = `px-4 py-3 rounded-2xl border shadow-xl text-xs font-bold  transition ${colors[type] || colors.info}`;
       div.textContent = msg;
       box.appendChild(div);
       setTimeout(() => { div.style.opacity = '0'; setTimeout(() => div.remove(), 300); }, 3600);
@@ -4810,58 +4824,86 @@
       const isAnyHrd = isHrdHo || isHrdSite;
       const isSite = role === 'SITE_USER';
 
+      // Modul khusus GA HO saja
       ['dashboard', 'ptmaster', 'opsga', 'ppc', 'stnk', 'kartuakses', 'rab'].forEach(mod => {
         getEl(`navGroup-${mod}`)?.classList.toggle('hidden', !isGa);
         getEl(`modBtn-${mod}`)?.classList.toggle('hidden', !isGa);
         getEl(`mobBtn-${mod}`)?.classList.toggle('hidden', !isGa);
+        getEl(`quickBtn-${mod}`)?.classList.toggle('hidden', !isGa);
       });
-      // Ticketing module: GA HO akses penuh; Tim HRD HO, Tim HRD Site & Tim Site HANYA akses sub-menu "Form Permintaan Tiket"
-      getEl('navGroup-ticketing')?.classList.remove('hidden');
-      getEl('modBtn-ticketing')?.classList.remove('hidden');
-      getEl('mobBtn-ticketing')?.classList.remove('hidden');
+
+      // Ticketing: HANYA GA HO (akses penuh) serta HR HO & HR Site (hanya Form Permintaan Tiket). Tim Site TIDAK akses Ticketing!
+      const canAccessTicketing = isGa || isAnyHrd;
+      getEl('navGroup-ticketing')?.classList.toggle('hidden', !canAccessTicketing);
+      getEl('modBtn-ticketing')?.classList.toggle('hidden', !canAccessTicketing);
+      getEl('mobBtn-ticketing')?.classList.toggle('hidden', !canAccessTicketing);
+      getEl('quickBtn-ticketing')?.classList.toggle('hidden', !canAccessTicketing);
       ['input', 'rekap', 'pvr', 'ktp'].forEach(sub => {
         getEl(`sideTickBtn-${sub}`)?.classList.toggle('hidden', !isGa);
       });
-      getEl('sideTickBtn-request')?.classList.remove('hidden');
-      if (!isGa) {
-        getEl('subDrop-kartuakses')?.classList.add('hidden');
+      getEl('sideTickBtn-request')?.classList.toggle('hidden', !canAccessTicketing);
+      if (isAnyHrd) {
         switchMainTab('request');
       }
-      // Sewa Kendaraan & Monitoring Katering: Hanya GA HO & Tim Site (HRD HO & HRD Site tidak akses)
+
+      // Sewa Kendaraan & Monitoring Katering Site: HANYA GA HO & Tim Site
+      const canAccessSiteOps = isGa || isSite;
       ['sewalv', 'catering'].forEach(mod => {
-        getEl(`navGroup-${mod}`)?.classList.toggle('hidden', isAnyHrd);
-        getEl(`modBtn-${mod}`)?.classList.toggle('hidden', isAnyHrd);
-        getEl(`mobBtn-${mod}`)?.classList.toggle('hidden', isAnyHrd);
+        getEl(`navGroup-${mod}`)?.classList.toggle('hidden', !canAccessSiteOps);
+        getEl(`modBtn-${mod}`)?.classList.toggle('hidden', !canAccessSiteOps);
+        getEl(`mobBtn-${mod}`)?.classList.toggle('hidden', !canAccessSiteOps);
+        getEl(`quickBtn-${mod}`)?.classList.toggle('hidden', !canAccessSiteOps);
       });
-      // Monitoring Fasilitas Pegawai Baru: HANYA GA HO & Tim HRD HO (HRD Site & Tim Site tidak akses)
+
+      // Form Fasilitas Karyawan Baru: HANYA GA HO & Tim HR HO (HR Site & Tim Site tidak akses)
       const canAccessFasilitas = isGa || isHrdHo;
       getEl('navGroup-fasilitas')?.classList.toggle('hidden', !canAccessFasilitas);
       getEl('modBtn-fasilitas')?.classList.toggle('hidden', !canAccessFasilitas);
       getEl('mobBtn-fasilitas')?.classList.toggle('hidden', !canAccessFasilitas);
+      getEl('quickBtn-fasilitas')?.classList.toggle('hidden', !canAccessFasilitas);
+      // Untuk HR HO, langsung fokus ke Form Fasilitas Karyawan Baru (sembunyikan Dashboard Fasilitas & Kartu Akses Gedung)
+      getEl('sideFasBtn-dashboard')?.classList.toggle('hidden', !isGa);
+      getEl('fasTabBtn-dashboard')?.classList.toggle('hidden', !isGa);
+      getEl('subDrop-kartuakses')?.classList.toggle('hidden', !isGa);
+      if (isHrdHo) {
+        switchFasilitasSubTab('form');
+      }
 
       // Kolom & input Keterangan Fasilitas HANYA bisa dilihat & diisi oleh GA HO
       document.querySelectorAll('.ga-only-fas-ket').forEach(el => {
         el.classList.toggle('hidden', !isGa);
       });
 
-      // Tombol Manajemen Kode Akses HANYA tampil dan bisa diakses oleh GA HO
-      getEl('sidebarChangeCodeBtn')?.classList.toggle('hidden', !isGa);
+      // Footer Sidebar (Online Sync, Install App, GA HO Verified Session, Kode) HANYA tampil di GA HO saja!
+      // Untuk HR HO, HR Site, dan Tim Site hanya tampil tombol Logout saja.
+      ['sidebarFooterCloudRow', 'sidebarFooterSessionCard', 'sidebarChangeCodeBtn', 'mobHeaderSyncBtn', 'mobDrawerCloudBtn'].forEach(elId => {
+        const el = getEl(elId);
+        if (el) {
+          el.classList.toggle('hidden', !isGa);
+          el.style.display = isGa ? '' : 'none';
+        }
+      });
+
+      setElText('sidebarLockBtnIcon', isGa ? '🔒' : '🚪');
+      setElText('sidebarLockBtnText', isGa ? 'Ganti Akun / Kunci Portal' : 'Logout');
+      setElText('mobHeaderLockBtn', isGa ? '🔒 Keluar' : '🚪 Logout');
+      setElText('mobDrawerLockBtn', isGa ? '🔒 Ganti Akun / Kunci' : '🚪 Logout');
 
       const resolvedSiteName = siteDisplayName || currentSiteScope;
       const siteBadge = ((isSite || isHrdSite) && resolvedSiteName && resolvedSiteName !== 'ALL') ? ` (${resolvedSiteName})` : '';
       setElText(
         'sidebarWorkspaceTitle',
-        isGa ? 'WORKSPACE GA HO' : (isHrdHo ? 'WORKSPACE HRD HO' : (isHrdSite ? `WORKSPACE HRD SITE` : `WORKSPACE TIM SITE`))
+        isGa ? 'WORKSPACE GA HO' : (isHrdHo ? 'WORKSPACE HR HO' : (isHrdSite ? 'WORKSPACE HR SITE' : 'WORKSPACE TIM SITE'))
       );
       setElText(
         'sidebarSessionRoleBadge',
         isGa
           ? '● GA HO Verified Session'
           : (isHrdHo
-              ? '● Tim HRD HO Session'
-              : (isHrdSite ? `● Tim HRD Site${siteBadge}` : `● Tim Site${siteBadge}`))
+              ? '● Tim HR HO Session'
+              : (isHrdSite ? `● Tim HR Site${siteBadge}` : `● Tim Site${siteBadge}`))
       );
-      const activeLabelTxt = staffName || (isGa ? 'Admin GA HO' : (isHrdHo ? 'PIC HRD HO' : `PIC ${resolvedSiteName}`));
+      const activeLabelTxt = staffName || (isGa ? 'Admin GA HO' : (isHrdHo ? 'PIC HR HO' : `PIC ${resolvedSiteName}`));
       setElText('sidebarActiveStaffLabel', activeLabelTxt);
       setElText('mobileRoleSubLabel', `● ${activeLabelTxt}${siteBadge}`);
 
@@ -4970,16 +5012,20 @@
       return sha256FallbackPureJs(utf8Bytes);
     }
 
+    function normalizeLoginUsername(u) {
+      return String(u || '').trim().replace(/\s+/g, ' ').toUpperCase();
+    }
+
     function matchesRegisteredUsername(registeredPic, inputStaff) {
-      const reg = String(registeredPic || '').trim().toUpperCase();
-      if (!reg || reg === 'ANY' || reg === '*') return true;
-      return reg === String(inputStaff || '').trim().toUpperCase();
+      const reg = normalizeLoginUsername(registeredPic);
+      const inp = normalizeLoginUsername(inputStaff);
+      if (!reg || !inp || reg === 'ANY' || reg === '*') return false;
+      return reg === inp;
     }
 
     async function handleUnifiedPortalLogin(e) {
       e.preventDefault();
       const staff = getElVal('gaLoginStaffName', '').trim();
-      if (!staff) return;
       const btn = getEl('unifiedLoginSubmitBtn');
       const isSite = loginGateMode === 'SITE';
       const isHrd = loginGateMode === 'HRD';
@@ -4997,21 +5043,22 @@
       getEl('hrdSiteGateErrorMsg')?.classList.add('hidden');
       getEl('siteGateErrorMsg')?.classList.add('hidden');
 
-      if (!rawCode) {
+      if (!staff || !rawCode) {
         if (isSite) getEl('siteGateErrorMsg')?.classList.remove('hidden');
         else if (isHrd) getEl('hrdGateErrorMsg')?.classList.remove('hidden');
         else if (isHrdSite) getEl('hrdSiteGateErrorMsg')?.classList.remove('hidden');
         else getEl('gaGateErrorMsg')?.classList.remove('hidden');
+        showToast('Masukkan Nama PIC (Username) dan Password sesuai yang didaftarkan.', 'warning');
         return;
       }
 
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ Memverifikasi Akses...'; }
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Memverifikasi Akun...'; }
 
       try {
         if (!supabaseClient) {
           await Promise.race([
             initSupabaseCloudSync(),
-            new Promise(resolve => setTimeout(resolve, 2500))
+            new Promise(resolve => setTimeout(resolve, 2200))
           ]);
         }
         const codeHash = await sha256Hex(rawCode);
@@ -5025,25 +5072,37 @@
         const extraList = Array.isArray(portalAccessOverrides?.extraAccounts) ? portalAccessOverrides.extraAccounts : [];
 
         if (isGa) {
-          const gaMatch = extraList.find(a => a.role === 'GA_ADMIN' && a.codeHash === codeHash && matchesRegisteredUsername(a.picUsername, staff));
+          const gaMatch = extraList.find(a =>
+            a && a.role === 'GA_ADMIN' &&
+            a.codeHash === codeHash &&
+            matchesRegisteredUsername(a.picUsername, staff)
+          );
           if (gaMatch) {
             verifiedRole = 'GA_ADMIN';
             siteScope = 'ALL';
             loggedSiteName = 'Head Office Jakarta';
             loggedPtCode = gaMatch.ptCode || 'GEL';
-            siteDisplayName = gaMatch.name || 'GA HO Jakarta';
+            siteDisplayName = gaMatch.name || `GA HO — ${gaMatch.picUsername}`;
           }
         } else if (isHrd) {
-          const hrdMatch = extraList.find(a => a.role === 'HRD_USER' && a.codeHash === codeHash && matchesRegisteredUsername(a.picUsername, staff));
+          const hrdMatch = extraList.find(a =>
+            a && a.role === 'HRD_USER' &&
+            a.codeHash === codeHash &&
+            matchesRegisteredUsername(a.picUsername, staff)
+          );
           if (hrdMatch) {
             verifiedRole = 'HRD_USER';
             siteScope = 'HO';
             loggedSiteName = 'Head Office Jakarta';
             loggedPtCode = hrdMatch.ptCode || 'GEL';
-            siteDisplayName = hrdMatch.name || 'Tim HRD HO Jakarta';
+            siteDisplayName = hrdMatch.name || `Tim HRD HO — ${hrdMatch.picUsername}`;
           }
         } else if (isHrdSite) {
-          const hrdSiteMatch = extraList.find(a => a.role === 'HRD_SITE' && a.codeHash === codeHash && matchesRegisteredUsername(a.picUsername, staff));
+          const hrdSiteMatch = extraList.find(a =>
+            a && a.role === 'HRD_SITE' &&
+            a.codeHash === codeHash &&
+            matchesRegisteredUsername(a.picUsername, staff)
+          );
           if (hrdSiteMatch) {
             verifiedRole = 'HRD_SITE';
             siteScope = hrdSiteMatch.siteCode || hrdSiteMatch.code || 'ALL';
@@ -5053,6 +5112,7 @@
           }
         } else if (isSite) {
           for (const s of siteAccessDirectory) {
+            if (!s) continue;
             const sHash = s.codeHash || (s.hintPass ? await sha256Hex(s.hintPass) : '');
             if (sHash && sHash === codeHash && matchesRegisteredUsername(s.picUsername, staff)) {
               verifiedRole = 'SITE_USER';
@@ -5065,50 +5125,12 @@
           }
         }
 
-        if (!verifiedRole && supabaseClient && !isHrdSite) {
-          try {
-            const { data, error } = await supabaseClient.rpc('verify_portal_access_code', {
-              p_mode: isSite ? 'SITE' : (isHrd ? 'HRD' : 'GA'),
-              p_code_hash: codeHash,
-              p_staff_name: staff
-            });
-            if (!error && data && data.allowed) {
-              verifiedRole = data.role;
-              siteScope = data.site_scope || 'ALL';
-              siteDisplayName = data.site_name || siteScope;
-            }
-          } catch (rpcErr) {}
-        }
-
-        if (!verifiedRole) {
-          const activeGaHash = portalAccessOverrides?.gaHash || '8e0110323e9dac6e22fdf3be78cd66f52cb7f8f7f46c484bb7904727059f8b9d';
-          const activeHrdHash = portalAccessOverrides?.hrdHash || 'f53287fcc6f8ea01cd2c3e704e8136f72553b3eaa17d1f7b930b64ffb80ca46e';
-          if (isGa && !portalAccessOverrides?.gaDisabled && codeHash === activeGaHash) {
-            const defGa = extraList.find(a => a.code === 'DEPT-GA');
-            if (!defGa || matchesRegisteredUsername(defGa.picUsername, staff)) {
-              verifiedRole = 'GA_ADMIN';
-              siteScope = 'ALL';
-              siteDisplayName = 'GA HO Jakarta';
-            }
-          } else if (isHrd && !portalAccessOverrides?.hrdDisabled && codeHash === activeHrdHash) {
-            const defHrd = extraList.find(a => a.code === 'DEPT-HRD');
-            if (!defHrd || matchesRegisteredUsername(defHrd.picUsername, staff)) {
-              verifiedRole = 'HRD_USER';
-              siteScope = 'HO';
-              siteDisplayName = 'Tim HRD HO';
-            }
-          } else if (isSite && codeHash === '63db0ab935dd71963ba22f438adc4ba5d290fb0949a9b00e5b6836bfc0173496') {
-            verifiedRole = 'SITE_USER';
-            siteScope = 'ALL';
-            siteDisplayName = 'Semua Site';
-          }
-        }
-
         if (!verifiedRole) {
           if (isSite) getEl('siteGateErrorMsg')?.classList.remove('hidden');
           else if (isHrd) getEl('hrdGateErrorMsg')?.classList.remove('hidden');
           else if (isHrdSite) getEl('hrdSiteGateErrorMsg')?.classList.remove('hidden');
           else getEl('gaGateErrorMsg')?.classList.remove('hidden');
+          showToast('Login ditolak: Username atau Password salah / belum didaftarkan GA HO.', 'error');
           return;
         }
 
@@ -5118,7 +5140,7 @@
           applyRoleVisibility(verifiedRole, staff, siteScope, siteDisplayName);
         } catch (visErr) {
           console.warn('applyRoleVisibility recovery:', visErr);
-          getEl('moduleWrapperDashboard')?.classList.remove('hidden');
+          switchPrimaryModule(verifiedRole === 'GA_ADMIN' ? 'dashboard' : ((verifiedRole === 'HRD_USER' || verifiedRole === 'HRD_SITE') ? 'ticketing' : 'sewalv'));
         }
         getEl('gaAccessGateOverlay')?.classList.add('hidden');
         window.scrollTo({ top: 0, behavior: 'instant' });
@@ -5150,9 +5172,17 @@
     }
 
     function lockGaPortal() {
+      const prevRole = currentAccessRole;
       safeRemoveSession(GA_SESSION_KEY);
+      currentAccessRole = 'SITE_USER';
       currentSiteScope = 'ALL';
       window.currentSiteDisplayName = '';
+      [
+        'moduleWrapperDashboard', 'moduleWrapperTicketing', 'moduleWrapperOpsga',
+        'moduleWrapperPpc', 'moduleWrapperStnk', 'moduleWrapperKartuakses',
+        'moduleWrapperFasilitas', 'moduleWrapperRab', 'moduleWrapperSewalv', 'moduleWrapperCatering'
+      ].forEach(wId => getEl(wId)?.classList.add('hidden'));
+      setElVal('gaLoginStaffName', '');
       setElVal('siteLoginPasscode', '');
       setElVal('hrdLoginPasscode', '');
       setElVal('hrdSiteLoginPasscode', '');
@@ -5161,7 +5191,10 @@
       getEl('hrdGateErrorMsg')?.classList.add('hidden');
       getEl('hrdSiteGateErrorMsg')?.classList.add('hidden');
       getEl('siteGateErrorMsg')?.classList.add('hidden');
+      const targetTab = prevRole === 'HRD_USER' ? 'HRD' : (prevRole === 'HRD_SITE' ? 'HRD_SITE' : (prevRole === 'GA_ADMIN' ? 'GA' : 'SITE'));
+      switchLoginGateMode(targetTab);
       getEl('gaAccessGateOverlay')?.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
     async function wipeAllLoginAccountsAndReset() {
@@ -5243,7 +5276,7 @@
           id: 'ACC-GA-DEFAULT',
           role: 'GA_ADMIN',
           code: 'DEPT-GA',
-          picUsername: '',
+          picUsername: 'Admin GA HO',
           name: 'GA HO Jakarta (Edit Penuh Semua Modul)',
           hintPass: portalAccessOverrides.gaHint || 'Tersimpan di Server',
           codeHash: portalAccessOverrides.gaHash || '8e0110323e9dac6e22fdf3be78cd66f52cb7f8f7f46c484bb7904727059f8b9d'
@@ -5255,7 +5288,7 @@
           id: 'ACC-HRD-HO-DEFAULT',
           role: 'HRD_USER',
           code: 'DEPT-HRD',
-          picUsername: '',
+          picUsername: 'PIC HRD HO',
           name: 'Tim HRD HO Jakarta (Onboarding & Permintaan Tiket)',
           hintPass: portalAccessOverrides.hrdHint || 'GEL-HRD-2026',
           codeHash: portalAccessOverrides.hrdHash || 'f53287fcc6f8ea01cd2c3e704e8136f72553b3eaa17d1f7b930b64ffb80ca46e'
@@ -5727,7 +5760,14 @@ function initGaAccessGate() {
     }
 
     function switchPrimaryModule(modName, toggleDropdown = false) {
-      if (currentAccessRole === 'SITE_USER' && !['sewalv', 'catering', 'ticketing'].includes(modName)) {
+      const isGaRole = currentAccessRole === 'GA_ADMIN';
+      if (!isGaRole) {
+        getEl('moduleWrapperDashboard')?.classList.add('hidden');
+        getEl('navGroup-dashboard')?.classList.add('hidden');
+        getEl('modBtn-dashboard')?.classList.add('hidden');
+        getEl('mobBtn-dashboard')?.classList.add('hidden');
+      }
+      if (currentAccessRole === 'SITE_USER' && !['sewalv', 'catering'].includes(modName)) {
         modName = 'sewalv';
       }
       if (currentAccessRole === 'HRD_USER' && !['fasilitas', 'ticketing'].includes(modName)) {
@@ -5736,12 +5776,15 @@ function initGaAccessGate() {
       if (currentAccessRole === 'HRD_SITE') {
         modName = 'ticketing';
       }
-      if ((currentAccessRole === 'SITE_USER' || currentAccessRole === 'HRD_USER' || currentAccessRole === 'HRD_SITE') && modName === 'ticketing') {
+      if ((currentAccessRole === 'HRD_USER' || currentAccessRole === 'HRD_SITE') && modName === 'ticketing') {
         switchMainTab('request');
       }
+      if (currentAccessRole === 'HRD_USER' && modName === 'fasilitas') {
+        switchFasilitasSubTab('form');
+      }
       const dropIds = ['ticketing', 'kartuakses', 'fasilitas', 'rab', 'sewalv', 'catering'];
-      if (currentAccessRole !== 'GA_ADMIN' && modName === 'dashboard') {
-        modName = currentAccessRole === 'HRD_SITE' ? 'ticketing' : (currentAccessRole === 'HRD_USER' ? 'ticketing' : 'sewalv');
+      if (!isGaRole && modName === 'dashboard') {
+        modName = (currentAccessRole === 'HRD_SITE' || currentAccessRole === 'HRD_USER') ? 'ticketing' : 'sewalv';
       }
       const wrappers = {
         dashboard: 'moduleWrapperDashboard',
@@ -5758,14 +5801,29 @@ function initGaAccessGate() {
       Object.keys(wrappers).forEach(k => {
         getEl(wrappers[k])?.classList.toggle('hidden', k !== modName);
         getEl(`modBtn-${k}`)?.classList.toggle('active', k === modName);
+        const qb = getEl(`quickBtn-${k}`);
+        if (qb) {
+          qb.classList.toggle('bg-amber-600', k === modName);
+          qb.classList.toggle('text-white', k === modName);
+          qb.classList.toggle('shadow-xs', k === modName);
+          qb.classList.toggle('bg-slate-100', k !== modName);
+          qb.classList.toggle('text-slate-800', k !== modName);
+        }
       });
 
       dropIds.forEach(d => {
         const box = getEl(`subDrop-${d}`);
         const arr = getEl(`arrow-${d}`);
         if (!box) return;
+        if (d === 'kartuakses' && currentAccessRole !== 'GA_ADMIN') {
+          box.classList.add('hidden');
+          return;
+        }
         let isOpen = d === modName ? (toggleDropdown ? box.classList.contains('hidden') : true) : false;
-        if (d === 'fasilitas' && modName === 'kartuakses') {
+        if (d === 'fasilitas' && modName === 'kartuakses' && currentAccessRole === 'GA_ADMIN') {
+          isOpen = true;
+        }
+        if (d === 'kartuakses' && modName === 'kartuakses' && currentAccessRole === 'GA_ADMIN') {
           isOpen = true;
         }
         box.classList.toggle('hidden', !isOpen);
@@ -5775,32 +5833,33 @@ function initGaAccessGate() {
         getEl('modBtn-fasilitas')?.classList.add('active');
       }
 
+      const safeModRun = (fn) => { try { fn(); } catch (err) { console.warn('Module render warning:', err); } };
       if (modName === 'dashboard') {
-        renderExecutiveDashboard();
+        safeModRun(renderExecutiveDashboard);
       } else if (modName === 'ticketing') {
-        if (!getEl('sectionRekap')?.classList.contains('hidden')) renderRekapTable();
-        if (!getEl('sectionPvr')?.classList.contains('hidden')) renderPvrPreview(false);
-        if (!getEl('sectionKtp')?.classList.contains('hidden')) renderKtpTable();
-        if (!getEl('sectionRequest')?.classList.contains('hidden')) { updateRequestFormRoleBanner(); renderTicketingRequestTable(); }
+        if (!getEl('sectionRekap')?.classList.contains('hidden')) safeModRun(renderRekapTable);
+        if (!getEl('sectionPvr')?.classList.contains('hidden')) safeModRun(() => renderPvrPreview(false));
+        if (!getEl('sectionKtp')?.classList.contains('hidden')) safeModRun(renderKtpTable);
+        if (!getEl('sectionRequest')?.classList.contains('hidden')) safeModRun(() => { updateRequestFormRoleBanner(); renderTicketingRequestTable(); });
+        if (typeof renderSubmittedPvrArchive === 'function') safeModRun(renderSubmittedPvrArchive);
+        requestAnimationFrame(fitPvrSheetsToViewport);
       } else if (modName === 'opsga') {
-        renderOpsGelTable();
+        safeModRun(renderOpsGelTable);
       } else if (modName === 'ppc') {
-        renderPpcTable();
+        safeModRun(renderPpcTable);
       } else if (modName === 'stnk') {
-        renderStnkTable();
+        safeModRun(renderStnkTable);
       } else if (modName === 'kartuakses') {
-        renderKartuAksesHistory();
+        safeModRun(renderKartuAksesHistory);
       } else if (modName === 'fasilitas') {
-        renderFasilitasViews();
+        safeModRun(renderFasilitasViews);
       } else if (modName === 'rab') {
-        initRabYearSelector(); renderRabViews();
+        safeModRun(() => { initRabYearSelector(); renderRabViews(); });
       } else if (modName === 'sewalv') {
-        renderSewaLvTable(); renderPengajuanSewaTable(); renderPerubahanPoTable();
+        safeModRun(() => { renderSewaLvTable(); renderPengajuanSewaTable(); renderPerubahanPoTable(); });
       } else if (modName === 'catering') {
-        ctRender();
+        safeModRun(ctRender);
       }
-      if (typeof renderSubmittedPvrArchive === 'function') renderSubmittedPvrArchive();
-      requestAnimationFrame(fitPvrSheetsToViewport);
     }
 
     let __submittedPvrBatchesCache = {};
@@ -6448,11 +6507,16 @@ function initGaAccessGate() {
         try {
           if (window.localStorage) {
             window.localStorage.removeItem(`${STORAGE_KEY}_mirror_backup`);
-            window.localStorage.setItem(STORAGE_KEY, serialized);
+            if (serialized.length <= 450000) {
+              window.localStorage.setItem(STORAGE_KEY, serialized);
+            } else {
+              const compactLocal = JSON.stringify(buildCompactCloudPayload(120000));
+              window.localStorage.setItem(STORAGE_KEY, compactLocal);
+            }
           }
         } catch (lsErr) {
           try {
-            const compactLocal = JSON.stringify(buildCompactCloudPayload(120000));
+            const compactLocal = JSON.stringify(buildCompactCloudPayload(100000));
             if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, compactLocal);
           } catch (e2) {}
         }
@@ -6469,7 +6533,7 @@ function initGaAccessGate() {
         flushSaveStorageNow();
       } else {
         clearTimeout(localSaveTimer);
-        localSaveTimer = setTimeout(flushSaveStorageNow, 120);
+        localSaveTimer = setTimeout(flushSaveStorageNow, 650);
       }
       if (supabaseClient && !isApplyingRemoteSync) {
         clearTimeout(cloudPushTimer);
@@ -7592,6 +7656,14 @@ function initGaAccessGate() {
     let deferredViewsTimer = null;
     function renderAllWorkspaceViews() {
       const safeRun = (fn) => { try { fn(); } catch (err) { console.warn('Render warning:', err); } };
+      const isGaNow = currentAccessRole === 'GA_ADMIN';
+      if (!isGaNow) {
+        getEl('moduleWrapperDashboard')?.classList.add('hidden');
+        ['sidebarFooterCloudRow', 'sidebarFooterSessionCard', 'sidebarChangeCodeBtn', 'mobHeaderSyncBtn', 'mobDrawerCloudBtn'].forEach(elId => {
+          const el = getEl(elId);
+          if (el) { el.classList.add('hidden'); el.style.display = 'none'; }
+        });
+      }
       // Render modul yang sedang aktif/terlihat terlebih dahulu agar instan tanpa jeda
       if (!getEl('moduleWrapperDashboard')?.classList.contains('hidden')) {
         safeRun(renderExecutiveDashboard);
@@ -10828,6 +10900,9 @@ function initGaAccessGate() {
     ];
 
     function switchFasilitasSubTab(subTab) {
+      if (currentAccessRole !== 'GA_ADMIN') {
+        subTab = 'form';
+      }
       const isDash = subTab === 'dashboard';
       getEl('fasPanelDashboard')?.classList.toggle('hidden', !isDash);
       getEl('fasPanelForm')?.classList.toggle('hidden', isDash);
@@ -11290,6 +11365,7 @@ function initGaAccessGate() {
 
     // MODUL 5: MONITORING KATERING SITE (REVISI ATASAN LENGKAP)
     // =========================================================================
+    function ctSwitchPage(pageName) { ctGo(pageName); }
     function ctGo(pageName) {
       cateringTowerState.currentPage = pageName;
       ['dashboard', 'sites', 'actual', 'employees', 'overtime', 'guests'].forEach(k => {
@@ -17367,7 +17443,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
 
     function handleSaveTicketingRequest(e) {
       e.preventDefault();
-      if (!['GA_ADMIN', 'HRD_USER', 'HRD_SITE', 'SITE_USER'].includes(currentAccessRole)) {
+      if (!['GA_ADMIN', 'HRD_USER', 'HRD_SITE'].includes(currentAccessRole)) {
         showToast('Akses ditolak: Hanya HR HO, HR Site & GA HO yang diizinkan.', 'warning');
         return;
       }
@@ -17894,6 +17970,10 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
     function renderExecutiveDashboard() {
       const wrap = getEl('moduleWrapperDashboard');
       if (!wrap) return;
+      if (currentAccessRole !== 'GA_ADMIN') {
+        wrap.classList.add('hidden');
+        return;
+      }
 
       const yearSel = getEl('execDashYearFilter');
       const monthSel = getEl('execDashMonthFilter');
@@ -18058,7 +18138,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       const topKpisEl = getEl('execDashTopKpis');
       if (topKpisEl) {
         topKpisEl.innerHTML = `
-          <div class="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+          <div class="p-4 rounded-2xl bg-white/10  border border-white/15">
             <div class="flex items-center justify-between text-[10.5px] font-extrabold uppercase tracking-wider text-amber-200">
               <span>Total Pagu RAB</span>
               <span>💰</span>
@@ -18070,7 +18150,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
             <div class="text-[11px] text-amber-100/80 mt-1.5">Terpakai <b>${rabPct}%</b> • ${fRab.length} Pos</div>
           </div>
 
-          <div class="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+          <div class="p-4 rounded-2xl bg-white/10  border border-white/15">
             <div class="flex items-center justify-between text-[10.5px] font-extrabold uppercase tracking-wider text-rose-200">
               <span>Tagihan Unpaid</span>
               <span>⏳</span>
@@ -18079,7 +18159,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
             <div class="text-[11px] text-slate-200/85 mt-2"><b>${totalUnpaidItems} Dokumen</b> (Tiket, Ops, PPC)</div>
           </div>
 
-          <div class="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+          <div class="p-4 rounded-2xl bg-white/10  border border-white/15">
             <div class="flex items-center justify-between text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-200">
               <span>Sewa Kendaraan LV</span>
               <span>🚙</span>
@@ -18088,7 +18168,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
             <div class="text-[11px] text-slate-200/85 mt-2"><b>${sewaAktif.length} PO Aktif</b> • Katering <b>${formatNumber(catTotalPorsi)} porsi</b></div>
           </div>
 
-          <div class="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+          <div class="p-4 rounded-2xl bg-white/10  border border-white/15">
             <div class="flex items-center justify-between text-[10.5px] font-extrabold uppercase tracking-wider text-sky-200">
               <span>Tindak Lanjut</span>
               <span>⚡</span>
@@ -18227,7 +18307,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         ];
 
         cardsGrid.innerHTML = cards.map(c => `
-          <div onclick="${c.onClick}" class="group cursor-pointer bg-white/95 backdrop-blur-md rounded-2xl border ${c.border} shadow-md hover:shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between overflow-hidden">
+          <div onclick="${c.onClick}" class="group cursor-pointer bg-white/95  rounded-2xl border ${c.border} shadow-md hover:shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between overflow-hidden">
             <div>
               <div class="px-4 py-2.5 bg-gradient-to-r ${c.accent} text-white flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
@@ -18346,7 +18426,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
             tag: 'KATERING',
             title: `${escapeHtml(site.name)}`,
             meta: 'Belum lapor',
-            action: "switchPrimaryModule('catering'); ctSwitchPage('actual');"
+            action: "switchPrimaryModule('catering'); ctGo('actual');"
           });
         });
         if (fasLaptopPending > 0 || fasKartuPending > 0) {
@@ -18409,9 +18489,9 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       try { ensureInitialClosedModals(); } catch (e) {}
-      try { initGaAccessGate(); } catch (e) {}
       try { populateAllPtDropdowns(); } catch (e) {}
       try { loadStorage(); } catch (e) {}
+      try { initGaAccessGate(); } catch (e) {}
       try { resetBookingForm(); } catch (e) {}
       try { resetTicketingRequestForm(); renderTicketingRequestTable(); } catch (e) {}
       try { resetOpsGelForm(); } catch (e) {}
@@ -18421,7 +18501,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       try { switchKartuAksesType('NEW_JOIN'); } catch (e) {}
       try { renderKartuAksesHistory(); } catch (e) {}
       try { renderFasilitasViews(); } catch (e) {}
-      try { renderExecutiveDashboard(); } catch (e) {}
+      try { if (currentAccessRole === 'GA_ADMIN') renderExecutiveDashboard(); } catch (e) {}
       try { renderAllWorkspaceViews(); } catch (e) {}
       try { initPwaAppExperience(); } catch (e) {}
       initSupabaseCloudSync().catch(() => {});
