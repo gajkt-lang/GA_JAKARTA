@@ -6039,7 +6039,12 @@ function initGaAccessGate() {
 
     function openSupabaseConfigModal() {
       const cfg = getActiveSupabaseConfig();
+      const q = getSbThreeWarningsStatus();
+      const st = q.st;
+      const dbKb = Math.round((st.lastPayloadBytes || 0) / 1024);
+      const bwMb = ((st.egressBytes || 0) / (1024 * 1024)).toFixed(2);
       const sqlSnippet = `create table if not exists public.${SUPABASE_TABLE_NAME} (\n  id text primary key,\n  payload jsonb not null default '{}'::jsonb,\n  updated_at timestamptz not null default now()\n);\nalter table public.${SUPABASE_TABLE_NAME} enable row level security;\ncreate policy "Allow all GA GEL" on public.${SUPABASE_TABLE_NAME} for all using (true) with check (true);`;
+      const badgeColor = (pct) => pct >= 90 ? 'bg-rose-100 text-rose-800 border-rose-300' : (pct >= 75 ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-emerald-100 text-emerald-800 border-emerald-300');
       openUniversalModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between border-b pb-3">
@@ -6048,13 +6053,52 @@ function initGaAccessGate() {
                 <img src="https://gelgroup.co.id/images/logo-gel.png" onerror="this.onerror=null;this.src=window.__GEL_ICON_PNG_DATA_URL || '';" class="w-full h-full object-contain" />
               </div>
               <div>
-                <div class="inline-block px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10px] font-black mb-0.5">☁️ SUPABASE CLOUD SYNC &amp; GITHUB</div>
-                <h3 class="text-base font-black text-slate-900">Sinkronisasi Supabase &amp; Export index.html</h3>
-                <p class="text-xs text-slate-500">Data antar Site &amp; GA HO otomatis terakumulasi secara real-time</p>
+                <div class="inline-block px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10px] font-black mb-0.5">☁️ SUPABASE CLOUD SYNC &amp; USAGE GUARD</div>
+                <h3 class="text-base font-black text-slate-900">Monitor Kuota 3 Peringatan &amp; Sinkronisasi Supabase</h3>
+                <p class="text-xs text-slate-500">Proteksi otomatis agar Database, Storage, dan Bandwidth tidak melewati batas paket</p>
               </div>
             </div>
             <button type="button" onclick="closeUniversalModal()" class="text-slate-400 font-bold">✕</button>
           </div>
+
+          <!-- 3 Peringatan Usage / Billing Monitor -->
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-black text-slate-800">🛡️ GUARD 3 PERINGATAN USAGE / BILLING HARIAN</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${st.safeModePaused ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-emerald-100 text-emerald-800 border-emerald-300'}">
+                ${st.safeModePaused ? '⏸️ MODE HEMAT KUOTA AKTIF' : '✅ AMAN DI BAWAH BATAS'}
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+              <div class="p-2.5 rounded-xl border ${badgeColor(q.dbPct)}">
+                <div class="font-bold opacity-80">1. Database / Storage</div>
+                <div class="text-sm font-black mt-0.5">${formatNumber(dbKb)} KB <span class="text-[10px] font-bold">(${q.dbPct}%)</span></div>
+                <div class="text-[10px] opacity-80 mt-0.5">Batas aman: 1.800 KB/row</div>
+              </div>
+              <div class="p-2.5 rounded-xl border ${badgeColor(q.bwPct)}">
+                <div class="font-bold opacity-80">2. Bandwidth / Egress</div>
+                <div class="text-sm font-black mt-0.5">${bwMb} MB <span class="text-[10px] font-bold">(${q.bwPct}%)</span></div>
+                <div class="text-[10px] opacity-80 mt-0.5">Batas aman: 120 MB/hari</div>
+              </div>
+              <div class="p-2.5 rounded-xl border ${badgeColor(q.reqPct)}">
+                <div class="font-bold opacity-80">3. API Request (Anti-Loop)</div>
+                <div class="text-sm font-black mt-0.5">${formatNumber(st.reqCount)} req <span class="text-[10px] font-bold">(${q.reqPct}%)</span></div>
+                <div class="text-[10px] opacity-80 mt-0.5">Batas aman: 4.500 req/hari</div>
+              </div>
+            </div>
+            ${st.lastErrorMsg ? `<div class="text-[10.5px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 font-semibold">Catatan Server Terakhir: ${escapeHtml(st.lastErrorMsg)}</div>` : ''}
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <button type="button" onclick="cleanupOldPortalJunkAndLogs(false); openSupabaseConfigModal();" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[11px] font-extrabold">
+                🧹 Hapus Log Lama &amp; Sampah (Kecilkan DB)
+              </button>
+              ${st.safeModePaused ? `
+                <button type="button" onclick="resetSbQuotaSafeMode(); openSupabaseConfigModal();" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">
+                  ▶️ Aktifkan Sync Kembali
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
           <form onsubmit="saveSupabaseConfigForm(event)" class="space-y-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL *</label>
@@ -6069,7 +6113,7 @@ function initGaAccessGate() {
                 📥 Download index.html (Siap GitHub)
               </button>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="pushStateToSupabase()" class="px-3.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-extrabold">🔄 Sync Sekarang</button>
+                <button type="button" onclick="pushStateToSupabase(false, true)" class="px-3.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-extrabold">🔄 Sync Sekarang</button>
                 <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow">✓ Simpan &amp; Hubungkan</button>
               </div>
             </div>
@@ -6322,6 +6366,56 @@ function initGaAccessGate() {
         }
       }
       updateNavBadge();
+      idbHydrateWorkspaceAsync();
+    }
+
+    function idbWriteWorkspaceSnapshot(serialized) {
+      try {
+        if (!window.indexedDB) return;
+        const req = window.indexedDB.open('ga_gel_portal_idb_v1', 1);
+        req.onupgradeneeded = ev => {
+          const db = ev.target.result;
+          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+        };
+        req.onsuccess = ev => {
+          try {
+            const db = ev.target.result;
+            const tx = db.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put(serialized, STORAGE_KEY);
+          } catch (e) {}
+        };
+      } catch (e) {}
+    }
+
+    function idbHydrateWorkspaceAsync() {
+      try {
+        if (!window.indexedDB) return;
+        const req = window.indexedDB.open('ga_gel_portal_idb_v1', 1);
+        req.onupgradeneeded = ev => {
+          const db = ev.target.result;
+          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+        };
+        req.onsuccess = ev => {
+          try {
+            const db = ev.target.result;
+            const tx = db.transaction('kv', 'readonly');
+            const getReq = tx.objectStore('kv').get(STORAGE_KEY);
+            getReq.onsuccess = () => {
+              const raw = getReq.result;
+              if (raw && typeof raw === 'string') {
+                try {
+                  const parsed = JSON.parse(raw);
+                  if (parsed && typeof parsed === 'object') {
+                    mergeWorkspaceStates(parsed);
+                    updateNavBadge();
+                    if (!isUserActivelyEditingForm()) renderAllWorkspaceViews();
+                  }
+                } catch (e) {}
+              }
+            };
+          } catch (e) {}
+        };
+      } catch (e) {}
     }
 
     let localSaveTimer = null;
@@ -6350,8 +6444,18 @@ function initGaAccessGate() {
           deletedEntityIds
         };
         const serialized = JSON.stringify(snapshot);
-        safeSetLocal(STORAGE_KEY, serialized);
-        safeSetLocal(`${STORAGE_KEY}_mirror_backup`, serialized);
+        idbWriteWorkspaceSnapshot(serialized);
+        try {
+          if (window.localStorage) {
+            window.localStorage.removeItem(`${STORAGE_KEY}_mirror_backup`);
+            window.localStorage.setItem(STORAGE_KEY, serialized);
+          }
+        } catch (lsErr) {
+          try {
+            const compactLocal = JSON.stringify(buildCompactCloudPayload(120000));
+            if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, compactLocal);
+          } catch (e2) {}
+        }
         safeSetLocal('ga_permanent_17_pt_logos_v1', JSON.stringify(ptCustomLogos));
       } catch (e) {
         console.warn('saveStorage warning:', e);
@@ -6369,7 +6473,7 @@ function initGaAccessGate() {
       }
       if (supabaseClient && !isApplyingRemoteSync) {
         clearTimeout(cloudPushTimer);
-        cloudPushTimer = setTimeout(() => pushStateToSupabase(), 450);
+        cloudPushTimer = setTimeout(() => pushStateToSupabase(false, false), 2200);
       }
     }
     window.addEventListener('beforeunload', () => {
@@ -7560,11 +7664,141 @@ function initGaAccessGate() {
       }
     }
 
-    function buildCompactCloudPayload() {
+    // =========================================================================
+    // PROTEKSI KUOTA & ANTI-OVERLIMIT SUPABASE (3 PERINGATAN USAGE / BILLING)
+    // =========================================================================
+    const SB_USAGE_GUARD_KEY = 'ga_gel_sb_usage_guard_v1';
+    const SB_LIMITS = {
+      dbMaxBytes: 380 * 1024 * 1024,          // Target aman < 380 MB (dari batas 500 MB Free Tier)
+      payloadSoftBytes: 1800 * 1024,          // Maks 1.8 MB per row JSONB agar DB tidak membengkak
+      dailyEgressMaxBytes: 120 * 1024 * 1024, // Target aman 120 MB/hari (~3.6 GB/bulan < 5 GB Free Tier)
+      dailyReqMax: 4500                       // Target aman 4.500 req/hari (~135rb/bulan)
+    };
+
+    function getSbUsageTracker() {
+      const today = getTodayIso();
+      let st = { date: today, reqCount: 0, egressBytes: 0, lastPayloadBytes: 0, quotaErrorCount: 0, lastErrorMsg: '', safeModePaused: false };
+      try {
+        const raw = safeGetLocal(SB_USAGE_GUARD_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.date === today) {
+            st = { ...st, ...parsed };
+          } else if (parsed) {
+            st.lastPayloadBytes = Number(parsed.lastPayloadBytes) || 0;
+          }
+        }
+      } catch (e) {}
+      return st;
+    }
+
+    function saveSbUsageTracker(st) {
+      try {
+        safeSetLocal(SB_USAGE_GUARD_KEY, JSON.stringify(st));
+      } catch (e) {}
+      updateCloudQuotaBadgeUi(st);
+    }
+
+    function recordSbApiMetric({ reqs = 1, egressBytes = 0, payloadBytes = null, errorObj = null } = {}) {
+      const st = getSbUsageTracker();
+      st.reqCount = (Number(st.reqCount) || 0) + reqs;
+      st.egressBytes = (Number(st.egressBytes) || 0) + Math.max(0, Number(egressBytes) || 0);
+      if (payloadBytes !== null) st.lastPayloadBytes = Math.max(0, Number(payloadBytes) || 0);
+
+      if (errorObj) {
+        const msg = String(errorObj.message || errorObj.details || errorObj || '');
+        st.lastErrorMsg = msg.slice(0, 180);
+        if (/quota|billing|exceed|limit|402|429|payment|payload|timeout/i.test(msg)) {
+          st.quotaErrorCount = (Number(st.quotaErrorCount) || 0) + 1;
+          if (st.quotaErrorCount >= 2) st.safeModePaused = true;
+        }
+      } else {
+        st.quotaErrorCount = 0;
+      }
+
+      const dbPct = (st.lastPayloadBytes / SB_LIMITS.payloadSoftBytes) * 100;
+      const bwPct = (st.egressBytes / SB_LIMITS.dailyEgressMaxBytes) * 100;
+      const reqPct = (st.reqCount / SB_LIMITS.dailyReqMax) * 100;
+      if (bwPct >= 95 || reqPct >= 95) {
+        st.safeModePaused = true;
+      }
+      saveSbUsageTracker(st);
+      return st;
+    }
+
+    function getSbThreeWarningsStatus() {
+      const st = getSbUsageTracker();
+      const dbPct = Math.min(100, Math.round((st.lastPayloadBytes / SB_LIMITS.payloadSoftBytes) * 100));
+      const bwPct = Math.min(100, Math.round((st.egressBytes / SB_LIMITS.dailyEgressMaxBytes) * 100));
+      const reqPct = Math.min(100, Math.round((st.reqCount / SB_LIMITS.dailyReqMax) * 100));
+      const maxPct = Math.max(dbPct, bwPct, reqPct);
+      return {
+        st,
+        dbPct,
+        bwPct,
+        reqPct,
+        maxPct,
+        level: (st.safeModePaused || maxPct >= 90) ? 'CRITICAL' : (maxPct >= 75 ? 'WARN' : 'OK')
+      };
+    }
+
+    function updateCloudQuotaBadgeUi(stOverride = null) {
+      const info = getSbThreeWarningsStatus();
+      const st = stOverride || info.st;
+      if (!supabaseClient) return;
+      if (st.safeModePaused) {
+        setElText('cloudSyncBadge', '🛡️ Mode Hemat Kuota');
+      } else if (info.level === 'WARN') {
+        setElText('cloudSyncBadge', `⚠️ Kuota ${info.maxPct}%`);
+      }
+    }
+
+    function resetSbQuotaSafeMode() {
+      const st = getSbUsageTracker();
+      st.safeModePaused = false;
+      st.quotaErrorCount = 0;
+      st.lastErrorMsg = '';
+      saveSbUsageTracker(st);
+      setElText('cloudSyncBadge', '☁️ Online Sync');
+      showToast('Mode Hemat Kuota di-reset. Sinkronisasi cloud kembali aktif.', 'success');
+    }
+
+    function cleanupOldPortalJunkAndLogs(silent = false) {
+      let cleanedCount = 0;
+      // 1. Pangkas riwayat ID terhapus agar tidak membengkak (simpan 400 terbaru)
+      if (Array.isArray(deletedEntityIds) && deletedEntityIds.length > 400) {
+        cleanedCount += (deletedEntityIds.length - 400);
+        deletedEntityIds = deletedEntityIds.slice(-400);
+      }
+      // 2. Hapus log lembur katering > 120 hari & laporan katering > 365 hari dari memori aktif
+      const cutoff120d = addDaysIso(getTodayIso(), -120);
+      const cutoff365d = addDaysIso(getTodayIso(), -365);
+      if (Array.isArray(cateringTowerState.overtimeLogs)) {
+        const before = cateringTowerState.overtimeLogs.length;
+        cateringTowerState.overtimeLogs = cateringTowerState.overtimeLogs.filter(o => !o?.date || String(o.date) >= cutoff120d);
+        cleanedCount += (before - cateringTowerState.overtimeLogs.length);
+      }
+      if (Array.isArray(cateringTowerState.reports)) {
+        const before = cateringTowerState.reports.length;
+        cateringTowerState.reports = cateringTowerState.reports.filter(r => !r?.date || String(r.date) >= cutoff365d);
+        cleanedCount += (before - cateringTowerState.reports.length);
+      }
+      // 3. Bersihkan mirror backup lama di localStorage agar tidak boros ruang browser
+      try {
+        if (window.localStorage) window.localStorage.removeItem(`${STORAGE_KEY}_mirror_backup`);
+      } catch (e) {}
+      if (!silent) {
+        saveStorage(true);
+        showToast(`Pembersihan selesai (${cleanedCount} log lama/sampah dibersihkan). Database lebih ringan!`, 'success');
+      }
+    }
+
+    function buildCompactCloudPayload(maxPdfChars = 220000) {
+      const maxPhotoChars = Math.min(140000, maxPdfChars);
       const stripHeavyAttachments = (arr, fields) => (Array.isArray(arr) ? arr : []).map(item => {
         const clone = { ...item };
         fields.forEach(f => {
-          const maxLen = f === 'photo' ? 380000 : 850000;
+          const maxLen = f === 'photo' ? maxPhotoChars : maxPdfChars;
           if (typeof clone[f] === 'string' && clone[f].length > maxLen) {
             clone[f] = '';
             clone.pdfOversizedLocalOnly = true;
@@ -7579,7 +7813,7 @@ function initGaAccessGate() {
           const slimPhotos = {};
           Object.keys(rep.mealPhotos).forEach(shift => {
             const arr = Array.isArray(rep.mealPhotos[shift]) ? rep.mealPhotos[shift] : [];
-            slimPhotos[shift] = arr.filter(p => typeof p === 'string' && p.length <= 280000);
+            slimPhotos[shift] = arr.filter(p => typeof p === 'string' && p.length <= maxPhotoChars);
           });
           return { ...rep, mealPhotos: slimPhotos };
         })
@@ -7588,91 +7822,191 @@ function initGaAccessGate() {
         ...tr,
         participants: (Array.isArray(tr.participants) ? tr.participants : []).map(p => ({
           ...p,
-          ktpDataUrl: (p.ktpDataUrl && p.ktpDataUrl.length <= 450000) ? p.ktpDataUrl : ''
+          ktpDataUrl: (p.ktpDataUrl && p.ktpDataUrl.length <= maxPhotoChars) ? p.ktpDataUrl : ''
         })),
         attachments: (Array.isArray(tr.attachments) ? tr.attachments : []).map(a => ({
           ...a,
-          dataUrl: (a.dataUrl && a.dataUrl.length <= 850000) ? a.dataUrl : ''
+          dataUrl: (a.dataUrl && a.dataUrl.length <= maxPdfChars) ? a.dataUrl : ''
         })),
         issuedDocs: (Array.isArray(tr.issuedDocs) ? tr.issuedDocs : []).map(d => ({
           ...d,
-          dataUrl: (d.dataUrl && d.dataUrl.length <= 850000) ? d.dataUrl : ''
+          dataUrl: (d.dataUrl && d.dataUrl.length <= maxPdfChars) ? d.dataUrl : ''
         }))
       }));
+      // Hanya kirim item RAB yang pernah diubah user (atau bulan non-default) agar payload DB hemat >350KB
+      const modifiedRabRecords = (Array.isArray(rabRecords) ? rabRecords : []).filter(r =>
+        (Number(r?._updatedAt) || 0) > 1796600000000 || !['SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'].includes(String(r?.bulan || ''))
+      );
       return {
         records,
         ptCustomLogos,
         customPtEntities,
         opsGelRecords,
         ppcRecords,
-        rabRecords,
+        rabRecords: modifiedRabRecords,
         stnkRecords: stripHeavyAttachments(stnkRecords, ['photo']),
         sewaLvRecords: stripHeavyAttachments(sewaLvRecords, ['poPdf', 'kontrakPdf', 'baPdf', 'photo']),
         pengajuanSewaRecords: stripHeavyAttachments(pengajuanSewaRecords, ['kontrakPdf']),
         perubahanPoRecords: stripHeavyAttachments(perubahanPoRecords, ['poLamaPdf', 'kontrakLamaPdf', 'pdfDoc', 'kontrakBaruPdf']),
         ktpRecords: stripHeavyAttachments(ktpRecords, ['photo']),
         ticketingRequests: slimTicketingRequests,
-        kartuAksesRecords: (Array.isArray(kartuAksesRecords) ? kartuAksesRecords : []).map(rec => ({ ...rec, items: (rec.items || []).map(it => ({ ...it, ktpPhoto: (it.ktpPhoto && it.ktpPhoto.length <= 220000) ? it.ktpPhoto : '' })) })),
-        fasilitasRecords: (Array.isArray(fasilitasRecords) ? fasilitasRecords : []).map(f => ({ ...f, ktpPhoto: (f.ktpPhoto && f.ktpPhoto.length <= 220000) ? f.ktpPhoto : '' })),
+        kartuAksesRecords: (Array.isArray(kartuAksesRecords) ? kartuAksesRecords : []).map(rec => ({ ...rec, items: (rec.items || []).map(it => ({ ...it, ktpPhoto: (it.ktpPhoto && it.ktpPhoto.length <= maxPhotoChars) ? it.ktpPhoto : '' })) })),
+        fasilitasRecords: (Array.isArray(fasilitasRecords) ? fasilitasRecords : []).map(f => ({ ...f, ktpPhoto: (f.ktpPhoto && f.ktpPhoto.length <= maxPhotoChars) ? f.ktpPhoto : '' })),
         siteAccessDirectory,
         portalAccessOverrides,
         pvrStateByPt,
         cateringTowerState: compactCatering,
-        deletedEntityIds
+        deletedEntityIds: Array.isArray(deletedEntityIds) ? deletedEntityIds.slice(-400) : []
       };
     }
 
-    async function pushStateToSupabase(skipPreMerge = false) {
-      if (!supabaseClient) return;
-      try {
-        if (!skipPreMerge) {
-          const { data } = await supabaseClient.from(SUPABASE_TABLE_NAME).select('payload').eq('id', SUPABASE_ROW_ID).maybeSingle();
-          if (data && data.payload) {
-            isApplyingRemoteSync = true;
-            mergeWorkspaceStates(data.payload);
-            isApplyingRemoteSync = false;
-          }
-        }
-        const fullPayload = buildCompactCloudPayload();
-        const newIsoTs = new Date().toISOString();
-        let { error } = await supabaseClient.from(SUPABASE_TABLE_NAME).upsert({ id: SUPABASE_ROW_ID, payload: fullPayload, updated_at: newIsoTs });
-        if (!error) lastKnownRemoteUpdatedAt = newIsoTs;
-        setElText('cloudSyncBadge', error ? '☁️ Sync Error' : '☁️ Online Sync');
-        if (!error && !skipPreMerge) renderAllWorkspaceViews();
-      } catch (err) {
-        setElText('cloudSyncBadge', '☁️ Offline');
-      }
-    }
+    let isPushingToSupabase = false;
+    let hasQueuedCloudPush = false;
+    let lastCloudPushCompletedAt = 0;
 
-    let lastKnownRemoteUpdatedAt = '';
-    async function pullStateFromSupabase(forceFull = false) {
-      if (!supabaseClient || isApplyingRemoteSync) return;
+    async function pushStateToSupabase(skipPreMerge = false, isManualTrigger = false) {
+      if (!supabaseClient) return;
+      const usageInfo = getSbThreeWarningsStatus();
+      if (usageInfo.st.safeModePaused && !isManualTrigger) {
+        updateCloudQuotaBadgeUi(usageInfo.st);
+        return;
+      }
+      if (isPushingToSupabase) {
+        hasQueuedCloudPush = true;
+        return;
+      }
+      // Anti-loop guard: cegah push otomatis beruntun < 2.2 detik kecuali manual trigger
+      const nowMs = Date.now();
+      if (!isManualTrigger && (nowMs - lastCloudPushCompletedAt) < 2200) {
+        clearTimeout(cloudPushTimer);
+        cloudPushTimer = setTimeout(() => pushStateToSupabase(skipPreMerge, false), 2400);
+        return;
+      }
+
+      isPushingToSupabase = true;
       try {
-        lastCloudPullAt = Date.now();
-        if (!forceFull && lastKnownRemoteUpdatedAt) {
-          const { data: meta } = await supabaseClient
+        // Hemat Bandwidth Egress: cek updated_at ringan terlebih dahulu sebelum mengunduh payload penuh!
+        if (!skipPreMerge) {
+          const { data: meta, error: metaErr } = await supabaseClient
             .from(SUPABASE_TABLE_NAME)
             .select('updated_at')
             .eq('id', SUPABASE_ROW_ID)
             .maybeSingle();
+          recordSbApiMetric({ reqs: 1, egressBytes: 120, errorObj: metaErr });
+          if (meta && meta.updated_at && meta.updated_at !== lastKnownRemoteUpdatedAt) {
+            const { data, error: selErr } = await supabaseClient
+              .from(SUPABASE_TABLE_NAME)
+              .select('payload, updated_at')
+              .eq('id', SUPABASE_ROW_ID)
+              .maybeSingle();
+            const dlBytes = data && data.payload ? JSON.stringify(data.payload).length : 0;
+            recordSbApiMetric({ reqs: 1, egressBytes: dlBytes, errorObj: selErr });
+            if (data && data.payload) {
+              if (data.updated_at) lastKnownRemoteUpdatedAt = data.updated_at;
+              isApplyingRemoteSync = true;
+              mergeWorkspaceStates(data.payload);
+              isApplyingRemoteSync = false;
+            }
+          }
+        }
+
+        let fullPayload = buildCompactCloudPayload(220000);
+        let serializedCheck = JSON.stringify(fullPayload);
+        // Jika payload melebihi 1.4 MB, otomatis padatkan lampiran ke 80KB agar Database Supabase tetap ramping
+        if (serializedCheck.length > 1400000) {
+          fullPayload = buildCompactCloudPayload(80000);
+          serializedCheck = JSON.stringify(fullPayload);
+        }
+
+        const newIsoTs = new Date().toISOString();
+        let { error } = await supabaseClient
+          .from(SUPABASE_TABLE_NAME)
+          .upsert({ id: SUPABASE_ROW_ID, payload: fullPayload, updated_at: newIsoTs });
+        recordSbApiMetric({ reqs: 1, payloadBytes: serializedCheck.length, errorObj: error });
+
+        if (error) {
+          fullPayload = buildCompactCloudPayload(35000);
+          serializedCheck = JSON.stringify(fullPayload);
+          const retryRes = await supabaseClient
+            .from(SUPABASE_TABLE_NAME)
+            .upsert({ id: SUPABASE_ROW_ID, payload: fullPayload, updated_at: newIsoTs });
+          error = retryRes.error;
+          recordSbApiMetric({ reqs: 1, payloadBytes: serializedCheck.length, errorObj: error });
+        }
+
+        if (!error) {
+          lastKnownRemoteUpdatedAt = newIsoTs;
+          lastCloudPushCompletedAt = Date.now();
+        }
+        const latestStatus = getSbThreeWarningsStatus();
+        if (error) {
+          setElText('cloudSyncBadge', latestStatus.st.safeModePaused ? '🛡️ Mode Hemat Kuota' : '☁️ Sync Error');
+        } else {
+          setElText('cloudSyncBadge', latestStatus.level === 'WARN' ? `⚠️ Kuota ${latestStatus.maxPct}%` : '☁️ Online Sync');
+          if (!skipPreMerge) renderAllWorkspaceViews();
+        }
+      } catch (err) {
+        setElText('cloudSyncBadge', '☁️ Offline');
+      } finally {
+        isPushingToSupabase = false;
+        if (hasQueuedCloudPush) {
+          hasQueuedCloudPush = false;
+          clearTimeout(cloudPushTimer);
+          cloudPushTimer = setTimeout(() => pushStateToSupabase(false, false), 2600);
+        }
+      }
+    }
+
+    let lastKnownRemoteUpdatedAt = '';
+    let isPullingFromSupabase = false;
+    async function pullStateFromSupabase(forceFull = false) {
+      if (!supabaseClient || isApplyingRemoteSync || isPullingFromSupabase) return;
+      const usageInfo = getSbThreeWarningsStatus();
+      if (usageInfo.st.safeModePaused && !forceFull) {
+        updateCloudQuotaBadgeUi(usageInfo.st);
+        return;
+      }
+      isPullingFromSupabase = true;
+      try {
+        lastCloudPullAt = Date.now();
+        if (!forceFull && lastKnownRemoteUpdatedAt) {
+          const { data: meta, error: metaErr } = await supabaseClient
+            .from(SUPABASE_TABLE_NAME)
+            .select('updated_at')
+            .eq('id', SUPABASE_ROW_ID)
+            .maybeSingle();
+          recordSbApiMetric({ reqs: 1, egressBytes: 120, errorObj: metaErr });
           if (meta && meta.updated_at && meta.updated_at === lastKnownRemoteUpdatedAt) {
-            setElText('cloudSyncBadge', '☁️ Online Sync');
+            updateCloudQuotaBadgeUi();
+            if (!getSbUsageTracker().safeModePaused && getSbThreeWarningsStatus().level === 'OK') {
+              setElText('cloudSyncBadge', '☁️ Online Sync');
+            }
             return;
           }
         }
-        const { data } = await supabaseClient
+        const { data, error } = await supabaseClient
           .from(SUPABASE_TABLE_NAME)
           .select('payload, updated_at')
           .eq('id', SUPABASE_ROW_ID)
           .maybeSingle();
+        const dlBytes = data && data.payload ? JSON.stringify(data.payload).length : 0;
+        recordSbApiMetric({ reqs: 1, egressBytes: dlBytes, payloadBytes: dlBytes || null, errorObj: error });
         if (data && data.payload) {
           if (data.updated_at) lastKnownRemoteUpdatedAt = data.updated_at;
           applyRemoteWorkspacePayload(data.payload);
-          setElText('cloudSyncBadge', '☁️ Online Sync');
+          if (getSbThreeWarningsStatus().level === 'OK') {
+            setElText('cloudSyncBadge', '☁️ Online Sync');
+          } else {
+            updateCloudQuotaBadgeUi();
+          }
         }
-      } catch (e) {}
+      } catch (e) {
+      } finally {
+        isPullingFromSupabase = false;
+      }
     }
 
+    let realtimePullDebounceTimer = null;
     async function initSupabaseCloudSync() {
       const cfg = getActiveSupabaseConfig();
       if (!cfg.url || !cfg.anonKey || typeof window.supabase === 'undefined') {
@@ -7680,21 +8014,33 @@ function initGaAccessGate() {
         return;
       }
       try {
+        cleanupOldPortalJunkAndLogs(true);
         supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey);
         await pullStateFromSupabase();
-        setElText('cloudSyncBadge', '☁️ Online Sync');
+        if (getSbThreeWarningsStatus().level === 'OK') {
+          setElText('cloudSyncBadge', '☁️ Online Sync');
+        } else {
+          updateCloudQuotaBadgeUi();
+        }
 
         supabaseClient
           .channel('ga_portal_realtime')
-          .on('postgres_changes', { event: '*', schema: 'public', table: SUPABASE_TABLE_NAME, filter: `id=eq.${SUPABASE_ROW_ID}` }, payload => {
-            if (payload?.new?.payload) applyRemoteWorkspacePayload(payload.new.payload);
+          .on('postgres_changes', { event: '*', schema: 'public', table: SUPABASE_TABLE_NAME, filter: `id=eq.${SUPABASE_ROW_ID}` }, () => {
+            // Debounce sinyal realtime agar tidak memicu loop pemanggilan API beruntun
+            clearTimeout(realtimePullDebounceTimer);
+            realtimePullDebounceTimer = setTimeout(() => {
+              if (document.visibilityState === 'visible') pullStateFromSupabase(false);
+            }, 3000);
           })
           .subscribe();
 
         clearInterval(cloudPullInterval);
+        // Interval polling diperlambat menjadi 3 menit (180 detik) untuk menghemat Bandwidth & Request
         cloudPullInterval = setInterval(() => {
-          if (document.visibilityState === 'visible') pullStateFromSupabase();
-        }, 60000);
+          if (document.visibilityState === 'visible' && !getSbUsageTracker().safeModePaused) {
+            pullStateFromSupabase(false);
+          }
+        }, 180000);
       } catch (e) {
         setElText('cloudSyncBadge', '☁️ Cloud Error');
       }
@@ -7702,10 +8048,11 @@ function initGaAccessGate() {
 
     let lastCloudPullAt = 0;
     const throttledPullStateFromSupabase = () => {
+      if (getSbUsageTracker().safeModePaused) return;
       const now = Date.now();
-      if (now - lastCloudPullAt < 15000) return;
+      if (now - lastCloudPullAt < 45000) return;
       lastCloudPullAt = now;
-      pullStateFromSupabase();
+      pullStateFromSupabase(false);
     };
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') throttledPullStateFromSupabase();
@@ -8639,7 +8986,8 @@ function initGaAccessGate() {
         applyPpcSignatureDataUrl(roleKey, String(reader.result || ''));
         closeUniversalModal();
         showToast('Gambar tanda tangan berhasil dipasang di kotak PPC!', 'success');
-      });
+      };
+      reader.readAsDataURL(file);
     }
 
     function clearPpcSignature(roleKey) {
@@ -14272,9 +14620,10 @@ function initGaAccessGate() {
               if (prog) prog.classList.add('hidden');
             }
           };
+        } else if (prog) {
+          prog.classList.add('hidden');
         }
-      };
-      reader.readAsDataURL(file);
+      });
     }
 
     function resetKtpScannerForm() {
