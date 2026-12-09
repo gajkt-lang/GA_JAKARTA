@@ -6156,6 +6156,48 @@ function initGaAccessGate() {
       if (id && !deletedEntityIds.includes(id)) deletedEntityIds.push(id);
     }
 
+    function preserveLocalAttachmentsOnMerge(localItem, remoteItem) {
+      if (!localItem || !remoteItem || typeof localItem !== 'object' || typeof remoteItem !== 'object') {
+        return remoteItem;
+      }
+      const merged = { ...remoteItem };
+      const blobKeys = ['photo', 'ktpPhoto', 'ktpDataUrl', 'poPdf', 'kontrakPdf', 'baPdf', 'poLamaPdf', 'kontrakLamaPdf', 'pdfDoc', 'kontrakBaruPdf', 'dataUrl', 'faceDataUrl'];
+      blobKeys.forEach(bk => {
+        if (!merged[bk] && localItem[bk]) {
+          merged[bk] = localItem[bk];
+        }
+      });
+      if (Array.isArray(localItem.participants) && Array.isArray(merged.participants)) {
+        merged.participants = merged.participants.map((rp, idx) => {
+          const lp = localItem.participants[idx];
+          if (lp && !rp.ktpDataUrl && lp.ktpDataUrl) return { ...rp, ktpDataUrl: lp.ktpDataUrl };
+          return rp;
+        });
+      }
+      if (Array.isArray(localItem.attachments) && Array.isArray(merged.attachments)) {
+        merged.attachments = merged.attachments.map((ra, idx) => {
+          const la = localItem.attachments[idx];
+          if (la && !ra.dataUrl && la.dataUrl) return { ...ra, dataUrl: la.dataUrl };
+          return ra;
+        });
+      }
+      if (Array.isArray(localItem.issuedDocs) && Array.isArray(merged.issuedDocs)) {
+        merged.issuedDocs = merged.issuedDocs.map((rd, idx) => {
+          const ld = localItem.issuedDocs[idx];
+          if (ld && !rd.dataUrl && ld.dataUrl) return { ...rd, dataUrl: ld.dataUrl };
+          return rd;
+        });
+      }
+      if (Array.isArray(localItem.items) && Array.isArray(merged.items)) {
+        merged.items = merged.items.map((ri, idx) => {
+          const li = localItem.items[idx];
+          if (li && !ri.ktpPhoto && li.ktpPhoto) return { ...ri, ktpPhoto: li.ktpPhoto };
+          return ri;
+        });
+      }
+      return merged;
+    }
+
     function mergeByKey(localArr, remoteArr, keyFn) {
       const map = new Map();
       (Array.isArray(localArr) ? localArr : []).forEach(item => {
@@ -6167,7 +6209,7 @@ function initGaAccessGate() {
         if (!k || deletedEntityIds.includes(k)) return;
         const ex = map.get(k);
         if (!ex || (Number(item._updatedAt) || 0) >= (Number(ex._updatedAt) || 0)) {
-          map.set(k, item);
+          map.set(k, preserveLocalAttachmentsOnMerge(ex, item));
         }
       });
       return Array.from(map.values());
@@ -7522,7 +7564,8 @@ function initGaAccessGate() {
       const stripHeavyAttachments = (arr, fields) => (Array.isArray(arr) ? arr : []).map(item => {
         const clone = { ...item };
         fields.forEach(f => {
-          if (typeof clone[f] === 'string' && clone[f].length > 900000) {
+          const maxLen = f === 'photo' ? 380000 : 850000;
+          if (typeof clone[f] === 'string' && clone[f].length > maxLen) {
             clone[f] = '';
             clone.pdfOversizedLocalOnly = true;
           }
@@ -7536,7 +7579,7 @@ function initGaAccessGate() {
           const slimPhotos = {};
           Object.keys(rep.mealPhotos).forEach(shift => {
             const arr = Array.isArray(rep.mealPhotos[shift]) ? rep.mealPhotos[shift] : [];
-            slimPhotos[shift] = arr.filter(p => typeof p === 'string' && p.length <= 120000);
+            slimPhotos[shift] = arr.filter(p => typeof p === 'string' && p.length <= 280000);
           });
           return { ...rep, mealPhotos: slimPhotos };
         })
@@ -7545,15 +7588,15 @@ function initGaAccessGate() {
         ...tr,
         participants: (Array.isArray(tr.participants) ? tr.participants : []).map(p => ({
           ...p,
-          ktpDataUrl: (p.ktpDataUrl && p.ktpDataUrl.length <= 220000) ? p.ktpDataUrl : ''
+          ktpDataUrl: (p.ktpDataUrl && p.ktpDataUrl.length <= 450000) ? p.ktpDataUrl : ''
         })),
         attachments: (Array.isArray(tr.attachments) ? tr.attachments : []).map(a => ({
           ...a,
-          dataUrl: (a.dataUrl && a.dataUrl.length <= 350000) ? a.dataUrl : ''
+          dataUrl: (a.dataUrl && a.dataUrl.length <= 850000) ? a.dataUrl : ''
         })),
         issuedDocs: (Array.isArray(tr.issuedDocs) ? tr.issuedDocs : []).map(d => ({
           ...d,
-          dataUrl: (d.dataUrl && d.dataUrl.length <= 450000) ? d.dataUrl : ''
+          dataUrl: (d.dataUrl && d.dataUrl.length <= 850000) ? d.dataUrl : ''
         }))
       }));
       return {
@@ -7591,7 +7634,9 @@ function initGaAccessGate() {
           }
         }
         const fullPayload = buildCompactCloudPayload();
-        let { error } = await supabaseClient.from(SUPABASE_TABLE_NAME).upsert({ id: SUPABASE_ROW_ID, payload: fullPayload, updated_at: new Date().toISOString() });
+        const newIsoTs = new Date().toISOString();
+        let { error } = await supabaseClient.from(SUPABASE_TABLE_NAME).upsert({ id: SUPABASE_ROW_ID, payload: fullPayload, updated_at: newIsoTs });
+        if (!error) lastKnownRemoteUpdatedAt = newIsoTs;
         setElText('cloudSyncBadge', error ? '☁️ Sync Error' : '☁️ Online Sync');
         if (!error && !skipPreMerge) renderAllWorkspaceViews();
       } catch (err) {
@@ -7599,11 +7644,29 @@ function initGaAccessGate() {
       }
     }
 
-    async function pullStateFromSupabase() {
+    let lastKnownRemoteUpdatedAt = '';
+    async function pullStateFromSupabase(forceFull = false) {
       if (!supabaseClient || isApplyingRemoteSync) return;
       try {
-        const { data } = await supabaseClient.from(SUPABASE_TABLE_NAME).select('payload').eq('id', SUPABASE_ROW_ID).maybeSingle();
+        lastCloudPullAt = Date.now();
+        if (!forceFull && lastKnownRemoteUpdatedAt) {
+          const { data: meta } = await supabaseClient
+            .from(SUPABASE_TABLE_NAME)
+            .select('updated_at')
+            .eq('id', SUPABASE_ROW_ID)
+            .maybeSingle();
+          if (meta && meta.updated_at && meta.updated_at === lastKnownRemoteUpdatedAt) {
+            setElText('cloudSyncBadge', '☁️ Online Sync');
+            return;
+          }
+        }
+        const { data } = await supabaseClient
+          .from(SUPABASE_TABLE_NAME)
+          .select('payload, updated_at')
+          .eq('id', SUPABASE_ROW_ID)
+          .maybeSingle();
         if (data && data.payload) {
+          if (data.updated_at) lastKnownRemoteUpdatedAt = data.updated_at;
           applyRemoteWorkspacePayload(data.payload);
           setElText('cloudSyncBadge', '☁️ Online Sync');
         }
@@ -7629,16 +7692,25 @@ function initGaAccessGate() {
           .subscribe();
 
         clearInterval(cloudPullInterval);
-        cloudPullInterval = setInterval(pullStateFromSupabase, 5000);
+        cloudPullInterval = setInterval(() => {
+          if (document.visibilityState === 'visible') pullStateFromSupabase();
+        }, 60000);
       } catch (e) {
         setElText('cloudSyncBadge', '☁️ Cloud Error');
       }
     }
 
+    let lastCloudPullAt = 0;
+    const throttledPullStateFromSupabase = () => {
+      const now = Date.now();
+      if (now - lastCloudPullAt < 15000) return;
+      lastCloudPullAt = now;
+      pullStateFromSupabase();
+    };
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') pullStateFromSupabase();
+      if (document.visibilityState === 'visible') throttledPullStateFromSupabase();
     });
-    window.addEventListener('focus', () => pullStateFromSupabase());
+    window.addEventListener('focus', throttledPullStateFromSupabase);
 
     // =========================================================================
     // MODUL 1: OPERASIONAL GA PT. GEL (UNIT KHUSUS ATK SAJA)
@@ -8567,8 +8639,7 @@ function initGaAccessGate() {
         applyPpcSignatureDataUrl(roleKey, String(reader.result || ''));
         closeUniversalModal();
         showToast('Gambar tanda tangan berhasil dipasang di kotak PPC!', 'success');
-      };
-      reader.readAsDataURL(file);
+      });
     }
 
     function clearPpcSignature(roleKey) {
@@ -14167,9 +14238,8 @@ function initGaAccessGate() {
       const prog = getEl('ktpOcrProgressBox');
       if (prog) prog.classList.remove('hidden');
 
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const dataUrl = ev.target.result;
+      compressImageFile(file, 1000, 0.74, dataUrl => {
+        if (!dataUrl) return;
         currentKtpPhotoData = dataUrl;
         const img = getEl('ktpPhotoPreviewImg');
         if (img) {
@@ -16243,10 +16313,14 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
 
     async function readFileAsStoredDataUrl(file) {
       if (!file) return '';
+      if (file.size > 6 * 1024 * 1024) {
+        showToast('Ukuran file terlalu besar (maks. 6 MB). Silakan perkecil file terlebih dahulu.', 'warning');
+        return '';
+      }
       const isImage = String(file.type || '').startsWith('image/') || /\.(png|jpe?g|webp|bmp)$/i.test(file.name || '');
       if (isImage) {
         return await new Promise(resolve => {
-          compressImageFile(file, 1280, 0.82, dataUrl => resolve(dataUrl || ''));
+          compressImageFile(file, 1000, 0.72, dataUrl => resolve(dataUrl || ''));
         });
       }
       return await new Promise(resolve => {
