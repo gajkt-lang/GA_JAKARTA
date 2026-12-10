@@ -5352,10 +5352,9 @@
       setRoleElementVisible('modBtn-ticketing', canAccessTicketing);
       setRoleElementVisible('mobBtn-ticketing', canAccessTicketing);
       setRoleElementVisible('quickBtn-ticketing', canAccessTicketing);
-      ['input', 'rekap', 'pvr'].forEach(sub => {
+      ['input', 'rekap', 'pvr', 'ktp'].forEach(sub => {
         setRoleElementVisible(`sideTickBtn-${sub}`, isGa);
       });
-      setRoleElementVisible('sideTickBtn-ktp', isGa || isAnyHrd);
       setRoleElementVisible('sideTickBtn-request', canAccessTicketing);
       if (isAnyHrd) {
         ['input', 'rekap', 'pvr', 'ktp', 'request'].forEach(t => {
@@ -16668,9 +16667,7 @@ function initGaAccessGate() {
     }
 
     function switchMainTab(tabName) {
-      if (currentAccessRole === 'HRD_USER' || currentAccessRole === 'HRD_SITE') {
-        if (tabName !== 'request' && tabName !== 'ktp') tabName = 'request';
-      } else if (currentAccessRole === 'SITE_USER') {
+      if (currentAccessRole === 'HRD_USER' || currentAccessRole === 'HRD_SITE' || currentAccessRole === 'SITE_USER') {
         tabName = 'request';
       }
       ['input', 'rekap', 'pvr', 'ktp', 'request'].forEach(t => {
