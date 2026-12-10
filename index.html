@@ -1821,13 +1821,63 @@
                 </div>
                 <div>
                   <select id="filterTahun" onchange="renderRekapTable()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white font-bold text-blue-900">
-                    <option value="ALL">Semua Tahun</option>
+<option value="ALL">Semua Tahun</option>
                     <option value="2025">Tahun 2025</option>
                     <option value="2026">Tahun 2026</option>
                     <option value="2027">Tahun 2027</option>
                     <option value="2028">Tahun 2028</option>
                     <option value="2029">Tahun 2029</option>
                     <option value="2030">Tahun 2030</option>
+                    <option value="2031">Tahun 2031</option>
+                    <option value="2032">Tahun 2032</option>
+                    <option value="2033">Tahun 2033</option>
+                    <option value="2034">Tahun 2034</option>
+                    <option value="2035">Tahun 2035</option>
+                    <option value="2036">Tahun 2036</option>
+                    <option value="2037">Tahun 2037</option>
+                    <option value="2038">Tahun 2038</option>
+                    <option value="2039">Tahun 2039</option>
+                    <option value="2040">Tahun 2040</option>
+                    <option value="2041">Tahun 2041</option>
+                    <option value="2042">Tahun 2042</option>
+                    <option value="2043">Tahun 2043</option>
+                    <option value="2044">Tahun 2044</option>
+                    <option value="2045">Tahun 2045</option>
+                    <option value="2046">Tahun 2046</option>
+                    <option value="2047">Tahun 2047</option>
+                    <option value="2048">Tahun 2048</option>
+                    <option value="2049">Tahun 2049</option>
+                    <option value="2050">Tahun 2050</option>
+                    <option value="2051">Tahun 2051</option>
+                    <option value="2052">Tahun 2052</option>
+                    <option value="2053">Tahun 2053</option>
+                    <option value="2054">Tahun 2054</option>
+                    <option value="2055">Tahun 2055</option>
+                    <option value="2056">Tahun 2056</option>
+                    <option value="2057">Tahun 2057</option>
+                    <option value="2058">Tahun 2058</option>
+                    <option value="2059">Tahun 2059</option>
+                    <option value="2060">Tahun 2060</option>
+                    <option value="2061">Tahun 2061</option>
+                    <option value="2062">Tahun 2062</option>
+                    <option value="2063">Tahun 2063</option>
+                    <option value="2064">Tahun 2064</option>
+                    <option value="2065">Tahun 2065</option>
+                    <option value="2066">Tahun 2066</option>
+                    <option value="2067">Tahun 2067</option>
+                    <option value="2068">Tahun 2068</option>
+                    <option value="2069">Tahun 2069</option>
+                    <option value="2070">Tahun 2070</option>
+                    <option value="2071">Tahun 2071</option>
+                    <option value="2072">Tahun 2072</option>
+                    <option value="2073">Tahun 2073</option>
+                    <option value="2074">Tahun 2074</option>
+                    <option value="2075">Tahun 2075</option>
+                    <option value="2076">Tahun 2076</option>
+                    <option value="2077">Tahun 2077</option>
+                    <option value="2078">Tahun 2078</option>
+                    <option value="2079">Tahun 2079</option>
+                    <option value="2080">Tahun 2080</option>
                   </select>
                 </div>
                 <div>
@@ -2926,7 +2976,7 @@
                 <h2 id="ppcHeaderTitle" class="text-sm sm:text-base font-black text-white">PPC (Permintaan Pembayaran Cash) — GEL</h2>
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button type="button" onclick="loadSamplePpc()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-950 text-[11px] font-extrabold">+ Contoh PPC</button>
-                  <button type="button" onclick="exportPpcExcel()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">Excel (.XLSX)</button>
+                  <button type="button" onclick="openMonthlyPpcExportModal()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-2xs" title="Tarik Excel PPC Bulanan (Sheet PPC 001.. + REKAPAN)">📊 Rekap PPC Bulanan (.XLSX)</button>
                   <button type="button" onclick="window.print()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-extrabold border border-white/30">🖨️ Print PPC</button>
                 </div>
               </div>
@@ -3084,8 +3134,11 @@
                 </div>
 
                 <div>
-                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Catatan PPC (Tampil di Bagian Bawah Lembar PPC)</label>
-                  <textarea id="ppcCatatan" rows="2" oninput="renderPpcDraftPreview()" placeholder="Reimbursement Biaya Pembelian..." class="w-full p-2.5 text-xs border border-slate-300 rounded-xl bg-white font-medium"></textarea>
+                  <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                    <label class="block text-[11px] font-bold text-slate-700">Catatan PPC (Otomatis Merangkum Keterangan &amp; Bisa Diedit)</label>
+                    <button type="button" onclick="syncPpcCatatanFromItems(true)" class="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10px] font-extrabold border border-amber-300" title="Isi ulang otomatis dari daftar Keterangan di atas">↻ Rangkum Ulang</button>
+                  </div>
+                  <textarea id="ppcCatatan" rows="2" oninput="onPpcCatatanManualInput()" placeholder="Otomatis terisi rangkuman dari Keterangan pengajuan (bisa diedit manual)..." class="w-full p-2.5 text-xs border border-slate-300 rounded-xl bg-white font-medium"></textarea>
                 </div>
 
                 <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
@@ -3096,8 +3149,36 @@
                 </div>
               </form>
 
-              <!-- Daftar Riwayat Pengajuan PPC + Keterangan UNPAID / PAID & Edit Tanggal Pembayaran -->
-              <div class="px-4 sm:px-5 pb-5">
+              <!-- Filter Periode Bulan & Tahun + Daftar Riwayat Pengajuan PPC -->
+              <div class="px-4 sm:px-5 pb-5 space-y-2.5">
+                <div class="p-3 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[11px] font-extrabold text-amber-950">📅 Filter Periode PPC (Tampil Sesuai Bulan &amp; Tahun)</span>
+                    <span id="ppcFilterSummaryBadge" class="px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[10px] font-extrabold text-amber-900">0 Dokumen</span>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <select id="ppcFilterYear" onchange="onPpcPeriodFilterChange()" class="h-8 px-2.5 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-slate-900"></select>
+                    <select id="ppcFilterMonth" onchange="onPpcPeriodFilterChange()" class="h-8 px-2.5 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-slate-900">
+                      <option value="ALL">Semua Bulan (Full Year)</option>
+                      <option value="01">Januari (01)</option>
+                      <option value="02">Februari (02)</option>
+                      <option value="03">Maret (03)</option>
+                      <option value="04">April (04)</option>
+                      <option value="05">Mei (05)</option>
+                      <option value="06">Juni (06)</option>
+                      <option value="07">Juli (07)</option>
+                      <option value="08">Agustus (08)</option>
+                      <option value="09">September (09)</option>
+                      <option value="10">Oktober (10)</option>
+                      <option value="11">November (11)</option>
+                      <option value="12">Desember (12)</option>
+                    </select>
+                    <select id="ppcFilterPt" onchange="onPpcPeriodFilterChange()" class="h-8 px-2.5 text-xs border border-amber-300 rounded-xl bg-white font-bold text-slate-900">
+                      <option value="ALL">Semua PT</option>
+                    </select>
+                  </div>
+                </div>
+
                 <div class="overflow-x-auto rounded-2xl border border-slate-200">
                   <table class="w-full text-left border-collapse whitespace-nowrap text-xs">
                     <thead>
@@ -4207,7 +4288,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="text-xs font-black text-amber-300 uppercase">Filter Tahun:</span>
                   <select id="fasFilterYear" onchange="renderFasilitasViews()" class="h-9 px-3 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs font-extrabold">
-                    <option value="ALL">Semua Tahun</option>
+<option value="ALL">Semua Tahun</option>
                     <option value="2025">2025</option>
                     <option value="2026" selected>2026</option>
                     <option value="2027">2027</option>
@@ -4216,6 +4297,54 @@
                     <option value="2030">2030</option>
                     <option value="2031">2031</option>
                     <option value="2032">2032</option>
+                    <option value="2033">2033</option>
+                    <option value="2034">2034</option>
+                    <option value="2035">2035</option>
+                    <option value="2036">2036</option>
+                    <option value="2037">2037</option>
+                    <option value="2038">2038</option>
+                    <option value="2039">2039</option>
+                    <option value="2040">2040</option>
+                    <option value="2041">2041</option>
+                    <option value="2042">2042</option>
+                    <option value="2043">2043</option>
+                    <option value="2044">2044</option>
+                    <option value="2045">2045</option>
+                    <option value="2046">2046</option>
+                    <option value="2047">2047</option>
+                    <option value="2048">2048</option>
+                    <option value="2049">2049</option>
+                    <option value="2050">2050</option>
+                    <option value="2051">2051</option>
+                    <option value="2052">2052</option>
+                    <option value="2053">2053</option>
+                    <option value="2054">2054</option>
+                    <option value="2055">2055</option>
+                    <option value="2056">2056</option>
+                    <option value="2057">2057</option>
+                    <option value="2058">2058</option>
+                    <option value="2059">2059</option>
+                    <option value="2060">2060</option>
+                    <option value="2061">2061</option>
+                    <option value="2062">2062</option>
+                    <option value="2063">2063</option>
+                    <option value="2064">2064</option>
+                    <option value="2065">2065</option>
+                    <option value="2066">2066</option>
+                    <option value="2067">2067</option>
+                    <option value="2068">2068</option>
+                    <option value="2069">2069</option>
+                    <option value="2070">2070</option>
+                    <option value="2071">2071</option>
+                    <option value="2072">2072</option>
+                    <option value="2073">2073</option>
+                    <option value="2074">2074</option>
+                    <option value="2075">2075</option>
+                    <option value="2076">2076</option>
+                    <option value="2077">2077</option>
+                    <option value="2078">2078</option>
+                    <option value="2079">2079</option>
+                    <option value="2080">2080</option>
                     <option value="2033">2033</option>
                     <option value="2034">2034</option>
                     <option value="2035">2035</option>
@@ -9455,6 +9584,38 @@ function initGaAccessGate() {
       });
     }
 
+    let ppcCatatanManuallyEdited = false;
+
+    function buildAutoPpcCatatanSummary() {
+      const tbody = getEl('ppcInputItemsBody');
+      if (!tbody) return '';
+      const descs = Array.from(tbody.children)
+        .map(tr => String(tr.querySelector('.ppc-item-desc')?.value || '').trim())
+        .filter(Boolean);
+      if (!descs.length) return '';
+      if (descs.length === 1) return descs[0];
+      return descs.map((d, idx) => `${idx + 1}. ${d}`).join('; ');
+    }
+
+    function syncPpcCatatanFromItems(force = false) {
+      if (!force && ppcCatatanManuallyEdited) return;
+      const summary = buildAutoPpcCatatanSummary();
+      if (force) ppcCatatanManuallyEdited = false;
+      setElVal('ppcCatatan', summary);
+      if (force) {
+        activePpcPreviewIdx = -1;
+        renderPpcDraftPreview();
+      }
+    }
+
+    function onPpcCatatanManualInput() {
+      const cur = getElVal('ppcCatatan', '').trim();
+      const autoSum = buildAutoPpcCatatanSummary().trim();
+      ppcCatatanManuallyEdited = (cur !== '' && cur !== autoSum);
+      activePpcPreviewIdx = -1;
+      renderPpcDraftPreview();
+    }
+
     function recalcPpcDraftTotal() {
       const tbody = getEl('ppcInputItemsBody');
       if (!tbody) return;
@@ -9467,6 +9628,7 @@ function initGaAccessGate() {
         const subEl = tr.querySelector('.ppc-row-sub');
         if (subEl) subEl.textContent = formatRupiah(sub);
       });
+      syncPpcCatatanFromItems(false);
       const totals = computePpcTotals(
         subtotal,
         getElVal('ppcAdminFee', 0),
@@ -9498,6 +9660,7 @@ function initGaAccessGate() {
       setElVal('ppcPph15', '0');
       setElVal('ppcPph23', '0');
       setElVal('ppcPph22', '0');
+      ppcCatatanManuallyEdited = false;
       setElVal('ppcCatatan', '');
       ppcDraftSignatures = { maker: '', reviewer: '', approver: '' };
       activePpcPreviewIdx = -1;
@@ -9564,7 +9727,7 @@ function initGaAccessGate() {
         subtotal: totals.sub,
         total: totals.grandTotal,
         items,
-        catatan: getElVal('ppcCatatan', '').trim(),
+        catatan: getElVal('ppcCatatan', '').trim() || items.map((it, idx) => items.length > 1 ? `${idx + 1}. ${it.desc}` : it.desc).join('; '),
         maker: getElVal('ppcMaker', applicant).trim() || applicant,
         reviewer: getElVal('ppcReviewer', 'Eunike').trim() || 'Eunike',
         approver: getElVal('ppcApprover', 'Tony').trim() || 'Tony',
@@ -9577,6 +9740,11 @@ function initGaAccessGate() {
         _updatedAt: Date.now()
       });
 
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dt)) {
+        initPpcPeriodFilters();
+        setElVal('ppcFilterYear', dt.slice(0, 4));
+        setElVal('ppcFilterMonth', dt.slice(5, 7));
+      }
       saveStorage();
       resetPpcForm();
       activePpcPreviewIdx = 0;
@@ -9621,6 +9789,9 @@ function initGaAccessGate() {
         adminNote: '',
         _updatedAt: Date.now()
       });
+      initPpcPeriodFilters();
+      setElVal('ppcFilterYear', '2026');
+      setElVal('ppcFilterMonth', '11');
       saveStorage();
       activePpcPreviewIdx = 0;
       renderPpcTable();
@@ -9986,15 +10157,74 @@ function initGaAccessGate() {
     }
 
 
+    function initPpcPeriodFilters() {
+      const yrSel = getEl('ppcFilterYear');
+      const moSel = getEl('ppcFilterMonth');
+      const ptSel = getEl('ppcFilterPt');
+      const todayIso = getTodayIso();
+      const curYr = todayIso.slice(0, 4);
+      const curMo = todayIso.slice(5, 7);
+
+      if (yrSel && yrSel.options.length === 0) {
+        let opts = '<option value="ALL">Semua Tahun</option>';
+        for (let y = 2025; y <= 2080; y++) {
+          opts += `<option value="${y}" ${String(y) === curYr ? 'selected' : ''}>Tahun ${y}</option>`;
+        }
+        yrSel.innerHTML = opts;
+      }
+      if (moSel && !moSel.dataset.initialized) {
+        moSel.value = curMo;
+        moSel.dataset.initialized = '1';
+      }
+      if (ptSel && ptSel.options.length <= 1) {
+        ptSel.innerHTML = ['<option value="ALL">Semua PT</option>']
+          .concat(Object.keys(PT_FULL_INFO).map(code => `<option value="${code}">${code}</option>`))
+          .join('');
+      }
+    }
+
+    function onPpcPeriodFilterChange() {
+      activePpcPreviewIdx = -1;
+      renderPpcTable();
+    }
+
     function renderPpcTable() {
+      initPpcPeriodFilters();
       const tbody = getEl('ppcTableBody');
       if (!tbody) return;
-      tbody.innerHTML = ppcRecords.map((r, i) => {
+
+      const selYear = getElVal('ppcFilterYear', 'ALL');
+      const selMonth = getElVal('ppcFilterMonth', 'ALL');
+      const selPt = getElVal('ppcFilterPt', 'ALL');
+
+      const indexedFiltered = ppcRecords
+        .map((r, origIdx) => ({ r, origIdx }))
+        .filter(({ r }) => {
+          if (!r) return false;
+          const pt = String(r.pt || 'GEL').toUpperCase();
+          if (selPt !== 'ALL' && pt !== selPt) return false;
+          const d = String(r.date || '').slice(0, 10);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+            if (selYear !== 'ALL' && !d.startsWith(selYear)) return false;
+            if (selMonth !== 'ALL' && d.slice(5, 7) !== selMonth) return false;
+          } else if (selYear !== 'ALL' || selMonth !== 'ALL') {
+            return false;
+          }
+          return true;
+        });
+
+      const badgeEl = getEl('ppcFilterSummaryBadge');
+      if (badgeEl) {
+        const sumTotal = indexedFiltered.reduce((s, x) => s + (Number(x.r.total) || 0), 0);
+        badgeEl.textContent = `${indexedFiltered.length} PPC • ${formatRupiah(sumTotal)}`;
+      }
+
+      tbody.innerHTML = indexedFiltered.map(({ r, origIdx }, rowNum) => {
         const isPaid = r.statusBayar === 'PAID';
         const paidDateLabel = r.paidDate ? formatDateShort(r.paidDate) : '';
         return `
           <tr class="hover:bg-slate-50">
-            <td class="py-2 px-2.5 align-middle">${i + 1}</td>
+            <td class="py-2 px-2.5 align-middle">${rowNum + 1}</td>
             <td class="py-2 px-2.5 align-middle">${formatDateShort(r.date)}</td>
             <td class="py-2 px-2.5 align-middle">
               <div class="flex items-center gap-1.5">
@@ -10009,7 +10239,7 @@ function initGaAccessGate() {
             </td>
             <td class="py-2 px-2.5 text-center align-middle">
               <div class="flex flex-col items-center gap-1">
-                <button type="button" onclick="openEditPpcModal(${i})" class="px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold ${isPaid ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300'}" title="Klik untuk ubah UNPAID / PAID & Tanggal Pembayaran">
+                <button type="button" onclick="openEditPpcModal(${origIdx})" class="px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold ${isPaid ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300'}" title="Klik untuk ubah UNPAID / PAID & Tanggal Pembayaran">
                   ${isPaid ? 'PAID' : 'UNPAID'}
                 </button>
                 ${isPaid && paidDateLabel ? `<span class="text-[9.5px] font-bold text-emerald-700">Tgl Bayar: ${paidDateLabel}</span>` : `<span class="text-[9.5px] text-slate-400">Belum Dibayar</span>`}
@@ -10017,19 +10247,22 @@ function initGaAccessGate() {
             </td>
             <td class="py-2 px-2.5 text-center align-middle">
               <div class="flex items-center justify-center gap-1">
-                <button type="button" onclick="activePpcPreviewIdx=${i};renderPpcSheet(${i})" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold">Buka PPC</button>
-                <button type="button" onclick="openEditPpcModal(${i})" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10px] font-extrabold" title="Edit PPC, Pajak, Status UNPAID/PAID, Tanggal Pembayaran & Biaya Admin">✎ Edit</button>
-                <button type="button" onclick="markEntityDeleted('${r.id}');ppcRecords.splice(${i},1);saveStorage();renderPpcTable();" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-extrabold">Hapus</button>
+                <button type="button" onclick="activePpcPreviewIdx=${origIdx};renderPpcSheet(${origIdx})" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold">Buka PPC</button>
+                <button type="button" onclick="openEditPpcModal(${origIdx})" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10px] font-extrabold" title="Edit PPC, Pajak, Status UNPAID/PAID, Tanggal Pembayaran & Biaya Admin">✎ Edit</button>
+                <button type="button" onclick="markEntityDeleted('${r.id}');ppcRecords.splice(${origIdx},1);saveStorage();renderPpcTable();" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-extrabold">Hapus</button>
               </div>
             </td>
           </tr>
         `;
-      }).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada pengajuan PPC (Permintaan Pembayaran Cash).</td></tr>`;
+      }).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada pengajuan PPC pada bulan &amp; tahun yang dipilih.</td></tr>`;
 
-      if (ppcRecords.length) {
-        const idxToShow = (activePpcPreviewIdx >= 0 && ppcRecords[activePpcPreviewIdx]) ? activePpcPreviewIdx : 0;
+      if (indexedFiltered.length) {
+        const matchActive = indexedFiltered.find(x => x.origIdx === activePpcPreviewIdx);
+        const idxToShow = matchActive ? matchActive.origIdx : indexedFiltered[0].origIdx;
+        activePpcPreviewIdx = idxToShow;
         renderPpcSheet(idxToShow);
       } else {
+        activePpcPreviewIdx = -1;
         renderPpcDraftPreview();
       }
     }
@@ -10119,8 +10352,11 @@ function initGaAccessGate() {
               <input type="text" id="editPpcAdminNote" value="${escapeHtml(r.adminNote || '')}" placeholder="Misal: Biaya Admin Transfer Beda Bank Rp 6.500" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Catatan PPC</label>
-              <textarea id="editPpcCatatan" rows="2" class="w-full p-2.5 text-xs border border-slate-300 rounded-xl bg-white">${escapeHtml(r.catatan || '')}</textarea>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-bold text-slate-700">Catatan PPC (Bagian Bawah Lembar PPC)</label>
+                <button type="button" onclick="const r=ppcRecords[${idx}];if(r){const s=(r.items||[]).map((it,k)=>(r.items||[]).length>1?(k+1)+'. '+it.desc:it.desc).join('; ');setElVal('editPpcCatatan',s);}" class="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10px] font-extrabold border border-amber-300">↻ Rangkum dari Keterangan</button>
+              </div>
+              <textarea id="editPpcCatatan" rows="2" class="w-full p-2.5 text-xs border border-slate-300 rounded-xl bg-white font-medium">${escapeHtml(r.catatan || '')}</textarea>
             </div>
             <div class="flex justify-end gap-2 pt-2 border-t">
               <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
@@ -10367,34 +10603,533 @@ function initGaAccessGate() {
       requestAnimationFrame(fitPvrSheetsToViewport);
     }
 
-    function exportPpcExcel() {
-      if (typeof XLSX === 'undefined') return;
-      const rows = ppcRecords.map((r, i) => ({
-        'No.': i + 1,
-        'Entitas PT': r.pt || 'GEL',
-        'No. PPC': r.noDoc || '',
-        'Tanggal': r.date || '',
-        'Due Date': r.dueDate || '',
-        'Pengaju': r.applicant || '',
-        'Rekening A/N': r.rekName || '',
-        'No. Rekening': r.rekNo || '',
-        'Bank': r.rekBank || '',
-        'Subtotal': Number(r.subtotal) || 0,
-        'Biaya Admin Beda Bank': Number(r.adminFee) || 0,
-        'PPN 11%': Number(r.ppn11) || 0,
-        'PPH 21 (2.5%)': Number(r.pph21) || 0,
-        'PPH 15 (1.5%)': Number(r.pph15) || 0,
-        'PPH 23 (2%)': Number(r.pph23) || 0,
-        'PPH 22 (1.5%)': Number(r.pph22) || 0,
-        'Grand Total': Number(r.total) || 0,
-        'Status Bayar': r.statusBayar || 'UNPAID',
-        'Tanggal Pembayaran': r.paidDate || '',
-        'Catatan': r.catatan || ''
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'PPC_PEMBAYARAN_CASH');
-      XLSX.writeFile(wb, `PPC_Permintaan_Pembayaran_Cash_${getTodayIso()}.xlsx`);
+    function collectFilteredMonthlyPpcRecords(yearFilter, monthFilter, ptFilter = 'ALL', statusFilter = 'ALL') {
+      const list = (Array.isArray(ppcRecords) ? ppcRecords : []).filter(r => {
+        if (!r) return false;
+        const pt = String(r.pt || 'GEL').toUpperCase();
+        if (ptFilter !== 'ALL' && pt !== ptFilter) return false;
+        if (statusFilter !== 'ALL' && (r.statusBayar || 'UNPAID') !== statusFilter) return false;
+        const d = String(r.date || '').slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return yearFilter === 'ALL' && monthFilter === 'ALL';
+        if (yearFilter !== 'ALL' && !d.startsWith(yearFilter)) return false;
+        if (monthFilter !== 'ALL' && d.slice(5, 7) !== monthFilter) return false;
+        return true;
+      });
+      return [...list].sort((a, b) => {
+        const da = String(a.date || '');
+        const db = String(b.date || '');
+        if (da !== db) return da.localeCompare(db);
+        return String(a.noDoc || '').localeCompare(String(b.noDoc || ''));
+      });
+    }
+
+    function openMonthlyPpcExportModal() {
+      const todayIso = getTodayIso();
+      const defYear = todayIso.slice(0, 4);
+      const defMonth = todayIso.slice(5, 7);
+      const yearsSet = new Set([defYear]);
+      for (let y = 2025; y <= 2080; y++) yearsSet.add(String(y));
+      (Array.isArray(ppcRecords) ? ppcRecords : []).forEach(r => {
+        const d = String(r?.date || '').slice(0, 4);
+        if (/^\d{4}$/.test(d)) yearsSet.add(d);
+      });
+      const yearOpts = ['<option value="ALL">Semua Tahun</option>']
+        .concat(Array.from(yearsSet).sort().map(y => `<option value="${y}" ${y === defYear ? 'selected' : ''}>Tahun ${y}</option>`))
+        .join('');
+
+      const monthNames = [
+        ['01', '01 — Januari'], ['02', '02 — Februari'], ['03', '03 — Maret'], ['04', '04 — April'],
+        ['05', '05 — Mei'], ['06', '06 — Juni'], ['07', '07 — Juli'], ['08', '08 — Agustus'],
+        ['09', '09 — September'], ['10', '10 — Oktober'], ['11', '11 — November'], ['12', '12 — Desember']
+      ];
+      const monthOpts = ['<option value="ALL">Semua Bulan (Full Year)</option>']
+        .concat(monthNames.map(([mVal, mLabel]) => `<option value="${mVal}" ${mVal === defMonth ? 'selected' : ''}>${mLabel}</option>`))
+        .join('');
+
+      const ptOpts = ['<option value="ALL">Semua PT (Gabungan Semua Entitas)</option>']
+        .concat(Object.keys(PT_FULL_INFO).map(code => `<option value="${code}">${code} — ${escapeHtml(PT_FULL_INFO[code].fullName)}</option>`))
+        .join('');
+
+      openUniversalModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b pb-2.5">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-950 text-[10px] font-black">EXPORT REKAP PPC BULANAN (.XLSX)</span>
+              <h3 class="text-base font-black text-slate-900 mt-0.5">📊 Tarik Excel PPC per Bulan (Sheet PPC 001.. + REKAPAN)</h3>
+              <p class="text-xs text-slate-500">Setiap pengajuan PPC dibuatkan 1 sheet lengkap dengan Logo PT + sheet <b>REKAPAN</b> otomatis.</p>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tahun Periode *</label>
+              <select id="ppcExportYear" onchange="refreshMonthlyPpcExportPreview()" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold">${yearOpts}</select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Bulan Periode *</label>
+              <select id="ppcExportMonth" onchange="refreshMonthlyPpcExportPreview()" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold">${monthOpts}</select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Filter Entitas PT</label>
+              <select id="ppcExportPt" onchange="refreshMonthlyPpcExportPreview()" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold">${ptOpts}</select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Filter Status Bayar</label>
+              <select id="ppcExportStatus" onchange="refreshMonthlyPpcExportPreview()" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold">
+                <option value="ALL">Semua Status (PAID &amp; UNPAID)</option>
+                <option value="PAID">PAID Saja</option>
+                <option value="UNPAID">UNPAID Saja</option>
+              </select>
+            </div>
+          </div>
+          <div id="ppcMonthlyPreviewBox" class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 font-semibold"></div>
+          <div class="flex flex-wrap justify-end gap-2 pt-2 border-t">
+            <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Batal</button>
+            <button type="button" onclick="exportMonthlyPpcExcel()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
+              ⬇️ Download Excel PPC Bulanan (.XLSX)
+            </button>
+          </div>
+        </div>
+      `);
+      refreshMonthlyPpcExportPreview();
+    }
+
+    function refreshMonthlyPpcExportPreview() {
+      const yr = getElVal('ppcExportYear', '2026');
+      const mo = getElVal('ppcExportMonth', '12');
+      const pt = getElVal('ppcExportPt', 'ALL');
+      const st = getElVal('ppcExportStatus', 'ALL');
+      const list = collectFilteredMonthlyPpcRecords(yr, mo, pt, st);
+      const totalNom = list.reduce((s, r) => s + (Number(r.total) || 0), 0);
+      const totalAdm = list.reduce((s, r) => s + (Number(r.adminFee) || 0), 0);
+      const box = getEl('ppcMonthlyPreviewBox');
+      if (box) {
+        box.innerHTML = list.length
+          ? `✓ Ditemukan <b>${list.length} Dokumen PPC</b> (Sheet <b>PPC 001</b> s/d <b>PPC ${String(list.length).padStart(3, '0')}</b> + Sheet <b>REKAPAN</b>) • Total Nominal: <b>${formatRupiah(totalNom)}</b>${totalAdm > 0 ? ` • Total Biaya Admin: <b>${formatRupiah(totalAdm)}</b>` : ''}.`
+          : `⚠️ Belum ada data PPC pada periode & filter yang dipilih.`;
+      }
+    }
+
+    async function appendFormattedPpcWorksheet(wb, sheetName, rec, logoIdByPt) {
+      const ws = wb.addWorksheet(sheetName, {
+        pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1 }
+      });
+
+      ws.columns = [
+        { width: 6 },   // A: NO.
+        { width: 42 },  // B: KETERANGAN (kiri)
+        { width: 22 },  // C: KETERANGAN (kanan) / Label Pajak & Rekening
+        { width: 6 },   // D: QTY (kiri)
+        { width: 6 },   // E: QTY (kanan)
+        { width: 20 },  // F: HARGA
+        { width: 22 }   // G: JUMLAH
+      ];
+
+      const thinBorder = {
+        top: { style: 'thin', color: { argb: 'FF000000' } },
+        left: { style: 'thin', color: { argb: 'FF000000' } },
+        bottom: { style: 'thin', color: { argb: 'FF000000' } },
+        right: { style: 'thin', color: { argb: 'FF000000' } }
+      };
+      const thickBox = (top, bottom, left, right) => ({
+        top: top ? { style: 'medium', color: { argb: 'FF000000' } } : undefined,
+        bottom: bottom ? { style: 'medium', color: { argb: 'FF000000' } } : undefined,
+        left: left ? { style: 'medium', color: { argb: 'FF000000' } } : undefined,
+        right: right ? { style: 'medium', color: { argb: 'FF000000' } } : undefined
+      });
+      const rupiahFmt = '"Rp"\ #,##0;-"Rp"\ #,##0;"Rp"\ -';
+      const fontBase = (size = 11, bold = false, underline = false) => ({
+        name: 'Arial',
+        size,
+        bold,
+        underline
+      });
+
+      const ptCode = String(rec.pt || 'GEL').toUpperCase();
+      const ptInfo = PT_FULL_INFO[ptCode] || { fullName: 'PT. ' + ptCode };
+
+      // 1. Logo PT di pojok kiri atas (Baris 1-5)
+      for (let r = 1; r <= 5; r++) ws.getRow(r).height = 14;
+      const logoId = logoIdByPt[ptCode];
+      if (logoId !== undefined) {
+        ws.addImage(logoId, {
+          tl: { col: 0.15, row: 0.2 },
+          ext: { width: 235, height: 64 }
+        });
+      } else {
+        ws.getCell('A2').value = ptInfo.fullName;
+        ws.getCell('A2').font = fontBase(12, true);
+      }
+
+      // 2. Judul PERMINTAAN PEMBAYARAN CASH & Nomor PPC
+      ws.mergeCells('A7:G7');
+      ws.getCell('A7').value = 'PERMINTAAN PEMBAYARAN CASH';
+      ws.getCell('A7').font = fontBase(15, true, true);
+      ws.getCell('A7').alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(7).height = 22;
+
+      ws.mergeCells('A8:G8');
+      ws.getCell('A8').value = `NO : ${rec.noDoc || `${ptCode}/GA-III/PPC-____/XII/2026`}`;
+      ws.getCell('A8').font = fontBase(11, true);
+      ws.getCell('A8').alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(8).height = 18;
+      ws.getRow(9).height = 8;
+
+      // 3. Metadata Kepada / Dari / Departement / Tanggal / Due Date (Baris 10-14)
+      const metaRows = [
+        `Kepada                  : Finance ${ptInfo.fullName}`,
+        `Dari                         : ${rec.applicant || 'Charles Billy Sirait'}`,
+        `Departement      : ${rec.dept || 'General Affair'}`,
+        `Tanggal                 : ${formatDateIndo(rec.date || getTodayIso())}`,
+        `Due Date              : ${formatDateIndo(rec.dueDate || rec.date || getTodayIso())}`
+      ];
+      metaRows.forEach((txt, idx) => {
+        const rNum = 10 + idx;
+        ws.getCell(`A${rNum}`).value = txt;
+        ws.getCell(`A${rNum}`).font = fontBase(11, false);
+        ws.getCell(`A${rNum}`).alignment = { vertical: 'middle' };
+        ws.getRow(rNum).height = 17;
+      });
+      ws.getRow(15).height = 8;
+
+      ws.getCell('A16').value = 'Dengan ini kami mengajukan pembayaran untuk:';
+      ws.getCell('A16').font = fontBase(11, false);
+      ws.getRow(16).height = 18;
+
+      // 4. Header Tabel Utama (Baris 17)
+      ws.mergeCells('B17:C17');
+      ws.mergeCells('D17:E17');
+      ws.getCell('A17').value = 'NO.';
+      ws.getCell('B17').value = 'KETERANGAN';
+      ws.getCell('D17').value = 'QTY';
+      ws.getCell('F17').value = 'HARGA';
+      ws.getCell('G17').value = 'JUMLAH';
+      ws.getRow(17).height = 26;
+      for (let col = 1; col <= 7; col++) {
+        const c = ws.getCell(17, col);
+        c.font = fontBase(11, true);
+        c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        c.border = thinBorder;
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+      }
+
+      // 5. Baris Item PPC (mulai Baris 18)
+      const items = (Array.isArray(rec.items) && rec.items.length)
+        ? rec.items
+        : [{ desc: '-', qty: 1, price: Number(rec.subtotal) || Number(rec.total) || 0, subtotal: Number(rec.subtotal) || Number(rec.total) || 0 }];
+
+      const startItemRow = 18;
+      items.forEach((it, idx) => {
+        const rNum = startItemRow + idx;
+        ws.mergeCells(`B${rNum}:C${rNum}`);
+        ws.mergeCells(`D${rNum}:E${rNum}`);
+        const qty = Math.max(1, Number(it.qty) || 1);
+        const price = Number(it.price) || 0;
+        const descStr = String(it.desc || '-');
+        const estLines = Math.max(1, Math.ceil(descStr.length / 58));
+        ws.getRow(rNum).height = Math.max(24, estLines * 16 + 8);
+
+        ws.getCell(`A${rNum}`).value = idx + 1;
+        ws.getCell(`A${rNum}`).alignment = { horizontal: 'center', vertical: 'middle' };
+
+        ws.getCell(`B${rNum}`).value = descStr;
+        ws.getCell(`B${rNum}`).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+
+        ws.getCell(`D${rNum}`).value = qty;
+        ws.getCell(`D${rNum}`).alignment = { horizontal: 'center', vertical: 'middle' };
+
+        ws.getCell(`F${rNum}`).value = price;
+        ws.getCell(`F${rNum}`).numFmt = rupiahFmt;
+        ws.getCell(`F${rNum}`).alignment = { horizontal: 'right', vertical: 'middle' };
+
+        ws.getCell(`G${rNum}`).value = { formula: `D${rNum}*F${rNum}` };
+        ws.getCell(`G${rNum}`).numFmt = rupiahFmt;
+        ws.getCell(`G${rNum}`).alignment = { horizontal: 'right', vertical: 'middle' };
+
+        for (let col = 1; col <= 7; col++) {
+          const cell = ws.getCell(rNum, col);
+          cell.font = fontBase(col === 2 ? 10 : 11, col === 7);
+          cell.border = thinBorder;
+        }
+      });
+      const endItemRow = startItemRow + items.length - 1;
+
+      // 6. Baris SUBTOTAL, Pajak & GRAND TOTAL
+      const admVal = Number(rec.adminFee) || 0;
+      const summaryRows = [
+        { label: 'SUBTOTAL', formula: `SUM(G${startItemRow}:G${endItemRow})`, bold: true }
+      ];
+      if (admVal > 0) {
+        summaryRows.push({ label: 'BIAYA ADMIN', val: admVal, bold: false });
+      }
+      summaryRows.push(
+        { label: 'PPN 11%', val: Number(rec.ppn11) || 0, bold: false },
+        { label: 'PPH 21 (2.5%)', val: Number(rec.pph21) || 0, bold: false },
+        { label: 'PPH 15 (1.5%)', val: Number(rec.pph15) || 0, bold: false },
+        { label: 'PPH 23 (2%)', val: Number(rec.pph23) || 0, bold: false },
+        { label: 'PPH 22 (1.5%)', val: Number(rec.pph22) || 0, bold: false }
+      );
+
+      let curRow = endItemRow + 1;
+      const subRow = curRow;
+      let admRow = null;
+      let ppnRow = null;
+      let p21Row = null;
+      let p15Row = null;
+      let p23Row = null;
+      let p22Row = null;
+
+      summaryRows.forEach(sr => {
+        ws.mergeCells(`C${curRow}:F${curRow}`);
+        ws.getCell(`C${curRow}`).value = sr.label;
+        ws.getCell(`C${curRow}`).font = fontBase(11, sr.bold);
+        ws.getCell(`C${curRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+
+        const gCell = ws.getCell(`G${curRow}`);
+        if (sr.formula) {
+          gCell.value = { formula: sr.formula };
+        } else {
+          gCell.value = sr.val > 0 ? sr.val : null;
+        }
+        gCell.numFmt = rupiahFmt;
+        gCell.font = fontBase(10.5, sr.bold);
+        gCell.alignment = { horizontal: 'right', vertical: 'middle' };
+        ws.getRow(curRow).height = 17;
+
+        for (let col = 3; col <= 7; col++) {
+          ws.getCell(curRow, col).border = thinBorder;
+        }
+
+        if (sr.label === 'BIAYA ADMIN') admRow = curRow;
+        if (sr.label === 'PPN 11%') ppnRow = curRow;
+        if (sr.label === 'PPH 21 (2.5%)') p21Row = curRow;
+        if (sr.label === 'PPH 15 (1.5%)') p15Row = curRow;
+        if (sr.label === 'PPH 23 (2%)') p23Row = curRow;
+        if (sr.label === 'PPH 22 (1.5%)') p22Row = curRow;
+        curRow++;
+      });
+
+      const grandTotalRow = curRow;
+      ws.mergeCells(`C${grandTotalRow}:F${grandTotalRow}`);
+      ws.getCell(`C${grandTotalRow}`).value = 'GRAND TOTAL';
+      ws.getCell(`C${grandTotalRow}`).font = fontBase(11, true);
+      ws.getCell(`C${grandTotalRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+
+      const admPart = admRow ? `+G${admRow}` : '';
+      const gtCell = ws.getCell(`G${grandTotalRow}`);
+      gtCell.value = { formula: `G${subRow}${admPart}+(G${ppnRow}-G${p21Row}-G${p15Row}-G${p23Row}-G${p22Row})` };
+      gtCell.numFmt = rupiahFmt;
+      gtCell.font = fontBase(11, true);
+      gtCell.alignment = { horizontal: 'right', vertical: 'middle' };
+      ws.getRow(grandTotalRow).height = 19;
+      for (let col = 3; col <= 7; col++) {
+        ws.getCell(grandTotalRow, col).border = thinBorder;
+        ws.getCell(grandTotalRow, col).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+      }
+
+      // 7. Kotak KETERANGAN Rekening Tujuan (C..D merged dengan border tebal)
+      const rekBoxStart = grandTotalRow + 2;
+      const rekLines = [
+        'KETERANGAN :',
+        `REKENING A.N ${(rec.rekName || '-').toUpperCase()}`,
+        String(rec.rekNo || '-'),
+        String(rec.rekBank || '-').toUpperCase()
+      ];
+      rekLines.forEach((line, idx) => {
+        const rNum = rekBoxStart + idx;
+        ws.mergeCells(`C${rNum}:D${rNum}`);
+        ws.getCell(`C${rNum}`).value = line;
+        ws.getCell(`C${rNum}`).font = fontBase(10.5, true, idx === 0);
+        ws.getCell(`C${rNum}`).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+        ws.getRow(rNum).height = idx === 1 || idx === 3 ? 22 : 18;
+        const isTop = idx === 0;
+        const isBottom = idx === rekLines.length - 1;
+        ws.getCell(`C${rNum}`).border = thickBox(isTop, isBottom, true, false);
+        ws.getCell(`D${rNum}`).border = thickBox(isTop, isBottom, false, true);
+      });
+
+      // 8. Kotak Tanda Tangan 3 Kolom (Dibuat Oleh, Diketahui Oleh, Disetujui Oleh)
+      const signTitleRow = rekBoxStart + rekLines.length + 2;
+      const signNameRow = signTitleRow + 4;
+      ws.getRow(signTitleRow).height = 18;
+      ws.getRow(signNameRow - 1).height = 18;
+      ws.getRow(signNameRow).height = 18;
+
+      ws.getCell(`A${signTitleRow}`).value = 'Dibuat Oleh,';
+      ws.getCell(`A${signTitleRow}`).font = fontBase(11, false);
+      ws.getCell(`C${signTitleRow}`).value = 'Diketahui Oleh,';
+      ws.getCell(`C${signTitleRow}`).font = fontBase(11, false);
+      ws.getCell(`G${signTitleRow}`).value = 'Disetujui Oleh,';
+      ws.getCell(`G${signTitleRow}`).font = fontBase(11, false);
+
+      ws.getCell(`A${signNameRow - 1}`).value = '__________________';
+      ws.getCell(`C${signNameRow - 1}`).value = '______________';
+      ws.getCell(`G${signNameRow - 1}`).value = '______________';
+
+      ws.getCell(`A${signNameRow}`).value = rec.maker || rec.applicant || 'Charles Billy Sirait';
+      ws.getCell(`A${signNameRow}`).font = fontBase(11, true);
+      ws.getCell(`C${signNameRow}`).value = rec.reviewer || 'Eunike';
+      ws.getCell(`C${signNameRow}`).font = fontBase(11, true);
+      ws.getCell(`G${signNameRow}`).value = rec.approver || 'Tony';
+      ws.getCell(`G${signNameRow}`).font = fontBase(11, true);
+
+      return { grandTotalRow, rekNameRow: rekBoxStart + 1 };
+    }
+
+    async function exportMonthlyPpcExcel() {
+      const yr = getElVal('ppcExportYear', '2026');
+      const mo = getElVal('ppcExportMonth', '12');
+      const pt = getElVal('ppcExportPt', 'ALL');
+      const st = getElVal('ppcExportStatus', 'ALL');
+      const list = collectFilteredMonthlyPpcRecords(yr, mo, pt, st);
+
+      if (!list.length) {
+        showToast('Tidak ada data PPC pada periode tersebut untuk ditarik ke Excel.', 'warning');
+        return;
+      }
+
+      if (typeof ExcelJS === 'undefined') {
+        showToast('Library ExcelJS sedang dimuat, silakan coba sesaat lagi.', 'error');
+        return;
+      }
+
+      showToast(`⏳ Menyusun ${list.length} sheet PPC & REKAPAN ke Excel...`, 'info');
+      const wb = new ExcelJS.Workbook();
+      const thinBorder = {
+        top: { style: 'thin', color: { argb: 'FF000000' } },
+        left: { style: 'thin', color: { argb: 'FF000000' } },
+        bottom: { style: 'thin', color: { argb: 'FF000000' } },
+        right: { style: 'thin', color: { argb: 'FF000000' } }
+      };
+      const rupiahFmt = '"Rp"\ #,##0';
+
+      const logoIdByPt = {};
+      const uniquePts = Array.from(new Set(list.map(r => String(r.pt || 'GEL').toUpperCase())));
+      for (const pCode of uniquePts) {
+        const logoObj = await resolvePtLogoBase64ForExcel(pCode);
+        if (logoObj && logoObj.base64) {
+          logoIdByPt[pCode] = wb.addImage({ base64: logoObj.base64, extension: logoObj.extension });
+        }
+      }
+
+      const sheetRefs = [];
+      for (let idx = 0; idx < list.length; idx++) {
+        const rec = list[idx];
+        const sheetName = `PPC ${String(idx + 1).padStart(3, '0')}`;
+        const meta = await appendFormattedPpcWorksheet(wb, sheetName, rec, logoIdByPt);
+        sheetRefs.push({ sheetName, rec, meta });
+      }
+
+      // Sheet REKAPAN (persis kolom contoh gambar: No. | Tgl. Pengajuan | No. PPC | Keterangan | Nominal | Status Bayar | Tanggal Bayar | Nama | BIAYA ADMIN)
+      const wsRek = wb.addWorksheet('REKAPAN', {
+        pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+      });
+
+      const headers = ['No.', 'Tgl. Pengajuan', 'No. PPC', 'Keterangan', 'Nominal', 'Status Bayar', 'Tanggal Bayar', 'Nama', 'BIAYA ADMIN'];
+      const hdrRow = wsRek.getRow(1);
+      hdrRow.height = 30;
+      headers.forEach((h, i) => {
+        const c = hdrRow.getCell(i + 1);
+        c.value = h;
+        c.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF000000' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9D9D9' } };
+        c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        c.border = thinBorder;
+      });
+
+      sheetRefs.forEach(({ sheetName, rec, meta }, idx) => {
+        const rNum = 2 + idx;
+        const row = wsRek.getRow(rNum);
+        const items = Array.isArray(rec.items) ? rec.items : [];
+        const ketText = items.map(it => String(it.desc || '').trim()).filter(Boolean).join('; ') || rec.catatan || '-';
+        const isPaid = (rec.statusBayar === 'PAID');
+        const admNum = Number(rec.adminFee) || 0;
+        const namaPenerima = String(rec.rekName || rec.applicant || '-').trim().toUpperCase();
+
+        row.values = [
+          idx + 1,
+          formatDateIndo(rec.date || getTodayIso()),
+          rec.noDoc || '-',
+          ketText,
+          { formula: `'${sheetName}'!G${meta.grandTotalRow}` },
+          isPaid ? 'PAID' : 'UNPAID',
+          isPaid && rec.paidDate ? formatDateIndo(rec.paidDate) : '-',
+          namaPenerima,
+          admNum > 0 ? admNum : null
+        ];
+
+        const estLines = Math.max(1, Math.ceil(ketText.length / 64));
+        row.height = Math.max(26, estLines * 16 + 8);
+
+        [1, 2, 3, 6, 7].forEach(col => {
+          row.getCell(col).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        });
+        row.getCell(4).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+        row.getCell(8).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+
+        row.getCell(5).numFmt = rupiahFmt;
+        row.getCell(5).alignment = { horizontal: 'right', vertical: 'middle' };
+
+        row.getCell(9).numFmt = rupiahFmt;
+        row.getCell(9).alignment = { horizontal: 'right', vertical: 'middle' };
+
+        for (let col = 1; col <= 9; col++) {
+          const c = row.getCell(col);
+          c.font = {
+            name: 'Arial',
+            size: 10.5,
+            bold: (col === 5 || col === 6 || col === 8 || (col === 9 && admNum > 0))
+          };
+          if (col === 6 && isPaid) {
+            c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
+          }
+          c.border = thinBorder;
+        }
+      });
+
+      // Baris Total pada sheet REKAPAN
+      const endDataRow = 1 + sheetRefs.length;
+      const totRowNum = endDataRow + 1;
+      wsRek.mergeCells(`A${totRowNum}:D${totRowNum}`);
+      wsRek.getCell(`A${totRowNum}`).value = 'TOTAL PPC PERIODE INI';
+      wsRek.getCell(`A${totRowNum}`).alignment = { horizontal: 'center', vertical: 'middle' };
+      wsRek.getCell(`E${totRowNum}`).value = { formula: `SUM(E2:E${endDataRow})` };
+      wsRek.getCell(`E${totRowNum}`).numFmt = rupiahFmt;
+      wsRek.getCell(`E${totRowNum}`).alignment = { horizontal: 'right', vertical: 'middle' };
+      wsRek.getCell(`I${totRowNum}`).value = { formula: `SUM(I2:I${endDataRow})` };
+      wsRek.getCell(`I${totRowNum}`).numFmt = rupiahFmt;
+      wsRek.getCell(`I${totRowNum}`).alignment = { horizontal: 'right', vertical: 'middle' };
+      wsRek.getRow(totRowNum).height = 24;
+      for (let col = 1; col <= 9; col++) {
+        const c = wsRek.getCell(totRowNum, col);
+        c.font = { name: 'Arial', size: 10.5, bold: true };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E1F2' } };
+        c.border = thinBorder;
+      }
+
+      wsRek.columns = [
+        { width: 7 },   // No.
+        { width: 18 },  // Tgl. Pengajuan
+        { width: 28 },  // No. PPC
+        { width: 68 },  // Keterangan
+        { width: 19 },  // Nominal
+        { width: 15 },  // Status Bayar
+        { width: 18 },  // Tanggal Bayar
+        { width: 32 },  // Nama
+        { width: 16 }   // BIAYA ADMIN
+      ];
+
+      const periodTag = `${mo === 'ALL' ? 'ALL' : mo}-${yr === 'ALL' ? 'ALL' : yr}`;
+      const ptTag = pt === 'ALL' ? '' : `_${pt}`;
+      const outFileName = `PPC_${periodTag}${ptTag}.xlsx`;
+
+      const buf = await wb.xlsx.writeBuffer();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      a.download = outFileName;
+      a.click();
+      closeUniversalModal();
+      showToast(`✓ Berhasil menarik ${list.length} PPC ke ${outFileName} (Sheet PPC 001.. + REKAPAN)!`, 'success');
     }
 
         function toggleBulkPasteOpsModal(show) {
@@ -18045,10 +18780,8 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Tahun Periode *</label>
               <select id="combPvrExportYear" onchange="refreshCombinedPvrExportPreviewCount()" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold">
-                <option value="2026" ${curYear === '2026' ? 'selected' : ''}>2026</option>
-                <option value="2027" ${curYear === '2027' ? 'selected' : ''}>2027</option>
-                <option value="2025" ${curYear === '2025' ? 'selected' : ''}>2025</option>
                 <option value="ALL">Semua Tahun</option>
+                ${Array.from({ length: 56 }, (_, k) => String(2025 + k)).map(y => `<option value="${y}" ${curYear === y ? 'selected' : ''}>Tahun ${y}</option>`).join('')}
               </select>
             </div>
             <div>
