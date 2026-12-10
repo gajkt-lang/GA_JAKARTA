@@ -2357,8 +2357,8 @@
 
                   <form onsubmit="handleSaveKtpRecord(event)" class="space-y-3">
                     <div>
-                      <label class="block text-xs font-bold text-slate-700 mb-1">NIK (16 Digit Nomor Induk Kependudukan) *</label>
-                      <input type="text" id="ktpNikInput" required maxlength="16" placeholder="Contoh: 3174012345670001" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-xl bg-white font-mono font-black tracking-wider text-blue-900" />
+                      <label class="block text-xs font-bold text-slate-700 mb-1">NIK (16 Digit — Opsional jika KTP Belum Ada)</label>
+                      <input type="text" id="ktpNikInput" maxlength="16" placeholder="16 digit NIK atau kosongkan jika KTP menyusul..." class="w-full h-10 px-3 text-sm border border-slate-300 rounded-xl bg-white font-mono font-black tracking-wider text-blue-900" />
                     </div>
                     <div>
                       <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Sesuai KTP *</label>
@@ -2412,7 +2412,7 @@
                     <p class="text-xs text-slate-500">Menyimpan NIK, Nama Lengkap, dan Foto KTP untuk koreksi otomatis saat scan PDF tiket/hotel.</p>
                   </div>
                   <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="wipeAllKtpRecords()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm">
+                    <button type="button" id="btnWipeAllKtp" onclick="wipeAllKtpRecords()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm">
                       🗑️ Hapus Semua Data KTP
                     </button>
                     <button type="button" onclick="exportKtpExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
@@ -5352,9 +5352,10 @@
       setRoleElementVisible('modBtn-ticketing', canAccessTicketing);
       setRoleElementVisible('mobBtn-ticketing', canAccessTicketing);
       setRoleElementVisible('quickBtn-ticketing', canAccessTicketing);
-      ['input', 'rekap', 'pvr', 'ktp'].forEach(sub => {
+      ['input', 'rekap', 'pvr'].forEach(sub => {
         setRoleElementVisible(`sideTickBtn-${sub}`, isGa);
       });
+      setRoleElementVisible('sideTickBtn-ktp', isGa || isAnyHrd);
       setRoleElementVisible('sideTickBtn-request', canAccessTicketing);
       if (isAnyHrd) {
         ['input', 'rekap', 'pvr', 'ktp', 'request'].forEach(t => {
@@ -12516,6 +12517,136 @@ function initGaAccessGate() {
       }, 950, 0.8);
     }
 
+    let currentEditFasKtpPhoto = '';
+
+    function handleEditFasModalKtpSelect(files) {
+      if (!files || !files.length) return;
+      compressImageToDataUrl(files[0], url => {
+        currentEditFasKtpPhoto = url;
+        const img = getEl('editFasKtpPreviewImg');
+        if (img) {
+          img.src = url;
+          img.classList.remove('hidden');
+        }
+        setElText('editFasKtpStatusTxt', '✓ Foto KTP baru siap disimpan');
+      }, 950, 0.8);
+    }
+
+    function openEditFasilitasModal(recId) {
+      const r = fasilitasRecords.find(x => x.id === recId);
+      if (!r) return;
+      currentEditFasKtpPhoto = r.ktpPhoto || '';
+      const levels = ['HEAD', 'MANAGER', 'SUPERINTENDENT', 'SUPERVISOR', 'SENIOR STAFF', 'STAFF', 'FREELANCE', 'MAGANG / INTERNSHIP', 'MANAGEMENT TRAINEE'];
+      const lvlOpts = levels.map(l => `<option value="${l}" ${String(r.level || 'STAFF').toUpperCase() === l ? 'selected' : ''}>${l}</option>`).join('');
+      openUniversalModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b pb-2.5">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10px] font-black">EDIT DATA PEGAWAI &amp; KTP (HRD / GA)</span>
+              <h3 class="text-base font-black text-slate-900 mt-0.5">✎ Edit Data Karyawan: ${escapeHtml(r.nama)}</h3>
+              <p class="text-xs text-slate-500">Bisa langsung di-update sekarang meskipun NIK atau Foto KTP karyawan belum ada (dapat menyusul).</p>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+          </div>
+          <form onsubmit="saveEditFasilitasModal(event, '${r.id}')" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Pegawai *</label>
+                <input type="text" id="editFasNama" required value="${escapeHtml(r.nama || '')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Posisi / Jabatan *</label>
+                <input type="text" id="editFasPosisi" required value="${escapeHtml(r.posisi || '')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Level *</label>
+                <select id="editFasLevel" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold">${lvlOpts}</select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Departement *</label>
+                <input type="text" id="editFasDept" required value="${escapeHtml(r.departement || '')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Kantor / Anak Usaha *</label>
+                <input type="text" id="editFasKantor" required value="${escapeHtml(r.kantor || 'PT GEL - HEAD OFFICE')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tgl. Mulai Kerja (Join) *</label>
+                <input type="date" id="editFasTglMulai" required value="${escapeHtml(r.tglMulai || getTodayIso())}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Pegawai Baru / Replacement *</label>
+                <select id="editFasStatusJoin" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold">
+                  <option value="NEW" ${r.statusJoin !== 'REPLACEMENT' ? 'selected' : ''}>NEW (Pegawai Baru)</option>
+                  <option value="REPLACEMENT" ${r.statusJoin === 'REPLACEMENT' ? 'selected' : ''}>REPLACEMENT</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Akses Lantai Gedung</label>
+                <input type="text" id="editFasAksesLantai" value="${escapeHtml(r.aksesLantai || 'LT 6, 26, 29, 30')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">NIK KTP (Opsional — Bisa Menyusul)</label>
+                <input type="text" id="editFasNikKtp" maxlength="16" value="${escapeHtml(r.nikKtp || '')}" placeholder="Isi 16 digit NIK atau kosongkan..." class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Alamat Domisili / KTP (Opsional)</label>
+                <input type="text" id="editFasAlamatKtp" value="${escapeHtml(r.alamatKtp || '')}" placeholder="Alamat karyawan..." class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white" />
+              </div>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-950">🪪 Lampiran Foto KTP (Opsional — Tetap Bisa Simpan Tanpa KTP)</span>
+                <div class="flex items-center gap-1.5">
+                  <label class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-extrabold cursor-pointer">
+                    📁 ${r.ktpPhoto ? 'Ganti Foto KTP' : 'Upload Foto KTP'}
+                    <input type="file" accept="image/*" onchange="handleEditFasModalKtpSelect(this.files)" class="hidden" />
+                  </label>
+                  ${r.ktpPhoto ? `<button type="button" onclick="currentEditFasKtpPhoto='';getEl('editFasKtpPreviewImg')?.classList.add('hidden');setElText('editFasKtpStatusTxt','Foto KTP dihapus');" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-800 text-[11px] font-bold">Hapus Foto</button>` : ''}
+                </div>
+              </div>
+              <img id="editFasKtpPreviewImg" src="${r.ktpPhoto || ''}" alt="Preview KTP" class="${r.ktpPhoto ? '' : 'hidden'} max-h-40 rounded-xl border border-slate-300 object-contain mx-auto" />
+              <div id="editFasKtpStatusTxt" class="text-[11px] font-semibold text-slate-600">${r.ktpPhoto ? '✓ Foto KTP sudah terlampir' : 'KTP belum diunggah — data tetap dapat disimpan & diperbarui kapan saja.'}</div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t">
+              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Batal</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">✓ Simpan Pembaruan Pegawai</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function saveEditFasilitasModal(e, recId) {
+      e.preventDefault();
+      const r = fasilitasRecords.find(x => x.id === recId);
+      if (!r) return;
+      const tgl = getElVal('editFasTglMulai', r.tglMulai || getTodayIso());
+      const mIdx = tgl && tgl.length >= 7 ? parseInt(tgl.slice(5, 7), 10) - 1 : new Date().getMonth();
+      const monthNames = ['JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI', 'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'];
+
+      r.nama = getElVal('editFasNama', r.nama).trim();
+      r.posisi = getElVal('editFasPosisi', r.posisi).trim();
+      r.level = getElVal('editFasLevel', r.level || 'STAFF').trim();
+      r.departement = getElVal('editFasDept', r.departement).trim();
+      r.kantor = getElVal('editFasKantor', r.kantor).trim();
+      r.tglMulai = tgl;
+      r.bulanJoin = monthNames[mIdx] || r.bulanJoin || 'NOVEMBER';
+      r.statusJoin = getElVal('editFasStatusJoin', r.statusJoin || 'NEW');
+      r.aksesLantai = getElVal('editFasAksesLantai', r.aksesLantai || 'LT 6, 26, 29, 30').trim().toUpperCase();
+      r.nikKtp = getElVal('editFasNikKtp', '').replace(/\D/g, '');
+      r.alamatKtp = getElVal('editFasAlamatKtp', '').trim();
+      r.ktpPhoto = currentEditFasKtpPhoto;
+      r._updatedAt = Date.now();
+
+      saveStorage();
+      closeUniversalModal();
+      renderFasilitasViews();
+      showToast(`Data pegawai ${r.nama} berhasil diperbarui!`, 'success');
+    }
+
     function handleSaveFasilitas(e) {
       e.preventDefault();
       const tgl = getElVal('fasTglMulai', getTodayIso());
@@ -12762,7 +12893,10 @@ function initGaAccessGate() {
             <input type="text" value="${escapeHtml(r.keterangan || '')}" onchange="updateFasNikAlamatInline('${r.id}','keterangan',this.value)" placeholder="Tulis keterangan..." class="h-7 px-2 text-[11px] border border-slate-200 rounded-lg bg-slate-50 w-36 focus:bg-white focus:border-amber-400" />
           </td>` : ''}
           <td class="py-2 px-2.5 text-center">
-            <button type="button" onclick="markEntityDeleted('${r.id}');fasilitasRecords=fasilitasRecords.filter(x=>x.id!=='${r.id}');saveStorage();renderFasilitasViews();" class="px-2 py-1 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">Hapus</button>
+            <div class="flex items-center justify-center gap-1">
+              <button type="button" onclick="openEditFasilitasModal('${r.id}')" class="px-2 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10px] font-extrabold" title="Edit Data Pegawai & KTP (Bisa update walau KTP belum ada)">✎ Edit</button>
+              <button type="button" onclick="markEntityDeleted('${r.id}');fasilitasRecords=fasilitasRecords.filter(x=>x.id!=='${r.id}');saveStorage();renderFasilitasViews();" class="px-2 py-1 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">Hapus</button>
+            </div>
           </td>
         </tr>
       `).join('') || `<tr><td colspan="${currentAccessRole === 'GA_ADMIN' ? 12 : 11}" class="py-6 text-center text-slate-400">Tidak ada data pegawai baru pada filter ini.</td></tr>`;
@@ -16279,20 +16413,27 @@ function initGaAccessGate() {
       e.preventDefault();
       const nik = getElVal('ktpNikInput', '').replace(/\D/g, '');
       const nama = getElVal('ktpNameInput', '').trim().toUpperCase();
-      if (nik.length !== 16) {
-        showToast('NIK harus tepat 16 digit angka!', 'warning');
+      if (!nama) {
+        showToast('Nama lengkap karyawan wajib diisi!', 'warning');
         return;
       }
-      const existingIdx = ktpRecords.findIndex(k => k.nik === nik);
+      if (nik.length > 0 && nik.length !== 16) {
+        showToast('Jika diisi, NIK harus tepat 16 digit angka (atau kosongkan jika KTP menyusul).', 'warning');
+        return;
+      }
+      const existingIdx = nik
+        ? ktpRecords.findIndex(k => String(k.nik || '').trim() === nik)
+        : ktpRecords.findIndex(k => String(k.nama || '').trim().toUpperCase() === nama && String(k.pt || '').toUpperCase() === getElVal('ktpPtSelect', 'GEL').toUpperCase());
+      const prev = existingIdx >= 0 ? ktpRecords[existingIdx] : null;
       const entry = {
-        id: existingIdx >= 0 ? ktpRecords[existingIdx].id : 'KTP-' + Date.now(),
-        nik,
+        id: prev ? prev.id : 'KTP-' + Date.now(),
+        nik: nik || (prev?.nik || ''),
         nama,
         gender: getElVal('ktpGenderSelect', 'LAKI-LAKI'),
         pt: getElVal('ktpPtSelect', 'GEL'),
         role: getElVal('ktpRoleInput', '').trim(),
-        photo: currentKtpPhotoData,
-        facePhoto: currentKtpFaceData,
+        photo: currentKtpPhotoData || (prev?.photo || ''),
+        facePhoto: currentKtpFaceData || (prev?.facePhoto || ''),
         _updatedAt: Date.now()
       };
       if (existingIdx >= 0) ktpRecords[existingIdx] = entry;
@@ -16301,7 +16442,122 @@ function initGaAccessGate() {
       renderKtpTable();
       syncKtpQuickSelectOptions();
       resetKtpScannerForm();
-      showToast(`Data KTP a/n ${nama} (${nik}) tersimpan permanen!`, 'success');
+      showToast(`Data karyawan a/n ${nama}${nik ? ` (${nik})` : ' (KTP Menyusul)'} tersimpan!`, 'success');
+    }
+
+    let currentEditModalKtpPhoto = '';
+
+    function handleEditKtpModalPhotoSelect(files) {
+      if (!files || !files.length) return;
+      compressImageToDataUrl(files[0], url => {
+        currentEditModalKtpPhoto = url;
+        const img = getEl('editKtpModalPhotoPreview');
+        if (img) {
+          img.src = url;
+          img.classList.remove('hidden');
+        }
+        setElText('editKtpModalPhotoStatus', '✓ Foto KTP baru siap disimpan');
+      }, 950, 0.8);
+    }
+
+    function openEditKtpModal(idVal, nikVal) {
+      const idClean = String(idVal || '').trim();
+      const nikClean = String(nikVal || '').trim();
+      const rec = ktpRecords.find(k => (idClean && String(k.id || '') === idClean) || (nikClean && String(k.nik || '') === nikClean));
+      if (!rec) return;
+      currentEditModalKtpPhoto = rec.photo || '';
+      const ptOpts = Object.keys(PT_FULL_INFO).map(code =>
+        `<option value="${code}" ${code === (rec.pt || 'GEL') ? 'selected' : ''}>${code} — ${escapeHtml(PT_FULL_INFO[code].fullName)}</option>`
+      ).join('');
+      openUniversalModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b pb-2.5">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10px] font-black">EDIT DATA KARYAWAN &amp; KTP</span>
+              <h3 class="text-base font-black text-slate-900 mt-0.5">✎ Edit Data &amp; Foto KTP Karyawan</h3>
+              <p class="text-xs text-slate-500">Bisa langsung simpan pembaruan data meskipun NIK atau Foto KTP belum tersedia.</p>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+          </div>
+          <form onsubmit="saveEditKtpModal(event, '${escapeHtml(rec.id || '')}', '${escapeHtml(rec.nik || '')}')" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Karyawan *</label>
+                <input type="text" id="editKtpModalNama" required value="${escapeHtml(rec.nama || '')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">NIK (16 Digit — Opsional / Bisa Menyusul)</label>
+                <input type="text" id="editKtpModalNik" maxlength="16" value="${escapeHtml(rec.nik || '')}" placeholder="Kosongkan jika KTP belum ada..." class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono font-black text-blue-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Kelamin *</label>
+                <select id="editKtpModalGender" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold">
+                  <option value="LAKI-LAKI" ${rec.gender !== 'PEREMPUAN' ? 'selected' : ''}>LAKI-LAKI / MALE (Mr.)</option>
+                  <option value="PEREMPUAN" ${rec.gender === 'PEREMPUAN' ? 'selected' : ''}>PEREMPUAN / FEMALE (Mrs.)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Entitas PT *</label>
+                <select id="editKtpModalPt" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold">${ptOpts}</select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Jabatan / Divisi (Opsional)</label>
+                <input type="text" id="editKtpModalRole" value="${escapeHtml(rec.role || '')}" placeholder="Contoh: Supervisor Site" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+              </div>
+            </div>
+            <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-950">🪪 Foto KTP Karyawan (Opsional — Bisa Diunggah Belakangan)</span>
+                <div class="flex items-center gap-1.5">
+                  <label class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-extrabold cursor-pointer">
+                    📁 ${rec.photo ? 'Ganti Foto KTP' : 'Upload Foto KTP'}
+                    <input type="file" accept="image/*" onchange="handleEditKtpModalPhotoSelect(this.files)" class="hidden" />
+                  </label>
+                  ${rec.photo ? `<button type="button" onclick="currentEditModalKtpPhoto='';getEl('editKtpModalPhotoPreview')?.classList.add('hidden');setElText('editKtpModalPhotoStatus','Foto KTP dihapus');" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-800 text-[11px] font-bold">Hapus Foto</button>` : ''}
+                </div>
+              </div>
+              <img id="editKtpModalPhotoPreview" src="${rec.photo || ''}" alt="Preview KTP" class="${rec.photo ? '' : 'hidden'} max-h-40 rounded-xl border border-slate-300 object-contain mx-auto" />
+              <div id="editKtpModalPhotoStatus" class="text-[11px] font-semibold text-slate-600">${rec.photo ? '✓ Foto KTP tersimpan' : 'Belum ada foto KTP (tetap bisa simpan pembaruan data)'}</div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t">
+              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Batal</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">✓ Simpan Perubahan</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function saveEditKtpModal(e, idVal, oldNik) {
+      e.preventDefault();
+      const idClean = String(idVal || '').trim();
+      const nikClean = String(oldNik || '').trim();
+      const idx = ktpRecords.findIndex(k => (idClean && String(k.id || '') === idClean) || (nikClean && String(k.nik || '') === nikClean));
+      if (idx < 0) return;
+      const newNik = getElVal('editKtpModalNik', '').replace(/\D/g, '');
+      const newNama = getElVal('editKtpModalNama', '').trim().toUpperCase();
+      if (!newNama) {
+        showToast('Nama lengkap wajib diisi!', 'warning');
+        return;
+      }
+      if (newNik.length > 0 && newNik.length !== 16) {
+        showToast('Jika diisi, NIK harus tepat 16 digit angka (atau kosongkan jika KTP menyusul).', 'warning');
+        return;
+      }
+      ktpRecords[idx] = {
+        ...ktpRecords[idx],
+        nik: newNik,
+        nama: newNama,
+        gender: getElVal('editKtpModalGender', 'LAKI-LAKI'),
+        pt: getElVal('editKtpModalPt', 'GEL'),
+        role: getElVal('editKtpModalRole', '').trim(),
+        photo: currentEditModalKtpPhoto,
+        _updatedAt: Date.now()
+      };
+      saveStorage();
+      closeUniversalModal();
+      renderKtpTable();
+      showToast(`Data karyawan a/n ${newNama} berhasil diperbarui!`, 'success');
     }
 
     function useScannedKtpForBooking() {
@@ -16322,6 +16578,8 @@ function initGaAccessGate() {
 
     function renderKtpTable() {
       const tbody = getEl('ktpTableBody');
+      const wipeBtn = getEl('btnWipeAllKtp');
+      if (wipeBtn) wipeBtn.classList.toggle('hidden', currentAccessRole !== 'GA_ADMIN');
       syncKtpQuickSelectOptions();
       updateNavBadge();
       if (!tbody) return;
@@ -16333,15 +16591,18 @@ function initGaAccessGate() {
           <td class="py-2.5 px-3">
             <div class="flex items-center gap-1.5">
               ${k.facePhoto ? `<img src="${k.facePhoto}" class="w-9 h-10 object-cover rounded border border-amber-400"/>` : ''}
-              ${k.photo ? `<img src="${k.photo}" class="w-14 h-10 object-cover rounded border border-slate-300"/>` : '<span class="text-slate-400">-</span>'}
+              ${k.photo ? `<img src="${k.photo}" class="w-14 h-10 object-cover rounded border border-slate-300"/>` : '<span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">KTP Menyusul</span>'}
             </div>
           </td>
-          <td class="py-2.5 px-3 font-mono font-black text-blue-900">${escapeHtml(k.nik)}</td>
+          <td class="py-2.5 px-3 font-mono font-black text-blue-900">${k.nik ? escapeHtml(k.nik) : '<span class="text-slate-400 font-sans font-semibold italic text-[11px]">Belum ada NIK</span>'}</td>
           <td class="py-2.5 px-3 font-extrabold uppercase">${escapeHtml(k.nama)}</td>
           <td class="py-2.5 px-3">${escapeHtml(k.gender)}</td>
           <td class="py-2.5 px-3"><b>${escapeHtml(k.pt)}</b><div class="text-[10px] text-slate-500">${escapeHtml(k.role || '-')}</div></td>
           <td class="py-2.5 px-3 text-center">
-            <button type="button" onclick="deleteKtpRecord('${escapeHtml(k.nik || '')}', '${escapeHtml(k.id || '')}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10.5px] font-extrabold">🗑️ Hapus</button>
+            <div class="flex items-center justify-center gap-1.5">
+              <button type="button" onclick="openEditKtpModal('${escapeHtml(k.id || '')}', '${escapeHtml(k.nik || '')}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10.5px] font-extrabold">✎ Edit</button>
+              <button type="button" onclick="deleteKtpRecord('${escapeHtml(k.nik || '')}', '${escapeHtml(k.id || '')}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10.5px] font-extrabold">🗑️ Hapus</button>
+            </div>
           </td>
         </tr>
       `).join('') || `<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada database KTP tersimpan.</td></tr>`;
@@ -16407,7 +16668,9 @@ function initGaAccessGate() {
     }
 
     function switchMainTab(tabName) {
-      if (currentAccessRole === 'HRD_USER' || currentAccessRole === 'HRD_SITE' || currentAccessRole === 'SITE_USER') {
+      if (currentAccessRole === 'HRD_USER' || currentAccessRole === 'HRD_SITE') {
+        if (tabName !== 'request' && tabName !== 'ktp') tabName = 'request';
+      } else if (currentAccessRole === 'SITE_USER') {
         tabName = 'request';
       }
       ['input', 'rekap', 'pvr', 'ktp', 'request'].forEach(t => {
