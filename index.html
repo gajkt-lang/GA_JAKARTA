@@ -306,6 +306,121 @@
       text-align: center;
     }
 
+    /* Mode Padat Otomatis (6-9 Keterangan Muat 1 Halaman A4 Penuh Saat Print / PDF) */
+    .pvr-a4-sheet.pvr-compact-a4,
+    .pvr-paper.pvr-compact-a4 {
+      padding: 7.5mm 10mm !important;
+      font-size: 8.4pt !important;
+      line-height: 1.16 !important;
+    }
+    .pvr-compact-a4 #pvrKopHeader,
+    .pvr-compact-a4 #opsGelKopContainer {
+      padding-bottom: 4px !important;
+      margin-bottom: 5px !important;
+    }
+    .pvr-compact-a4 #pvrKopHeader img,
+    .pvr-compact-a4 #opsGelKopContainer img {
+      max-height: 38px !important;
+    }
+    .pvr-compact-a4 .text-center.mb-4 {
+      margin-bottom: 5px !important;
+    }
+    .pvr-compact-a4 table.mb-3 {
+      margin-bottom: 5px !important;
+      font-size: 8.3pt !important;
+    }
+    .pvr-compact-a4 table.mb-3 td {
+      padding-top: 1px !important;
+      padding-bottom: 1px !important;
+    }
+    .pvr-compact-a4 .pvr-table {
+      font-size: 7.9pt !important;
+      line-height: 1.13 !important;
+    }
+    .pvr-compact-a4 .pvr-table th,
+    .pvr-compact-a4 .pvr-table td {
+      padding: 2.2px 5px !important;
+    }
+    .pvr-compact-a4 .pvr-table.mt-4 {
+      margin-top: 5px !important;
+    }
+    .pvr-compact-a4 #docSignMakerCell,
+    .pvr-compact-a4 #docSignReviewerCell,
+    .pvr-compact-a4 #docSignApproverCell,
+    .pvr-compact-a4 #opsDocMakerSignCell,
+    .pvr-compact-a4 #opsDocReviewerSignCell,
+    .pvr-compact-a4 #opsDocApproverSignCell {
+      height: 42px !important;
+    }
+    .pvr-compact-a4 #docSignMakerCell img,
+    .pvr-compact-a4 #docSignReviewerCell img,
+    .pvr-compact-a4 #docSignApproverCell img,
+    .pvr-compact-a4 #opsDocMakerSignCell img,
+    .pvr-compact-a4 #opsDocReviewerSignCell img,
+    .pvr-compact-a4 #opsDocApproverSignCell img {
+      max-height: 36px !important;
+    }
+
+    /* Mode Ultra-Padat (10-15 Keterangan Muat 1 Halaman A4 Penuh Saat Print / PDF) */
+    .pvr-a4-sheet.pvr-ultra-compact-a4,
+    .pvr-paper.pvr-ultra-compact-a4 {
+      padding: 5.5mm 8.5mm !important;
+      font-size: 7.5pt !important;
+      line-height: 1.1 !important;
+    }
+    .pvr-ultra-compact-a4 #pvrKopHeader,
+    .pvr-ultra-compact-a4 #opsGelKopContainer {
+      padding-bottom: 2px !important;
+      margin-bottom: 3px !important;
+    }
+    .pvr-ultra-compact-a4 #pvrKopHeader img,
+    .pvr-ultra-compact-a4 #opsGelKopContainer img {
+      max-height: 32px !important;
+    }
+    .pvr-ultra-compact-a4 .text-center.mb-4 {
+      margin-bottom: 3px !important;
+    }
+    .pvr-ultra-compact-a4 table.mb-3 {
+      margin-bottom: 3px !important;
+      font-size: 7.5pt !important;
+    }
+    .pvr-ultra-compact-a4 table.mb-3 td {
+      padding-top: 0.5px !important;
+      padding-bottom: 0.5px !important;
+    }
+    .pvr-ultra-compact-a4 p.mb-2,
+    .pvr-ultra-compact-a4 div.mb-2 {
+      margin-bottom: 3px !important;
+      font-size: 7.5pt !important;
+    }
+    .pvr-ultra-compact-a4 .pvr-table {
+      font-size: 7.1pt !important;
+      line-height: 1.08 !important;
+    }
+    .pvr-ultra-compact-a4 .pvr-table th,
+    .pvr-ultra-compact-a4 .pvr-table td {
+      padding: 1.6px 4px !important;
+    }
+    .pvr-ultra-compact-a4 .pvr-table.mt-4 {
+      margin-top: 4px !important;
+    }
+    .pvr-ultra-compact-a4 #docSignMakerCell,
+    .pvr-ultra-compact-a4 #docSignReviewerCell,
+    .pvr-ultra-compact-a4 #docSignApproverCell,
+    .pvr-ultra-compact-a4 #opsDocMakerSignCell,
+    .pvr-ultra-compact-a4 #opsDocReviewerSignCell,
+    .pvr-ultra-compact-a4 #opsDocApproverSignCell {
+      height: 34px !important;
+    }
+    .pvr-ultra-compact-a4 #docSignMakerCell img,
+    .pvr-ultra-compact-a4 #docSignReviewerCell img,
+    .pvr-ultra-compact-a4 #docSignApproverCell img,
+    .pvr-ultra-compact-a4 #opsDocMakerSignCell img,
+    .pvr-ultra-compact-a4 #opsDocReviewerSignCell img,
+    .pvr-ultra-compact-a4 #opsDocApproverSignCell img {
+      max-height: 28px !important;
+    }
+
     [contenteditable="true"]:hover {
       background-color: #fef9c3;
       outline: 1px dashed #ca8a04;
@@ -414,14 +529,26 @@
         height: auto !important;
         margin: 0 !important;
       }
+      @page {
+        size: A4 portrait;
+        margin: 5mm 6mm;
+      }
       .pvr-a4-sheet, .pvr-paper {
         border: none !important;
         border-radius: 0 !important;
         box-shadow: none !important;
         margin: 0 !important;
-        padding: 10mm 12mm !important;
+        padding: 3mm 4mm !important;
         width: 100% !important;
         min-height: auto !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      .pvr-table tr,
+      .pvr-table td,
+      .pvr-table th {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
       .ka-a4-letterhead-sheet,
       .ka-ktp-attachment-page {
@@ -1730,6 +1857,9 @@
                     <button type="button" onclick="exportAllPtsPvrExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">
                       Semua PT (.XLSX)
                     </button>
+                    <button type="button" onclick="openCombinedMonthlyPvrExportModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shadow-xs" title="Kumpulkan & Tarik Semua PVR Tiketing + Operasional GA per Periode Bulan ke 1 File Excel Lengkap dengan Logo PT">
+                      📊 Rekap PVR Bulanan (.XLSX)
+                    </button>
                   </div>
                 </div>
 
@@ -1935,7 +2065,7 @@
                     <label class="text-xs font-extrabold text-slate-800">DESKRIPSI PVR</label>
                     <button type="button" onclick="regeneratePvrDeskripsiBtn()" class="text-[11px] font-extrabold text-blue-600 hover:underline">Generate Ulang</button>
                   </div>
-                  <input type="text" id="pvrDeskripsiInput" oninput="customPvrDeskripsiEdited = true; syncPvrMetaInputs();" class="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl bg-white font-medium" />
+                  <input type="text" id="pvrDeskripsiInput" oninput="customPvrDeskripsiEdited = true; syncPvrMetaInputs(); persistCurrentTicketingPvrDeskripsi();" class="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl bg-white font-medium" />
                 </div>
 
                 <!-- DATA HASIL PVR YANG SUDAH DIAJUKAN (BISA MUAT KE A4 & DOWNLOAD PDF LANGSUNG) -->
@@ -1943,8 +2073,11 @@
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h3 class="text-xs font-black text-blue-950 uppercase">📑 Data Hasil PVR yang Sudah Diajukan (<span id="submittedPvrBatchCount">0</span>)</h3>
-                      <p class="text-[10px] text-slate-600">Klik <b>Download PDF</b> untuk langsung mengunduh PDF A4 sesuai keterangan pengajuan.</p>
+                      <p class="text-[10px] text-slate-600">Klik <b>Download PDF</b> atau tarik rekap bulanan (Tiket + Operasional) jadi 1 Excel.</p>
                     </div>
+                    <button type="button" onclick="openCombinedMonthlyPvrExportModal()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-extrabold shadow-2xs">
+                      📊 Tarik Excel PVR Bulanan
+                    </button>
                     <select id="submittedPvrPtScope" onchange="renderSubmittedPvrArchive()" class="h-7 px-2 text-[10.5px] border border-blue-300 rounded-lg bg-white font-extrabold text-blue-950">
                       <option value="CURRENT_PT">PT Terpilih Saja</option>
                       <option value="ALL">Semua PT</option>
@@ -2016,7 +2149,7 @@
                         <tr>
                           <td colspan="6" class="p-2">
                             <span class="font-bold underline">DESKRIPSI :</span>
-                            <span id="docDeskripsiText" contenteditable="true"></span>
+                            <span id="docDeskripsiText" contenteditable="true" oninput="customPvrDeskripsiEdited = true; setElVal('pvrDeskripsiInput', this.textContent || '');" onblur="persistCurrentTicketingPvrDeskripsi();"></span>
                           </td>
                         </tr>
                       </tbody>
@@ -2444,6 +2577,7 @@
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button type="button" onclick="loadSampleOpsGel()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-950 text-[11px] font-extrabold">+ Contoh</button>
                   <button type="button" onclick="exportOpsGelExcel()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">Excel (.XLSX)</button>
+                  <button type="button" onclick="downloadOpsGelPvrPdf()" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold shadow-2xs">⬇️ Download PDF</button>
                   <button type="button" onclick="printOpsGelPvr()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-extrabold border border-white/30">🖨️ Print PVR</button>
                 </div>
               </div>
@@ -2539,8 +2673,8 @@
                     <input type="text" id="opsRekBank" required placeholder="BCA / BNI / MANDIRI" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
                   </div>
                   <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Judul Pengajuan</label>
-                    <input type="text" id="opsTitle" placeholder="Pembelian ATK Kantor HO" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Deskripsi PVR (Otomatis Tampil di Bawah PVR &amp; Excel)</label>
+                    <input type="text" id="opsTitle" oninput="syncOpsDeskripsiFromInput()" placeholder="Contoh: Pembelian ATK &amp; Perlengkapan Kantor HO periode Desember 2026" class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-white font-semibold" />
                   </div>
                   <div class="sm:col-span-2">
                     <label class="block text-[11px] font-bold text-blue-800 mb-1">Header Kolom Keterangan PVR (Dapat Diubah / Diedit)</label>
@@ -2617,7 +2751,13 @@
                 </div>
               </form>
 
-              <div class="px-4 sm:px-5 pb-5">
+              <div class="px-4 sm:px-5 pb-5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-indigo-50/90 border border-indigo-200">
+                  <div class="text-[11px] font-bold text-indigo-950">Gabungkan seluruh PVR <b>Operasional GA + Tiketing</b> per periode bulan (lengkap format PVR &amp; Logo PT):</div>
+                  <button type="button" onclick="openCombinedMonthlyPvrExportModal()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-extrabold shadow-2xs shrink-0">
+                    📊 Rekap PVR Bulanan (.XLSX)
+                  </button>
+                </div>
                 <div class="overflow-x-auto rounded-2xl border border-slate-200">
                   <table class="w-full text-left border-collapse whitespace-nowrap text-xs">
                     <thead>
@@ -6235,6 +6375,9 @@ function initGaAccessGate() {
               <button type="button" onclick="loadSubmittedPvrBatch('${safeKey}', true)" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold shadow-2xs transition">
                 ⬇️ Download PDF
               </button>
+              <button type="button" onclick="exportSubmittedPvrBatchExcel('${safeKey}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold shadow-2xs transition" title="Download Excel PVR ini lengkap dengan format & Logo PT">
+                📊 Excel (.XLSX)
+              </button>
             </div>
           </div>
         `;
@@ -6324,7 +6467,7 @@ function initGaAccessGate() {
           sheet.style.width = '202mm';
           sheet.style.maxWidth = '202mm';
           sheet.style.minHeight = 'auto';
-          sheet.style.padding = '8mm 10mm';
+          sheet.style.padding = '5mm 7mm';
           sheet.style.margin = '0 auto';
           sheet.style.border = 'none';
           sheet.style.borderRadius = '0';
@@ -8731,6 +8874,7 @@ function initGaAccessGate() {
           </tr>
           <tr><td colspan="2" class="text-right font-bold text-[10px]">PPH 23 (2%)</td><td class="text-right">Rp -</td></tr>
           <tr><td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td class="text-right font-bold">Rp -</td></tr>
+          <tr><td colspan="${isAtkDefault ? 6 : 5}" class="p-2"><span class="font-bold underline">DESKRIPSI :</span> <span id="opsDocDeskripsiText" contenteditable="true" onblur="syncOpsDeskripsiFromSheet()">${escapeHtml(getElVal('opsTitle', '').trim() || '-')}</span></td></tr>
         `;
         const curOpsBid = getElVal('opsRabBudgetId', '').trim();
         const curOpsBdesc = (getEl('opsRabBudgetId')?.selectedOptions?.[0]?.dataset?.label || '').trim();
@@ -8808,8 +8952,9 @@ function initGaAccessGate() {
         </tr>
         <tr><td colspan="2" class="text-right font-bold text-[10px]">PPH 23 (2%)</td><td class="text-right">Rp -</td></tr>
         <tr><td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td class="text-right font-bold">${formatRupiahPvr(activeRec.total)}</td></tr>
-        <tr><td colspan="${isAtk ? 6 : 5}" class="p-2"><span class="font-bold underline">DESKRIPSI :</span> ${escapeHtml(activeRec.title || activeRec.kategori || '-')}</td></tr>
+        <tr><td colspan="${isAtk ? 6 : 5}" class="p-2"><span class="font-bold underline">DESKRIPSI :</span> <span id="opsDocDeskripsiText" contenteditable="true" onblur="syncOpsDeskripsiFromSheet()">${escapeHtml(activeRec.title || activeRec.kategori || '-')}</span></td></tr>
       `;
+      applyPvrDensityClass(getEl('opsGelPvrSheet'), items.length);
       requestAnimationFrame(fitPvrSheetsToViewport);
     }
 
@@ -8951,32 +9096,192 @@ function initGaAccessGate() {
       showToast('Contoh data Operasional PT GEL ditambahkan.', 'info');
     }
 
-    function printOpsGelPvr() { window.print(); }
-
-    function exportOpsGelExcel() {
-      if (typeof XLSX === 'undefined') return;
-      const rows = opsGelRecords.map((r, i) => ({
-        'No.': i + 1,
-        'Tanggal': r.date,
-        'Kategori': r.kategori,
-        'Pengaju': r.applicant,
-        'No. Invoice': r.invoice,
-        'Rekening': r.rekNo,
-        'Atas Nama': r.rekName,
-        'Bank': r.rekBank,
-        'Judul': r.title,
-        'Total Nominal': Number(r.total) || 0,
-        'Keterangan Pengajuan': r.statusPengajuan || 'Sudah Diajukan',
-        'Status Bayar': r.statusBayar || 'UNPAID',
-        'Tanggal Bayar': r.paidDate || '',
-        'No. GR': r.noGr || ''
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'OPERASIONAL_GA_GEL');
-      XLSX.writeFile(wb, `Operasional_GA_PT_GEL_${getTodayIso()}.xlsx`);
+    function syncOpsDeskripsiFromInput() {
+      const val = getElVal('opsTitle', '').trim();
+      const el = getEl('opsDocDeskripsiText');
+      if (el) el.textContent = val || '-';
+      if (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx]) {
+        opsGelRecords[activeOpsPvrPreviewIdx].title = val;
+        opsGelRecords[activeOpsPvrPreviewIdx]._updatedAt = Date.now();
+        saveStorage();
+      }
     }
 
+    function syncOpsDeskripsiFromSheet() {
+      const el = getEl('opsDocDeskripsiText');
+      if (!el) return;
+      const val = el.textContent.trim();
+      setElVal('opsTitle', val === '-' ? '' : val);
+      if (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx]) {
+        opsGelRecords[activeOpsPvrPreviewIdx].title = val;
+        opsGelRecords[activeOpsPvrPreviewIdx]._updatedAt = Date.now();
+        saveStorage();
+        renderOpsGelTable();
+      }
+    }
+
+    async function downloadOpsGelPvrPdf() {
+      const sheet = getEl('opsGelPvrSheet');
+      const wrap = getEl('opsGelPvrScaleWrap');
+      if (!sheet) {
+        window.print();
+        return;
+      }
+      const docNo = (getEl('opsDocNoDisplay')?.textContent || 'PVR_OPS').trim().replace(/[^A-Za-z0-9_-]+/g, '-');
+      const filename = `PVR_OPS_${docNo}_${getTodayIso()}.pdf`;
+      if (typeof html2pdf !== 'undefined') {
+        const prevWrapTransform = wrap ? wrap.style.transform : '';
+        const prevWrapWidth = wrap ? wrap.style.width : '';
+        const prevWrapHeight = wrap ? wrap.style.height : '';
+        const prevSheetCss = {
+          width: sheet.style.width,
+          maxWidth: sheet.style.maxWidth,
+          minHeight: sheet.style.minHeight,
+          padding: sheet.style.padding,
+          margin: sheet.style.margin,
+          border: sheet.style.border,
+          borderRadius: sheet.style.borderRadius,
+          boxShadow: sheet.style.boxShadow
+        };
+        try {
+          showToast(`⏳ Mengunduh PDF A4: ${filename}...`, 'info');
+          if (wrap) {
+            wrap.style.transform = 'none';
+            wrap.style.width = '210mm';
+            wrap.style.height = 'auto';
+          }
+          sheet.style.width = '202mm';
+          sheet.style.maxWidth = '202mm';
+          sheet.style.minHeight = 'auto';
+          sheet.style.padding = '5mm 7mm';
+          sheet.style.margin = '0 auto';
+          sheet.style.border = 'none';
+          sheet.style.borderRadius = '0';
+          sheet.style.boxShadow = 'none';
+
+          const opt = {
+            margin: [3, 3, 3, 3],
+            filename,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: {
+              scale: 2,
+              useCORS: true,
+              logging: false,
+              backgroundColor: '#ffffff',
+              scrollX: 0,
+              scrollY: 0,
+              windowWidth: 794
+            },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+            pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+          };
+          await html2pdf().set(opt).from(sheet).save();
+          showToast(`✓ File PDF A4 berhasil diunduh: ${filename}`, 'success');
+          return;
+        } catch (err) {
+        } finally {
+          if (wrap) {
+            wrap.style.transform = prevWrapTransform;
+            wrap.style.width = prevWrapWidth;
+            wrap.style.height = prevWrapHeight;
+          }
+          Object.assign(sheet.style, prevSheetCss);
+          requestAnimationFrame(fitPvrSheetsToViewport);
+        }
+      }
+      window.print();
+    }
+
+    function printOpsGelPvr() { window.print(); }
+
+    async function exportOpsGelExcel() {
+      if (typeof ExcelJS === 'undefined') {
+        showToast('Library ExcelJS sedang dimuat, silakan coba sesaat lagi.', 'error');
+        return;
+      }
+      if (!Array.isArray(opsGelRecords) || !opsGelRecords.length) {
+        showToast('Belum ada data PVR Operasional GA untuk diunduh.', 'warning');
+        return;
+      }
+      const wb = new ExcelJS.Workbook();
+      const logoIdByPt = {};
+      const uniquePts = Array.from(new Set(opsGelRecords.map(o => String(o.pt || 'GEL').toUpperCase())));
+      for (const pCode of uniquePts) {
+        const logoObj = await resolvePtLogoBase64ForExcel(pCode);
+        if (logoObj && logoObj.base64) {
+          logoIdByPt[pCode] = wb.addImage({ base64: logoObj.base64, extension: logoObj.extension });
+        }
+      }
+
+      const usedSheetNames = new Set();
+      const makeUniqueName = (raw) => {
+        let base = String(raw || 'OPS_PVR').replace(/[\\/?*[\]:]/g, '-').trim().slice(0, 28) || 'OPS_PVR';
+        let cand = base;
+        let n = 2;
+        while (usedSheetNames.has(cand.toUpperCase())) {
+          cand = `${base.slice(0, 24)}_${n++}`;
+        }
+        usedSheetNames.add(cand.toUpperCase());
+        return cand;
+      };
+
+      for (let i = 0; i < opsGelRecords.length; i++) {
+        const op = opsGelRecords[i];
+        const pt = String(op.pt || 'GEL').toUpperCase();
+        const subDate = String(op.date || getTodayIso()).slice(0, 10);
+        const dtParts = subDate.split('-');
+        const mRoman = dtParts.length === 3 ? (ROMAN_MONTHS[parseInt(dtParts[1], 10) - 1] || 'XII') : 'XII';
+        const yr = dtParts[0] || String(new Date().getFullYear());
+        const docNo = String(op.noGr || `${pt}/GA/GR-____/${mRoman}/${yr}`).trim();
+        const opItems = (Array.isArray(op.items) && op.items.length)
+          ? op.items
+          : [{ name: op.title || op.kategori || 'Pengajuan Operasional GA', qty: 1, unit: 'Paket', price: Number(op.total) || 0, subtotal: Number(op.total) || 0 }];
+
+        const lines = opItems.map(it => {
+          const qty = Math.max(1, Number(it.qty) || 1);
+          const price = Number(it.price) || 0;
+          const sub = Number(it.subtotal) || (qty * price);
+          const unitNote = it.unit && it.unit !== 'Paket' ? ` (${qty} ${it.unit})` : '';
+          return {
+            keterangan: `${it.name || '-'}${unitNote}`,
+            qty,
+            unitPrice: price,
+            adjustment: 0,
+            lineTotal: sub
+          };
+        });
+
+        const grMatch = String(docNo).match(/GR[-\s]*([A-Za-z0-9]+)/i);
+        const tabLabel = makeUniqueName(grMatch && grMatch[1] !== '____' ? `GR ${grMatch[1]}` : `OPS_${String(i + 1).padStart(3, '0')}_${pt}`);
+
+        await appendFormattedPvrWorksheet(wb, tabLabel, {
+          pt,
+          docNo,
+          subDate,
+          dueDate: addDaysIso(subDate, 14),
+          maker: op.maker || 'Eliza Putri Nadya',
+          reviewer: op.reviewer || 'Eunike Priskila',
+          approver: op.approver || 'Tony',
+          reimbHeader: (op.reimbursementHeader || op.kategori || 'OPERASIONAL GA').toUpperCase(),
+          lines,
+          rekNo: op.rekNo || '-',
+          rekName: (op.rekName || '-').toUpperCase(),
+          rekBank: (op.rekBank || '-').toUpperCase(),
+          deskripsi: (op.title && String(op.title).trim()) ? String(op.title).trim() : `${op.kategori || 'Pengajuan Operasional GA'} (${formatDateIndo(subDate)})`,
+          rabText: op.rabBudgetId ? `${op.rabBudgetId}${op.rabBudgetLabel ? ' (' + op.rabBudgetLabel + ')' : ''}` : ''
+        }, logoIdByPt);
+      }
+
+      const fileName = `PVR_Operasional_GA_${getTodayIso()}.xlsx`;
+      const buf = await wb.xlsx.writeBuffer();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast(`✓ File ${fileName} berhasil diunduh sesuai format PVR & Logo PT!`, 'success');
+    }
 
     // =========================================================================
     // MODUL 2B: PPC (PERMINTAAN PEMBAYARAN CASH) — MULTI-PT + LOGO DINAMIS
@@ -16479,6 +16784,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         `;
         }).join('') || `<tr><td colspan="6" class="text-center py-4 text-slate-400">Belum ada item UNPAID dipilih pada PVR ini.</td></tr>`;
       }
+      applyPvrDensityClass(getEl('pvrA4Sheet'), activeItems.length);
       recalcPvrSheetTotals();
       // Kumpulkan SEMUA Mata Budget RAB (dari item di PVR ini + s/d 3 dropdown Mata Budget RAB yang dipilih)
       const fallbackYr = getElVal('pvrRabYear', getYearFromIsoDate(getElVal('pvrTglPengajuan', getTodayIso())));
@@ -16575,9 +16881,36 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       if (!customPvrDeskripsiEdited) {
         const pt = getElVal('pvrPtSelect', 'EPM');
         const itemsForDesc = Array.isArray(activeItemsOverride) ? activeItemsOverride : getActivePvrSortedItems();
-        setElVal('pvrDeskripsiInput', buildSmartPvrDeskripsi(itemsForDesc, pt));
+        const savedBatchDesc = itemsForDesc.find(x => x && x.pvrDeskripsi && String(x.pvrDeskripsi).trim())?.pvrDeskripsi;
+        setElVal('pvrDeskripsiInput', savedBatchDesc ? String(savedBatchDesc).trim() : buildSmartPvrDeskripsi(itemsForDesc, pt));
       }
       setElText('docDeskripsiText', getElVal('pvrDeskripsiInput', ''));
+    }
+
+    function persistCurrentTicketingPvrDeskripsi() {
+      const descVal = (getEl('docDeskripsiText')?.textContent?.trim() || getElVal('pvrDeskripsiInput', '').trim());
+      if (!descVal) return;
+      const activeItems = getActivePvrSortedItems();
+      if (!activeItems.length) return;
+      let changed = false;
+      activeItems.forEach(r => {
+        if (r.pvrDeskripsi !== descVal) {
+          r.pvrDeskripsi = descVal;
+          r._updatedAt = Date.now();
+          changed = true;
+        }
+      });
+      if (changed) saveStorage();
+    }
+
+    function applyPvrDensityClass(sheetEl, itemCount) {
+      if (!sheetEl) return;
+      sheetEl.classList.remove('pvr-compact-a4', 'pvr-ultra-compact-a4');
+      if (itemCount >= 10) {
+        sheetEl.classList.add('pvr-ultra-compact-a4');
+      } else if (itemCount >= 6) {
+        sheetEl.classList.add('pvr-compact-a4');
+      }
     }
 
     function onPvrBankPresetChange() {
@@ -16814,10 +17147,12 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         const inScope = inQueue && (!pvrFilterBySelectionOnly || selectedPvrRecordIds.has(r.id));
         if (inScope) {
           const curDocNo = (newNoGr || getElVal('pvrNoDoc', '').trim()).toUpperCase();
+          const activeDescText = (getEl('docDeskripsiText')?.textContent?.trim() || getElVal('pvrDeskripsiInput', '').trim());
           r.statusPengajuan = newKetPengajuan;
           r.statusBayar = newStatusBayar;
           r.pvrSubmittedDate = tglPengajuan;
           r.tujuan = tujuanFromBank;
+          if (activeDescText) r.pvrDeskripsi = activeDescText;
           if (curDocNo) {
             r.pvrDocNo = curDocNo;
             if (newStatusBayar !== 'PAID') {
@@ -17331,8 +17666,355 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       exportPtPvrExcelSheets(unpaidPts, `PVR_SEMUA_PT_UNPAID_${getTodayIso()}.xlsx`);
     }
 
-    async function exportPtPvrExcelSheets(ptList, fileName) {
-      if (typeof ExcelJS === 'undefined') return;
+    // =========================================================================
+    // REKAP GABUNGAN PVR BULANAN (TIKETING + OPERASIONAL GA) KE 1 FILE EXCEL (.XLSX)
+    // FORMAT & RUMUS IDENTIK PVR + LOGO PT OTOMATIS DI SETIAP SHEET
+    // =========================================================================
+    async function resolvePtLogoBase64ForExcel(ptCode) {
+      const code = String(ptCode || 'GEL').toUpperCase();
+      const customLogo = ptCustomLogos[code];
+      if (customLogo && typeof customLogo === 'string' && customLogo.startsWith('data:image/')) {
+        const isPng = customLogo.startsWith('data:image/png');
+        return { base64: customLogo.split(',')[1], extension: isPng ? 'png' : 'jpeg' };
+      }
+      // Render kop/logo PT ke canvas agar selalu tersedia sebagai PNG base64 untuk ExcelJS
+      return await new Promise((resolve) => {
+        try {
+          const info = PT_FULL_INFO[code] || PT_FULL_INFO['GEL'] || { fullName: 'PT. ' + code, sub: '' };
+          const drawFallbackTextKop = () => {
+            const c = document.createElement('canvas');
+            c.width = 760;
+            c.height = 130;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '900 32px Arial, sans-serif';
+            ctx.fillText(String(info.fullName || ('PT. ' + code)).toUpperCase(), 12, 54);
+            if (info.sub) {
+              ctx.fillStyle = '#475569';
+              ctx.font = '600 18px Arial, sans-serif';
+              ctx.fillText(String(info.sub), 12, 86);
+            }
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(12, 108);
+            ctx.lineTo(740, 108);
+            ctx.stroke();
+            const dataUrl = c.toDataURL('image/png');
+            resolve({ base64: dataUrl.split(',')[1], extension: 'png' });
+          };
+
+          if (code === 'GEL' || code === 'GEL-PKU') {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+              try {
+                const c = document.createElement('canvas');
+                c.width = 460;
+                c.height = 165;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, c.width, c.height);
+                const ratio = Math.min(180 / img.width, 82 / img.height);
+                const dw = Math.round(img.width * ratio);
+                const dh = Math.round(img.height * ratio);
+                ctx.drawImage(img, Math.round((c.width - dw) / 2), 8, dw, dh);
+                ctx.strokeStyle = '#b59449';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(40, 106);
+                ctx.lineTo(185, 106);
+                ctx.moveTo(275, 106);
+                ctx.lineTo(420, 106);
+                ctx.stroke();
+                ctx.fillStyle = '#9a7b32';
+                ctx.font = 'bold 20px Georgia, serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('GEL', c.width / 2, 113);
+                ctx.font = 'bold 16px Georgia, serif';
+                ctx.fillText('PT. GLOBAL ENERGI LESTARI', c.width / 2, 138);
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(20, 154);
+                ctx.lineTo(440, 154);
+                ctx.stroke();
+                const dataUrl = c.toDataURL('image/png');
+                resolve({ base64: dataUrl.split(',')[1], extension: 'png' });
+              } catch (err) {
+                drawFallbackTextKop();
+              }
+            };
+            img.onerror = () => drawFallbackTextKop();
+            img.src = window.__GEL_ICON_PNG_DATA_URL || 'https://gelgroup.co.id/images/logo-gel.png';
+          } else {
+            drawFallbackTextKop();
+          }
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    function collectCombinedMonthlyPvrVouchers(yearFilter, monthFilter, ptFilter = 'ALL', includeDraftUnpaid = false) {
+      const vouchers = [];
+      const matchesPeriod = (isoDate) => {
+        const d = String(isoDate || '').slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return yearFilter === 'ALL' && monthFilter === 'ALL';
+        if (yearFilter !== 'ALL' && !d.startsWith(yearFilter)) return false;
+        if (monthFilter !== 'ALL' && d.slice(5, 7) !== monthFilter) return false;
+        return true;
+      };
+
+      // A. Kumpulkan PVR dari Modul Ticketing (Pesawat & Hotel)
+      const tickFiltered = records.filter(r => {
+        const isSubmitted = (r.statusPengajuan === 'Sudah Diajukan' || r.statusBayar === 'PAID' || Boolean(r.pvrDocNo) || Boolean(r.noGr));
+        if (!includeDraftUnpaid && !isSubmitted) return false;
+        if (ptFilter !== 'ALL' && (r.pt || 'GEL') !== ptFilter) return false;
+        const subDate = String(r.pvrSubmittedDate || r.paidDate || r.tanggalOrder || '').slice(0, 10);
+        return matchesPeriod(subDate);
+      });
+
+      const tickGroups = {};
+      tickFiltered.forEach(r => {
+        const pt = r.pt || 'GEL';
+        const subDate = String(r.pvrSubmittedDate || r.paidDate || r.tanggalOrder || getTodayIso()).slice(0, 10);
+        const dtParts = subDate.split('-');
+        const mRoman = dtParts.length === 3 ? (ROMAN_MONTHS[parseInt(dtParts[1], 10) - 1] || 'XII') : 'XII';
+        const yr = dtParts[0] || String(new Date().getFullYear());
+        const docNo = String(r.pvrDocNo || r.noGr || `${pt}/GA/GR-____/${mRoman}/${yr}`).trim();
+        const key = `TICK||${pt}||${docNo}||${subDate}`;
+        if (!tickGroups[key]) {
+          tickGroups[key] = {
+            source: 'TICKETING',
+            pt,
+            docNo,
+            noGr: String(r.noGr || r.pvrDocNo || '').trim(),
+            subDate,
+            dueDate: addDaysIso(subDate, 14),
+            maker: getElVal('pvrSignMaker', 'Eliza Putri Nadya') || 'Eliza Putri Nadya',
+            reviewer: getElVal('pvrSignReviewer', 'Eunike Priskila') || 'Eunike Priskila',
+            approver: getElVal('pvrSignApprover', 'Tony') || 'Tony',
+            tujuan: r.tujuan || 'BNI PAK TONY',
+            statusBayar: r.statusBayar || 'UNPAID',
+            items: []
+          };
+        }
+        tickGroups[key].items.push(r);
+        if (r.noGr && r.statusBayar === 'PAID') tickGroups[key].noGr = r.noGr;
+      });
+
+      Object.values(tickGroups).forEach(g => {
+        const sorted = [...g.items].sort(comparePvrRecordsByDate);
+        const lines = sorted.map(it => {
+          const { qty, unitPrice, adjustment, lineTotal } = computeRecordPvrBreakdown(it);
+          const ket = (it.pvrKeterangan || `${it.invoice} - Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
+Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ? ' (' + it.perdinDetail + ')' : '') : it.keperluan}`) +
+            (it.rabBudgetId ? `\n[Mata Budget RAB: ${it.rabBudgetId}${it.rabBudgetLabel ? ' - ' + it.rabBudgetLabel : ''}]` : '');
+          return { keterangan: ket, qty, unitPrice, adjustment, lineTotal };
+        });
+
+        let rekNo = '1807-6383-59';
+        let rekName = 'TONY';
+        let rekBank = 'BANK NEGARA INDONESIA';
+        let reimbHeader = 'REIMBURSEMENT - TONY';
+        if (/bca/i.test(g.tujuan)) {
+          rekNo = '0221-568-710';
+          rekName = 'TONY';
+          rekBank = 'BANK CENTRAL ASIA';
+        } else if (/reimbursement/i.test(g.tujuan)) {
+          const customNo = getElVal('pvrCustomRekNo', '').trim();
+          const customNm = getElVal('pvrCustomRekName', '').trim();
+          const customBk = getElVal('pvrCustomRekBank', '').trim();
+          rekNo = customNo || '-';
+          rekName = customNm || (sorted[0]?.nama || 'KARYAWAN').toUpperCase();
+          rekBank = customBk || g.tujuan.toUpperCase();
+          reimbHeader = `REIMBURSEMENT - ${rekName}`;
+        }
+
+        vouchers.push({
+          source: 'TICKETING',
+          pt: g.pt,
+          docNo: g.docNo,
+          noGr: g.noGr || g.docNo,
+          subDate: g.subDate,
+          dueDate: g.dueDate,
+          maker: g.maker,
+          reviewer: g.reviewer,
+          approver: g.approver,
+          reimbHeader,
+          lines,
+          rekNo,
+          rekName,
+          rekBank,
+          deskripsi: (sorted.find(x => x && x.pvrDeskripsi && String(x.pvrDeskripsi).trim())?.pvrDeskripsi || buildSmartPvrDeskripsi(sorted, g.pt)),
+          statusBayar: sorted.every(x => x.statusBayar === 'PAID') ? 'PAID' : 'UNPAID',
+          total: lines.reduce((s, l) => s + (Number(l.lineTotal) || 0), 0)
+        });
+      });
+
+      // B. Kumpulkan PVR dari Modul Operasional GA
+      (Array.isArray(opsGelRecords) ? opsGelRecords : []).forEach(op => {
+        if (!op) return;
+        const isSubmitted = (op.statusPengajuan === 'Sudah Diajukan' || op.statusBayar === 'PAID' || Boolean(op.noGr));
+        if (!includeDraftUnpaid && !isSubmitted) return;
+        const pt = op.pt || 'GEL';
+        if (ptFilter !== 'ALL' && pt !== ptFilter) return;
+        const subDate = String(op.date || '').slice(0, 10);
+        if (!matchesPeriod(subDate)) return;
+
+        const dtParts = subDate.split('-');
+        const mRoman = dtParts.length === 3 ? (ROMAN_MONTHS[parseInt(dtParts[1], 10) - 1] || 'XII') : 'XII';
+        const yr = dtParts[0] || String(new Date().getFullYear());
+        const docNo = String(op.noGr || `${pt}/GA/GR-____/${mRoman}/${yr}`).trim();
+        const opItems = (Array.isArray(op.items) && op.items.length)
+          ? op.items
+          : [{ name: op.title || op.kategori || 'Pengajuan Operasional GA', qty: 1, unit: 'Paket', price: Number(op.total) || 0, subtotal: Number(op.total) || 0 }];
+
+        const lines = opItems.map(it => {
+          const qty = Math.max(1, Number(it.qty) || 1);
+          const price = Number(it.price) || 0;
+          const sub = Number(it.subtotal) || (qty * price);
+          const unitNote = it.unit && it.unit !== 'Paket' ? ` (${qty} ${it.unit})` : '';
+          return {
+            keterangan: `${it.name || '-'}${unitNote}`,
+            qty,
+            unitPrice: price,
+            adjustment: 0,
+            lineTotal: sub
+          };
+        });
+
+        vouchers.push({
+          source: 'OPERASIONAL GA',
+          pt,
+          docNo,
+          noGr: String(op.noGr || docNo).trim(),
+          subDate: subDate || getTodayIso(),
+          dueDate: addDaysIso(subDate || getTodayIso(), 14),
+          maker: op.maker || 'Eliza Putri Nadya',
+          reviewer: op.reviewer || 'Eunike Priskila',
+          approver: op.approver || 'Tony',
+          reimbHeader: (op.reimbursementHeader || op.kategori || 'OPERASIONAL GA').toUpperCase(),
+          lines,
+          rekNo: op.rekNo || '-',
+          rekName: (op.rekName || '-').toUpperCase(),
+          rekBank: (op.rekBank || '-').toUpperCase(),
+          deskripsi: op.title || `${op.kategori || 'Pengajuan Operasional GA'} (${formatDateIndo(subDate)})`,
+          statusBayar: op.statusBayar || 'UNPAID',
+          total: Number(op.total) || lines.reduce((s, l) => s + (Number(l.lineTotal) || 0), 0)
+        });
+      });
+
+      // Urutkan kronologis berdasarkan tanggal pengajuan lalu nomor GR/PVR
+      vouchers.sort((a, b) => {
+        const dCmp = String(a.subDate || '').localeCompare(String(b.subDate || ''));
+        if (dCmp !== 0) return dCmp;
+        return String(a.docNo || '').localeCompare(String(b.docNo || ''));
+      });
+
+      return vouchers;
+    }
+
+    function openCombinedMonthlyPvrExportModal() {
+      const curIso = getElVal('pvrTglPengajuan', getTodayIso());
+      const curYear = curIso.slice(0, 4) || '2026';
+      const curMonth = curIso.slice(5, 7) || '12';
+      const ptKeys = Object.keys(PT_FULL_INFO || { GEL: 1, EPM: 1, GSM: 1, GK: 1, ARC: 1 });
+      const ptOpts = `<option value="ALL">Semua PT (Gabungan Seluruh Entitas)</option>` + ptKeys.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)} — ${escapeHtml(PT_FULL_INFO[c].fullName)}</option>`).join('');
+
+      const monthsList = [
+        ['ALL', 'Semua Bulan (1 Tahun Penuh)'],
+        ['01', 'Januari'], ['02', 'Februari'], ['03', 'Maret'], ['04', 'April'],
+        ['05', 'Mei'], ['06', 'Juni'], ['07', 'Juli'], ['08', 'Agustus'],
+        ['09', 'September'], ['10', 'Oktober'], ['11', 'November'], ['12', 'Desember']
+      ];
+
+      openUniversalModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b pb-2.5">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-[10px] font-black">EXPORT REKAP PVR BULANAN (.XLSX)</span>
+              <h3 class="text-base font-black text-slate-900 mt-0.5">📊 Tarik Gabungan PVR Tiketing + Operasional GA per Periode</h3>
+              <p class="text-xs text-slate-500">Setiap PVR menjadi 1 sheet rapi sesuai format lembar PVR lengkap dengan rumus &amp; Logo PT.</p>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tahun Periode *</label>
+              <select id="combPvrExportYear" onchange="refreshCombinedPvrExportPreviewCount()" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold">
+                <option value="2026" ${curYear === '2026' ? 'selected' : ''}>2026</option>
+                <option value="2027" ${curYear === '2027' ? 'selected' : ''}>2027</option>
+                <option value="2025" ${curYear === '2025' ? 'selected' : ''}>2025</option>
+                <option value="ALL">Semua Tahun</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Bulan Periode *</label>
+              <select id="combPvrExportMonth" onchange="refreshCombinedPvrExportPreviewCount()" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold text-indigo-900">
+                ${monthsList.map(([val, lbl]) => `<option value="${val}" ${curMonth === val ? 'selected' : ''}>${lbl}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Filter Entitas PT</label>
+              <select id="combPvrExportPt" onchange="refreshCombinedPvrExportPreviewCount()" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold">
+                ${ptOpts}
+              </select>
+            </div>
+          </div>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950 cursor-pointer">
+            <input type="checkbox" id="combPvrIncludeDraft" onchange="refreshCombinedPvrExportPreviewCount()" class="w-4 h-4 accent-indigo-600 rounded" />
+            <span>Sertakan juga item yang masih berstatus <b>Belum Diajukan</b> (Draft) pada periode ini</span>
+          </label>
+          <div id="combPvrPreviewSummaryBox" class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 text-xs text-indigo-950 font-semibold"></div>
+          <div class="flex justify-end gap-2 pt-2 border-t">
+            <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
+            <button type="button" onclick="executeCombinedMonthlyPvrExcelExport()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow">
+              ⬇️ Download Excel Rekap PVR (.XLSX)
+            </button>
+          </div>
+        </div>
+      `);
+      refreshCombinedPvrExportPreviewCount();
+    }
+
+    function refreshCombinedPvrExportPreviewCount() {
+      const yr = getElVal('combPvrExportYear', '2026');
+      const mo = getElVal('combPvrExportMonth', '12');
+      const pt = getElVal('combPvrExportPt', 'ALL');
+      const incDraft = Boolean(getEl('combPvrIncludeDraft')?.checked);
+      const list = collectCombinedMonthlyPvrVouchers(yr, mo, pt, incDraft);
+      const tickCnt = list.filter(v => v.source === 'TICKETING').length;
+      const opsCnt = list.filter(v => v.source === 'OPERASIONAL GA').length;
+      const grandSum = list.reduce((s, v) => s + (Number(v.total) || 0), 0);
+      const box = getEl('combPvrPreviewSummaryBox');
+      if (box) {
+        box.innerHTML = list.length
+          ? `✓ Ditemukan <b>${list.length} Dokumen PVR</b> (<b>${tickCnt} PVR Tiketing</b> + <b>${opsCnt} PVR Operasional GA</b>) • Total Nilai: <b>${formatRupiah(grandSum)}</b>. Setiap PVR akan dibuatkan 1 sheet tersendiri lengkap dengan Logo PT.`
+          : `⚠️ Belum ada pengajuan PVR pada periode yang dipilih. Centang opsi <i>Belum Diajukan</i> di atas atau pilih bulan/tahun lain.`;
+      }
+    }
+
+    async function executeCombinedMonthlyPvrExcelExport() {
+      if (typeof ExcelJS === 'undefined') {
+        showToast('Library ExcelJS sedang dimuat, silakan coba sesaat lagi.', 'error');
+        return;
+      }
+      const yr = getElVal('combPvrExportYear', '2026');
+      const mo = getElVal('combPvrExportMonth', '12');
+      const pt = getElVal('combPvrExportPt', 'ALL');
+      const incDraft = Boolean(getEl('combPvrIncludeDraft')?.checked);
+      const vouchers = collectCombinedMonthlyPvrVouchers(yr, mo, pt, incDraft);
+
+      if (!vouchers.length) {
+        showToast('Tidak ada data PVR pada periode tersebut untuk ditarik ke Excel.', 'warning');
+        return;
+      }
+
+      showToast(`⏳ Menyusun ${vouchers.length} sheet PVR & Logo PT ke Excel...`, 'info');
       const wb = new ExcelJS.Workbook();
       const thinBorder = {
         top: { style: 'thin', color: { argb: 'FF000000' } },
@@ -17340,72 +18022,506 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         bottom: { style: 'thin', color: { argb: 'FF000000' } },
         right: { style: 'thin', color: { argb: 'FF000000' } }
       };
+      const rupiahFmt = '"Rp"\ #,##0';
+
+      // Cache gambar logo PT di workbook agar cepat & ringan
+      const logoIdByPt = {};
+      const uniquePts = Array.from(new Set(vouchers.map(v => v.pt || 'GEL')));
+      for (const pCode of uniquePts) {
+        const logoObj = await resolvePtLogoBase64ForExcel(pCode);
+        if (logoObj && logoObj.base64) {
+          logoIdByPt[pCode] = wb.addImage({ base64: logoObj.base64, extension: logoObj.extension });
+        }
+      }
+
+      // Sheet 1: REKAP RINGKASAN PVR PERIODE
+      const wsIndex = wb.addWorksheet('REKAP PVR');
+      wsIndex.mergeCells('A1:I1');
+      wsIndex.getCell('A1').value = `REKAPITULASI PENGAJUAN PVR (TIKETING & OPERASIONAL GA) — PERIODE ${mo === 'ALL' ? '' : mo + '-'}${yr === 'ALL' ? 'SEMUA' : yr}`;
+      wsIndex.getCell('A1').font = { name: 'Arial', size: 12, bold: true };
+      wsIndex.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+      wsIndex.getRow(1).height = 24;
+
+      const idxHeaders = ['NO.', 'MODUL SUMBER', 'PT', 'NO. PVR / GR', 'TANGGAL', 'DUE DATE', 'DESKRIPSI PVR', 'STATUS', 'GRAND TOTAL'];
+      const idxHdrRow = wsIndex.getRow(3);
+      idxHdrRow.height = 24;
+      idxHeaders.forEach((h, i) => {
+        const c = idxHdrRow.getCell(i + 1);
+        c.value = h;
+        c.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+        c.alignment = { horizontal: 'center', vertical: 'middle' };
+        c.border = thinBorder;
+      });
+
+      const usedSheetNames = new Set(['REKAP PVR']);
+      const makeUniqueSheetName = (rawName, fallbackIdx) => {
+        let base = String(rawName || `GR ${String(fallbackIdx).padStart(3, '0')}`)
+          .replace(/[\\/?*[\]:]/g, '-')
+          .trim()
+          .slice(0, 28);
+        if (!base) base = `PVR_${fallbackIdx}`;
+        let candidate = base;
+        let n = 2;
+        while (usedSheetNames.has(candidate.toUpperCase())) {
+          candidate = `${base.slice(0, 24)}_${n++}`;
+        }
+        usedSheetNames.add(candidate.toUpperCase());
+        return candidate;
+      };
+
+      for (let idx = 0; idx < vouchers.length; idx++) {
+        const v = vouchers[idx];
+        // Ambil label GR singkat seperti GR 001 / GR-1483 untuk nama tab sheet
+        const grMatch = String(v.noGr || v.docNo || '').match(/GR[-\s]*([A-Za-z0-9]+)/i);
+        const rawTab = grMatch ? `GR ${grMatch[1]}` : `GR ${String(idx + 1).padStart(3, '0')}`;
+        const sheetName = makeUniqueSheetName(rawTab, idx + 1);
+
+        const rSum = wsIndex.getRow(4 + idx);
+        rSum.values = [
+          idx + 1,
+          v.source,
+          v.pt,
+          v.docNo,
+          formatDateIndo(v.subDate),
+          formatDateIndo(v.dueDate),
+          v.deskripsi,
+          v.statusBayar,
+          Number(v.total) || 0
+        ];
+        rSum.height = 28;
+        [1, 2, 3, 4, 5, 6, 8].forEach(col => {
+          rSum.getCell(col).alignment = { horizontal: 'center', vertical: 'middle' };
+        });
+        rSum.getCell(7).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+        rSum.getCell(9).numFmt = rupiahFmt;
+        rSum.getCell(9).alignment = { horizontal: 'right', vertical: 'middle' };
+        for (let col = 1; col <= 9; col++) {
+          rSum.getCell(col).font = { name: 'Arial', size: 10 };
+          rSum.getCell(col).border = thinBorder;
+        }
+
+        // Buat Sheet Lembar PVR A4 (identik format PVR 11-2026.xlsx + Logo PT)
+        await appendFormattedPvrWorksheet(wb, sheetName, v, logoIdByPt);
+      }
+
+      // Baris Total pada sheet REKAP PVR
+      const endSumIdxRow = 3 + vouchers.length;
+      const totSumIdxRow = endSumIdxRow + 1;
+      wsIndex.mergeCells(`A${totSumIdxRow}:H${totSumIdxRow}`);
+      wsIndex.getCell(`A${totSumIdxRow}`).value = 'TOTAL SELURUH PVR PERIODE INI';
+      wsIndex.getCell(`A${totSumIdxRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+      wsIndex.getCell(`I${totSumIdxRow}`).value = { formula: `SUM(I4:I${endSumIdxRow})` };
+      wsIndex.getCell(`I${totSumIdxRow}`).numFmt = rupiahFmt;
+      wsIndex.getCell(`I${totSumIdxRow}`).alignment = { horizontal: 'right', vertical: 'middle' };
+      wsIndex.getRow(totSumIdxRow).height = 22;
+      for (let col = 1; col <= 9; col++) {
+        const c = wsIndex.getCell(totSumIdxRow, col);
+        c.font = { name: 'Arial', size: 10, bold: true };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E1F2' } };
+        c.border = thinBorder;
+      }
+      wsIndex.columns = [
+        { width: 6 }, { width: 18 }, { width: 10 }, { width: 25 }, { width: 18 },
+        { width: 18 }, { width: 54 }, { width: 12 }, { width: 20 }
+      ];
+
+      const periodTag = `${mo === 'ALL' ? 'ALL' : mo}-${yr === 'ALL' ? 'ALL' : yr}`;
+      const ptTag = pt === 'ALL' ? '' : `_${pt}`;
+      const outFileName = `PVR_${periodTag}${ptTag}.xlsx`;
+
+      const buf = await wb.xlsx.writeBuffer();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      a.download = outFileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      closeUniversalModal();
+      showToast(`✓ Berhasil menarik ${vouchers.length} PVR (Tiketing + Operasional) ke ${outFileName}!`, 'success');
+    }
+
+    // =========================================================================
+    // HELPER: BANGUN 1 SHEET PVR IDENTIK DENGAN "PVR 11-2026.xlsx" + LOGO PT
+    // =========================================================================
+    async function appendFormattedPvrWorksheet(wb, sheetName, v, logoIdByPt) {
+      const thinBorder = {
+        top: { style: 'thin', color: { argb: 'FF000000' } },
+        left: { style: 'thin', color: { argb: 'FF000000' } },
+        bottom: { style: 'thin', color: { argb: 'FF000000' } },
+        right: { style: 'thin', color: { argb: 'FF000000' } }
+      };
+      const rupiahFmt = '"Rp"\\ #,##0';
+      const rupiahDashFmt = '"Rp"\\ #,##0;"Rp"\\ \\-#,##0;"Rp"\\ -';
+
+      const ws = wb.addWorksheet(sheetName, {
+        pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1 }
+      });
+
+      ws.columns = [
+        { width: 6 },   // A: NO
+        { width: 42 },  // B: KETERANGAN (kiri)
+        { width: 32 },  // C: KETERANGAN (kanan)
+        { width: 13 },  // D: QUANTITY
+        { width: 16 },  // E: HARGA
+        { width: 15 },  // F: ADJUSTMENT
+        { width: 18 }   // G: JUMLAH
+      ];
+
+      // Sisipkan Logo PT di pojok kiri atas (Baris 1-5)
+      for (let rLogo = 1; rLogo <= 5; rLogo++) ws.getRow(rLogo).height = 16;
+      const ptCode = String(v.pt || 'GEL').toUpperCase();
+      if (logoIdByPt && logoIdByPt[ptCode] !== undefined) {
+        ws.addImage(logoIdByPt[ptCode], {
+          tl: { col: 0.15, row: 0.2 },
+          ext: { width: 250, height: 72 }
+        });
+      } else {
+        const info = PT_FULL_INFO[ptCode] || { fullName: 'PT. ' + ptCode };
+        ws.getCell('A2').value = info.fullName;
+        ws.getCell('A2').font = { name: 'Arial', size: 13, bold: true };
+      }
+
+      // Garis pembatas bawah kop surat (Row 6)
+      ['A6', 'B6', 'C6', 'D6', 'E6', 'F6', 'G6'].forEach(addr => {
+        ws.getCell(addr).border = { bottom: { style: 'medium', color: { argb: 'FF000000' } } };
+      });
+      ws.getRow(6).height = 8;
+
+      // Judul & Nomor PVR (Row 7-8)
+      ws.mergeCells('A7:G7');
+      ws.getCell('A7').value = 'PENGAJUAN PVR (PAYMENT VOUCHER REQUEST)';
+      ws.getCell('A7').font = { name: 'Arial', size: 12, bold: true, underline: true };
+      ws.getCell('A7').alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(7).height = 21;
+
+      ws.mergeCells('A8:G8');
+      ws.getCell('A8').value = `NO : ${v.docNo}`;
+      ws.getCell('A8').font = { name: 'Arial', size: 10.5, bold: true };
+      ws.getCell('A8').alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(8).height = 17;
+
+      const ptInfo = PT_FULL_INFO[ptCode] || { fullName: `PT ${ptCode}` };
+      const metaRows = [
+        [10, 'Kepada', `: Finance ${ptInfo.fullName}`],
+        [11, 'Dari', `: ${v.maker || 'Eliza Putri Nadya'}`],
+        [12, 'Departement', ': General Affair'],
+        [13, 'Tanggal', `: ${formatDateIndo(v.subDate)}`],
+        [14, 'Due Date', `: ${formatDateIndo(v.dueDate)}`]
+      ];
+      metaRows.forEach(([rNum, lbl, val]) => {
+        ws.getRow(rNum).height = 16;
+        ws.mergeCells(`A${rNum}:B${rNum}`);
+        ws.getCell(`A${rNum}`).value = lbl;
+        ws.getCell(`A${rNum}`).font = { name: 'Arial', size: 10, bold: true };
+        ws.mergeCells(`C${rNum}:G${rNum}`);
+        ws.getCell(`C${rNum}`).value = val;
+        ws.getCell(`C${rNum}`).font = { name: 'Arial', size: 10, bold: true };
+      });
+
+      ws.getCell('A16').value = 'Dengan ini kami mengajukan pembayaran untuk :';
+      ws.getCell('A16').font = { name: 'Arial', size: 10 };
+      ws.getRow(16).height = 17;
+
+      // Header Tabel PVR (Row 17)
+      const hdrRow = ws.getRow(17);
+      hdrRow.height = 22;
+      ws.mergeCells('B17:C17');
+      ws.getCell('A17').value = 'NO.';
+      ws.getCell('B17').value = 'KETERANGAN';
+      ws.getCell('D17').value = 'QUANTITY';
+      ws.getCell('E17').value = 'HARGA';
+      ws.getCell('F17').value = 'ADJUSTMENT';
+      ws.getCell('G17').value = 'JUMLAH';
+      ['A17', 'B17', 'C17', 'D17', 'E17', 'F17', 'G17'].forEach(addr => {
+        const c = ws.getCell(addr);
+        c.font = { name: 'Arial', size: 10, bold: true };
+        c.alignment = { horizontal: 'center', vertical: 'middle' };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        c.border = thinBorder;
+      });
+
+      // Subheader Kategori / Reimbursement (Row 18)
+      const subHdrRow = ws.getRow(18);
+      subHdrRow.height = 20;
+      ws.mergeCells('B18:G18');
+      ws.getCell('B18').value = v.reimbHeader || 'REIMBURSEMENT - TONY';
+      ws.getCell('B18').font = { name: 'Arial', size: 10, bold: true };
+      ws.getCell('B18').alignment = { horizontal: 'left', vertical: 'middle' };
+      ['A18', 'B18', 'C18', 'D18', 'E18', 'F18', 'G18'].forEach(addr => {
+        ws.getCell(addr).border = thinBorder;
+      });
+
+      // Baris Item PVR (Mulai Row 19)
+      let curRow = 19;
+      const lines = (Array.isArray(v.lines) && v.lines.length)
+        ? v.lines
+        : [{ keterangan: '-', qty: 1, unitPrice: 0, adjustment: 0, lineTotal: 0 }];
+
+      lines.forEach((ln, lineIdx) => {
+        const rObj = ws.getRow(curRow);
+        const lineCount = Math.max(2, Math.ceil(String(ln.keterangan || '').length / 66) + (String(ln.keterangan || '').split('\n').length - 1));
+        rObj.height = Math.max(38, lineCount * 15.5);
+        ws.mergeCells(`B${curRow}:C${curRow}`);
+        ws.getCell(`A${curRow}`).value = lineIdx + 1;
+        ws.getCell(`A${curRow}`).alignment = { horizontal: 'center', vertical: 'top' };
+        ws.getCell(`B${curRow}`).value = ln.keterangan;
+        ws.getCell(`B${curRow}`).alignment = { horizontal: 'left', vertical: 'top', wrapText: true };
+        ws.getCell(`D${curRow}`).value = Number(ln.qty) || 1;
+        ws.getCell(`D${curRow}`).alignment = { horizontal: 'center', vertical: 'top' };
+        ws.getCell(`E${curRow}`).value = Number(ln.unitPrice) || 0;
+        ws.getCell(`E${curRow}`).numFmt = rupiahFmt;
+        ws.getCell(`E${curRow}`).alignment = { horizontal: 'right', vertical: 'top' };
+        ws.getCell(`F${curRow}`).value = Number(ln.adjustment) || 0;
+        ws.getCell(`F${curRow}`).numFmt = rupiahDashFmt;
+        ws.getCell(`F${curRow}`).alignment = { horizontal: 'right', vertical: 'top' };
+        ws.getCell(`G${curRow}`).value = { formula: `D${curRow}*E${curRow}+F${curRow}` };
+        ws.getCell(`G${curRow}`).numFmt = rupiahFmt;
+        ws.getCell(`G${curRow}`).alignment = { horizontal: 'right', vertical: 'top' };
+        ['A', 'B', 'C', 'D', 'E', 'F', 'G'].forEach(col => {
+          const cell = ws.getCell(`${col}${curRow}`);
+          cell.font = { name: 'Arial', size: 9.5, bold: col === 'G' };
+          cell.border = thinBorder;
+        });
+        curRow++;
+      });
+
+      const endItemRow = Math.max(19, curRow - 1);
+      const subtotalRow = curRow;
+      ws.mergeCells(`A${subtotalRow}:F${subtotalRow}`);
+      ws.getCell(`A${subtotalRow}`).value = 'SUBTOTAL';
+      ws.getCell(`A${subtotalRow}`).font = { name: 'Arial', size: 10, bold: true };
+      ws.getCell(`A${subtotalRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getCell(`G${subtotalRow}`).value = { formula: `SUM(G19:G${endItemRow})` };
+      ws.getCell(`G${subtotalRow}`).font = { name: 'Arial', size: 10, bold: true };
+      ws.getCell(`G${subtotalRow}`).numFmt = rupiahFmt;
+      ws.getCell(`G${subtotalRow}`).alignment = { horizontal: 'right', vertical: 'middle' };
+      ['A', 'B', 'C', 'D', 'E', 'F', 'G'].forEach(col => ws.getCell(`${col}${subtotalRow}`).border = thinBorder);
+      ws.getRow(subtotalRow).height = 20;
+
+      // Blok Pajak + Keterangan Rekening (Kiri)
+      const taxes = v.taxes || {};
+      const taxEntries = [
+        ['BIAYA ADMIN', Number(taxes.admin) || 0],
+        ['PPN 11%', Number(taxes.ppn) || 0],
+        ['PPH 4 AYAT 2 (10%)', Number(taxes.pph4) || 0],
+        ['PPH 21 (2.5%)', Number(taxes.pph21) || 0],
+        ['PPH 15 (1.5%)', Number(taxes.pph15) || 0],
+        ['PPH 23 (2%)', Number(taxes.pph23) || 0],
+        ['PPH 22 (1.5%)', Number(taxes.pph22) || 0]
+      ];
+      const firstTaxRow = subtotalRow + 1;
+      taxEntries.forEach(([tLbl, tVal], tIdx) => {
+        const rTax = firstTaxRow + tIdx;
+        ws.getRow(rTax).height = 17;
+        ws.mergeCells(`D${rTax}:F${rTax}`);
+        ws.getCell(`D${rTax}`).value = tLbl;
+        ws.getCell(`D${rTax}`).font = { name: 'Arial', size: 9, bold: true };
+        ws.getCell(`D${rTax}`).alignment = { horizontal: 'right', vertical: 'middle' };
+        ws.getCell(`G${rTax}`).value = tVal;
+        ws.getCell(`G${rTax}`).numFmt = rupiahDashFmt;
+        ws.getCell(`G${rTax}`).font = { name: 'Arial', size: 9.5 };
+        ws.getCell(`G${rTax}`).alignment = { horizontal: 'right', vertical: 'middle' };
+        ['D', 'E', 'F', 'G'].forEach(col => ws.getCell(`${col}${rTax}`).border = thinBorder);
+      });
+
+      const lastTaxRow = firstTaxRow + taxEntries.length - 1;
+      const grandTotalRow = lastTaxRow + 1;
+      ws.getRow(grandTotalRow).height = 20;
+      ws.mergeCells(`D${grandTotalRow}:F${grandTotalRow}`);
+      ws.getCell(`D${grandTotalRow}`).value = 'GRAND TOTAL';
+      ws.getCell(`D${grandTotalRow}`).font = { name: 'Arial', size: 10, bold: true };
+      ws.getCell(`D${grandTotalRow}`).alignment = { horizontal: 'right', vertical: 'middle' };
+      ws.getCell(`G${grandTotalRow}`).value = { formula: `G${subtotalRow}+SUM(G${firstTaxRow}:G${lastTaxRow})` };
+      ws.getCell(`G${grandTotalRow}`).font = { name: 'Arial', size: 10, bold: true };
+      ws.getCell(`G${grandTotalRow}`).numFmt = rupiahFmt;
+      ws.getCell(`G${grandTotalRow}`).alignment = { horizontal: 'right', vertical: 'middle' };
+      ['D', 'E', 'F', 'G'].forEach(col => ws.getCell(`${col}${grandTotalRow}`).border = thinBorder);
+
+      // Gabungkan sel KETERANGAN (Rekening Transfer) di sebelah kiri blok pajak
+      ws.mergeCells(`A${firstTaxRow}:C${grandTotalRow}`);
+      ws.getCell(`A${firstTaxRow}`).value = `KETERANGAN :\nREKENING : ${v.rekNo || '-'}\nA/N ${v.rekName || '-'}\n${v.rekBank || '-'}`;
+      ws.getCell(`A${firstTaxRow}`).font = { name: 'Arial', size: 9.5, bold: true };
+      ws.getCell(`A${firstTaxRow}`).alignment = { horizontal: 'left', vertical: 'top', wrapText: true };
+      for (let rBox = firstTaxRow; rBox <= grandTotalRow; rBox++) {
+        ['A', 'B', 'C'].forEach(col => ws.getCell(`${col}${rBox}`).border = thinBorder);
+      }
+
+      // Baris DESKRIPSI PVR (tinggi baris otomatis mengikuti panjang teks deskripsi)
+      const descRow = grandTotalRow + 1;
+      const descLines = Math.max(2, Math.ceil((String(v.deskripsi || '').length + 12) / 92));
+      ws.getRow(descRow).height = Math.max(34, descLines * 16);
+      ws.mergeCells(`A${descRow}:G${descRow}`);
+      ws.getCell(`A${descRow}`).value = `DESKRIPSI : ${v.deskripsi || '-'}`;
+      ws.getCell(`A${descRow}`).font = { name: 'Arial', size: 9.5, bold: true };
+      ws.getCell(`A${descRow}`).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+      ['A', 'B', 'C', 'D', 'E', 'F', 'G'].forEach(col => ws.getCell(`${col}${descRow}`).border = thinBorder);
+
+      // Blok Tanda Tangan (Dibuat Oleh, Diketahui Oleh, Disetujui Oleh)
+      const sigHdrRow = descRow + 2;
+      ws.getRow(sigHdrRow).height = 19;
+      ws.mergeCells(`A${sigHdrRow}:B${sigHdrRow}`);
+      ws.mergeCells(`C${sigHdrRow}:D${sigHdrRow}`);
+      ws.mergeCells(`E${sigHdrRow}:G${sigHdrRow}`);
+      ws.getCell(`A${sigHdrRow}`).value = 'Dibuat Oleh,';
+      ws.getCell(`C${sigHdrRow}`).value = 'Diketahui Oleh,';
+      ws.getCell(`E${sigHdrRow}`).value = 'Disetujui Oleh,';
+      ['A', 'B', 'C', 'D', 'E', 'F', 'G'].forEach(col => {
+        const c = ws.getCell(`${col}${sigHdrRow}`);
+        c.font = { name: 'Arial', size: 10, bold: true };
+        c.alignment = { horizontal: 'center', vertical: 'middle' };
+        c.border = thinBorder;
+      });
+
+      const sigSpaceRow = sigHdrRow + 1;
+      ws.getRow(sigSpaceRow).height = 48;
+      ws.mergeCells(`A${sigSpaceRow}:B${sigSpaceRow}`);
+      ws.mergeCells(`C${sigSpaceRow}:D${sigSpaceRow}`);
+      ws.mergeCells(`E${sigSpaceRow}:G${sigSpaceRow}`);
+      ['A', 'B', 'C', 'D', 'E', 'F', 'G'].forEach(col => ws.getCell(`${col}${sigSpaceRow}`).border = thinBorder);
+
+      const sigNameRow = sigSpaceRow + 1;
+      ws.getRow(sigNameRow).height = 19;
+      ws.mergeCells(`A${sigNameRow}:B${sigNameRow}`);
+      ws.mergeCells(`C${sigNameRow}:D${sigNameRow}`);
+      ws.mergeCells(`E${sigNameRow}:G${sigNameRow}`);
+      ws.getCell(`A${sigNameRow}`).value = v.maker || 'Eliza Putri Nadya';
+      ws.getCell(`C${sigNameRow}`).value = v.reviewer || 'Eunike Priskila';
+      ws.getCell(`E${sigNameRow}`).value = v.approver || 'Tony';
+      ['A', 'B', 'C', 'D', 'E', 'F', 'G'].forEach(col => {
+        const c = ws.getCell(`${col}${sigNameRow}`);
+        c.font = { name: 'Arial', size: 10, bold: true };
+        c.alignment = { horizontal: 'center', vertical: 'middle' };
+        c.border = thinBorder;
+      });
+
+      // Catatan Mata Budget RAB di bagian bawah (jika ada)
+      if (v.rabText) {
+        const rabRow = sigNameRow + 2;
+        ws.getRow(rabRow).height = 24;
+        ws.mergeCells(`A${rabRow}:G${rabRow}`);
+        ws.getCell(`A${rabRow}`).value = `MATA BUDGET (BUDGET ID RAB) : ${v.rabText}`;
+        ws.getCell(`A${rabRow}`).font = { name: 'Arial', size: 8.5, bold: true };
+        ws.getCell(`A${rabRow}`).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+      }
+
+      return ws;
+    }
+
+    async function exportPtPvrExcelSheets(ptList, fileName) {
+      if (typeof ExcelJS === 'undefined') {
+        showToast('Library ExcelJS sedang dimuat, silakan coba sesaat lagi.', 'error');
+        return;
+      }
+      const wb = new ExcelJS.Workbook();
       const m = ROMAN_MONTHS[new Date().getMonth()];
       const y = new Date().getFullYear();
 
-      ptList.forEach(pt => {
-        const ws = wb.addWorksheet(`PVR_${pt}`);
-        const info = PT_FULL_INFO[pt] || { fullName: `PT. ${pt}` };
+      const logoIdByPt = {};
+      for (const pCode of ptList) {
+        const code = String(pCode || 'GEL').toUpperCase();
+        const logoObj = await resolvePtLogoBase64ForExcel(code);
+        if (logoObj && logoObj.base64) {
+          logoIdByPt[code] = wb.addImage({ base64: logoObj.base64, extension: logoObj.extension });
+        }
+      }
+
+      const usedSheetNames = new Set();
+      const makeUniqueName = (raw) => {
+        let base = String(raw || 'PVR').replace(/[\\/?*[\]:]/g, '-').trim().slice(0, 28) || 'PVR';
+        let cand = base;
+        let idx = 2;
+        while (usedSheetNames.has(cand.toUpperCase())) {
+          cand = `${base.slice(0, 24)}_${idx++}`;
+        }
+        usedSheetNames.add(cand.toUpperCase());
+        return cand;
+      };
+
+      for (const ptRaw of ptList) {
+        const pt = String(ptRaw || 'GEL').toUpperCase();
+        const isSingleCurrentPt = ptList.length === 1 && pt === String(getElVal('pvrPtSelect', pt)).toUpperCase();
         const items = records.filter(r =>
           r.pt === pt &&
-          r.statusBayar !== 'PAID' &&
-          (!pvrFilterBySelectionOnly || selectedPvrRecordIds.has(r.id))
-        );
-        ws.getCell('A1').value = info.fullName;
-        ws.getCell('A1').font = { bold: true, size: 13 };
-        ws.mergeCells('A3:F3');
-        ws.getCell('A3').value = 'PENGAJUAN PVR (PAYMENT VOUCHER REQUEST)';
-        ws.getCell('A3').font = { bold: true, size: 12, underline: true };
-        ws.getCell('A3').alignment = { horizontal: 'center' };
-        ws.mergeCells('A4:F4');
-        ws.getCell('A4').value = `NO : ${getElVal('pvrNoDoc') || `${pt}/GA/GR-____/${m}/${y}`}`;
-        ws.getCell('A4').font = { bold: true, size: 11 };
-        ws.getCell('A4').alignment = { horizontal: 'center' };
+          (pvrFilterBySelectionOnly ? selectedPvrRecordIds.has(r.id) : r.statusBayar !== 'PAID')
+        ).sort(comparePvrRecordsByDate);
 
-        ws.getCell('A6').value = 'Kepada'; ws.getCell('B6').value = `: Finance PT ${pt}`;
-        ws.getCell('A7').value = 'Dari'; ws.getCell('B7').value = `: ${getElVal('pvrSignMaker', 'Eliza Putri Nadya')}`;
-        ws.getCell('A8').value = 'Tanggal'; ws.getCell('B8').value = `: ${formatDateIndo(getElVal('pvrTglPengajuan', getTodayIso()))}`;
-        ws.getCell('A9').value = 'Due Date'; ws.getCell('B9').value = `: ${formatDateIndo(getElVal('pvrDueDate', addDaysIso(getTodayIso(), 14)))}`;
-
-        const hdr = ws.getRow(11);
-        ['NO.', 'KETERANGAN', 'QUANTITY', 'HARGA', 'ADJUSTMENT', 'JUMLAH'].forEach((h, i) => {
-          const c = hdr.getCell(i + 1);
-          c.value = h;
-          c.font = { bold: true };
-          c.alignment = { horizontal: 'center', vertical: 'middle' };
-          c.border = thinBorder;
+        const lines = items.map(it => {
+          const { qty, unitPrice, adjustment, lineTotal } = computeRecordPvrBreakdown(it);
+          const ket = (it.pvrKeterangan || `${it.invoice} - Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
+Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ? ' (' + it.perdinDetail + ')' : '') : it.keperluan}`) +
+            (it.rabBudgetId ? `\n[Mata Budget RAB: ${it.rabBudgetId}${it.rabBudgetLabel ? ' - ' + it.rabBudgetLabel : ''}]` : '');
+          return { keterangan: ket, qty, unitPrice, adjustment, lineTotal };
         });
 
-        let rIdx = 12;
-        items.forEach((it, i) => {
-          const row = ws.getRow(rIdx);
-          row.getCell(1).value = i + 1;
-          row.getCell(2).value = it.pvrKeterangan || `${it.invoice} - Biaya ${it.jenis} a/n ${it.nama} (${it.rute})`;
-          row.getCell(3).value = computeRecordPvrQuantity(it);
-          row.getCell(4).value = Number(it.nominal) || 0;
-          row.getCell(5).value = 0;
-          row.getCell(6).value = Number(it.nominal) || 0;
-          row.getCell(1).alignment = { horizontal: 'center', vertical: 'top' };
-          row.getCell(2).alignment = { wrapText: true, vertical: 'top' };
-          row.getCell(3).alignment = { horizontal: 'center', vertical: 'top' };
-          [4, 5, 6].forEach(col => { row.getCell(col).numFmt = '#,##0'; row.getCell(col).alignment = { horizontal: 'right', vertical: 'top' }; });
-          for (let col = 1; col <= 6; col++) row.getCell(col).border = thinBorder;
-          rIdx++;
-        });
+        // Ambil detail rekening, pajak, dan tanda tangan sesuai tampilan PVR A4
+        const rekText = isSingleCurrentPt ? (getEl('docRekeningLines')?.innerText || '') : '';
+        let rekNo = '1807-6383-59';
+        let rekName = 'TONY';
+        let rekBank = 'BANK NEGARA INDONESIA';
+        if (rekText.trim()) {
+          const rLines = rekText.split(/\n/).map(s => s.trim()).filter(Boolean);
+          if (rLines[0]) rekNo = rLines[0].replace(/^REKENING\s*:\s*/i, '').trim() || rekNo;
+          if (rLines[1]) rekName = rLines[1].replace(/^A\/N\s*/i, '').trim() || rekName;
+          if (rLines[2]) rekBank = rLines[2].trim() || rekBank;
+        } else {
+          const sampleTujuan = items[0]?.tujuan || getElVal('pvrTujuanSelect', 'BNI PAK TONY');
+          if (/bca/i.test(sampleTujuan)) {
+            rekNo = '0221-568-710';
+            rekName = 'TONY';
+            rekBank = 'BANK CENTRAL ASIA';
+          } else if (/reimbursement/i.test(sampleTujuan)) {
+            rekNo = getElVal('pvrCustomRekNo', '').trim() || '-';
+            rekName = (getElVal('pvrCustomRekName', '').trim() || items[0]?.nama || 'KARYAWAN').toUpperCase();
+            rekBank = (getElVal('pvrCustomRekBank', '').trim() || sampleTujuan).toUpperCase();
+          }
+        }
 
-        const endItemRow = Math.max(12, rIdx - 1);
-        const totRow = ws.getRow(rIdx);
-        ws.mergeCells(`A${rIdx}:E${rIdx}`);
-        totRow.getCell(1).value = 'GRAND TOTAL';
-        totRow.getCell(1).font = { bold: true };
-        totRow.getCell(1).alignment = { horizontal: 'center' };
-        totRow.getCell(6).value = items.length ? { formula: `SUM(F12:F${endItemRow})` } : 0;
-        totRow.getCell(6).font = { bold: true };
-        totRow.getCell(6).numFmt = '#,##0';
-        for (let col = 1; col <= 6; col++) totRow.getCell(col).border = thinBorder;
+        const taxes = isSingleCurrentPt ? {
+          admin: parseRupiahNumber(getEl('taxAdmin')?.textContent),
+          ppn: parseRupiahNumber(getEl('taxPpn')?.textContent),
+          pph4: parseRupiahNumber(getEl('taxPph4')?.textContent),
+          pph21: parseRupiahNumber(getEl('taxPph21')?.textContent),
+          pph15: parseRupiahNumber(getEl('taxPph15')?.textContent),
+          pph23: parseRupiahNumber(getEl('taxPph23')?.textContent),
+          pph22: parseRupiahNumber(getEl('taxPph22')?.textContent)
+        } : {};
 
-        ws.columns = [{ width: 6 }, { width: 58 }, { width: 12 }, { width: 16 }, { width: 14 }, { width: 18 }];
-      });
+        const docNo = isSingleCurrentPt
+          ? (getEl('docPvrNo')?.textContent?.trim() || getElVal('pvrNoDoc') || `${pt}/GA/GR-____/${m}/${y}`)
+          : (items[0]?.pvrDocNo || items[0]?.noGr || `${pt}/GA/GR-____/${m}/${y}`);
+
+        const deskripsi = isSingleCurrentPt
+          ? (getEl('docDeskripsiText')?.textContent?.trim() || getElVal('pvrDeskripsiInput', '').trim() || items.find(x => x && x.pvrDeskripsi)?.pvrDeskripsi || buildSmartPvrDeskripsi(items, pt))
+          : (items.find(x => x && x.pvrDeskripsi)?.pvrDeskripsi || buildSmartPvrDeskripsi(items, pt));
+
+        const reimbHeader = isSingleCurrentPt
+          ? (getEl('docReimbursementHeader')?.textContent?.trim() || `REIMBURSEMENT - ${rekName}`)
+          : `REIMBURSEMENT - ${rekName}`;
+
+        const rabList = Array.from(new Set(items.filter(x => x.rabBudgetId).map(x => `${x.rabBudgetId}${x.rabBudgetLabel ? ' (' + x.rabBudgetLabel + ')' : ''}`)));
+
+        const grMatch = String(docNo).match(/GR[-\s]*([A-Za-z0-9]+)/i);
+        const tabLabel = makeUniqueName(grMatch && grMatch[1] !== '____' ? `GR ${grMatch[1]}` : `PVR_${pt}`);
+
+        await appendFormattedPvrWorksheet(wb, tabLabel, {
+          pt,
+          docNo,
+          subDate: isSingleCurrentPt ? getElVal('pvrTglPengajuan', getTodayIso()) : (items[0]?.pvrSubmittedDate || getTodayIso()),
+          dueDate: isSingleCurrentPt ? getElVal('pvrDueDate', addDaysIso(getTodayIso(), 14)) : addDaysIso(items[0]?.pvrSubmittedDate || getTodayIso(), 14),
+          maker: getElVal('pvrSignMaker', 'Eliza Putri Nadya') || 'Eliza Putri Nadya',
+          reviewer: getElVal('pvrSignReviewer', 'Eunike Priskila') || 'Eunike Priskila',
+          approver: getElVal('pvrSignApprover', 'Tony') || 'Tony',
+          reimbHeader,
+          lines,
+          rekNo,
+          rekName,
+          rekBank,
+          taxes,
+          deskripsi,
+          rabText: rabList.join(' | ')
+        }, logoIdByPt);
+      }
 
       const buf = await wb.xlsx.writeBuffer();
       const a = document.createElement('a');
@@ -17414,7 +18530,78 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       document.body.appendChild(a);
       a.click();
       a.remove();
-      showToast(`File ${fileName} berhasil diunduh!`, 'success');
+      showToast(`✓ File ${fileName} berhasil diunduh lengkap dengan format PVR & Logo PT!`, 'success');
+    }
+
+    async function exportSubmittedPvrBatchExcel(batchKey) {
+      const batch = __submittedPvrBatchesCache[batchKey];
+      if (!batch) {
+        showToast('Data batch PVR tidak ditemukan.', 'warning');
+        return;
+      }
+      if (typeof ExcelJS === 'undefined') {
+        showToast('Library ExcelJS sedang dimuat, silakan coba sesaat lagi.', 'error');
+        return;
+      }
+      const wb = new ExcelJS.Workbook();
+      const pt = String(batch.pt || 'GEL').toUpperCase();
+      const logoIdByPt = {};
+      const logoObj = await resolvePtLogoBase64ForExcel(pt);
+      if (logoObj && logoObj.base64) {
+        logoIdByPt[pt] = wb.addImage({ base64: logoObj.base64, extension: logoObj.extension });
+      }
+
+      const sorted = [...batch.items].sort(comparePvrRecordsByDate);
+      const lines = sorted.map(it => {
+        const { qty, unitPrice, adjustment, lineTotal } = computeRecordPvrBreakdown(it);
+        const ket = (it.pvrKeterangan || `${it.invoice} - Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
+Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ? ' (' + it.perdinDetail + ')' : '') : it.keperluan}`) +
+          (it.rabBudgetId ? `\n[Mata Budget RAB: ${it.rabBudgetId}${it.rabBudgetLabel ? ' - ' + it.rabBudgetLabel : ''}]` : '');
+        return { keterangan: ket, qty, unitPrice, adjustment, lineTotal };
+      });
+
+      let rekNo = '1807-6383-59', rekName = 'TONY', rekBank = 'BANK NEGARA INDONESIA', reimbHeader = 'REIMBURSEMENT - TONY';
+      const sampleTujuan = sorted[0]?.tujuan || 'BNI PAK TONY';
+      if (/bca/i.test(sampleTujuan)) {
+        rekNo = '0221-568-710'; rekName = 'TONY'; rekBank = 'BANK CENTRAL ASIA';
+      } else if (/reimbursement/i.test(sampleTujuan)) {
+        rekNo = getElVal('pvrCustomRekNo', '').trim() || '-';
+        rekName = (getElVal('pvrCustomRekName', '').trim() || sorted[0]?.nama || 'KARYAWAN').toUpperCase();
+        rekBank = (getElVal('pvrCustomRekBank', '').trim() || sampleTujuan).toUpperCase();
+        reimbHeader = `REIMBURSEMENT - ${rekName}`;
+      }
+
+      const grMatch = String(batch.docNo || '').match(/GR[-\s]*([A-Za-z0-9]+)/i);
+      const tabLabel = (grMatch && grMatch[1] !== '____' ? `GR ${grMatch[1]}` : `PVR_${pt}`).replace(/[\\/?*[\]:]/g, '-').slice(0, 28);
+      const rabList = Array.from(new Set(sorted.filter(x => x.rabBudgetId).map(x => `${x.rabBudgetId}${x.rabBudgetLabel ? ' (' + x.rabBudgetLabel + ')' : ''}`)));
+
+      await appendFormattedPvrWorksheet(wb, tabLabel, {
+        pt,
+        docNo: batch.docNo,
+        subDate: batch.subDate,
+        dueDate: addDaysIso(batch.subDate, 14),
+        maker: getElVal('pvrSignMaker', 'Eliza Putri Nadya') || 'Eliza Putri Nadya',
+        reviewer: getElVal('pvrSignReviewer', 'Eunike Priskila') || 'Eunike Priskila',
+        approver: getElVal('pvrSignApprover', 'Tony') || 'Tony',
+        reimbHeader,
+        lines,
+        rekNo,
+        rekName,
+        rekBank,
+        deskripsi: (sorted.find(x => x && x.pvrDeskripsi && String(x.pvrDeskripsi).trim())?.pvrDeskripsi || buildSmartPvrDeskripsi(sorted, pt)),
+        rabText: rabList.join(' | ')
+      }, logoIdByPt);
+
+      const safeFileDoc = String(batch.docNo || `PVR_${pt}`).replace(/[\\/?*[\]:]/g, '-');
+      const fileName = `PVR_${safeFileDoc}.xlsx`;
+      const buf = await wb.xlsx.writeBuffer();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast(`✓ File ${fileName} berhasil diunduh sesuai format PVR & Logo PT!`, 'success');
     }
 
     function backupJsonData() {
