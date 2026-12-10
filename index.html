@@ -1426,16 +1426,22 @@
                       <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1 whitespace-nowrap">Payment Method *</label>
                         <select id="fPayment" onchange="onPaymentMethodChange()" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none">
+                          <option value="CC Batik Pak Tony">CC Batik Pak Tony</option>
+                          <option value="CC Corp. Pak Tony">CC Corp. Pak Tony</option>
+                          <option value="Reimbursement Karyawan">Reimbursement Karyawan (Sesuai Bank Karyawan)</option>
                           <option value="DC BNI Pak Tony">DC BNI Pak Tony (Debit Card)</option>
                           <option value="DC BCA Pak Tony">DC BCA Pak Tony (Debit Card)</option>
                           <option value="CC BCA Pak Tony">CC BCA Pak Tony (Credit Card)</option>
-                          <option value="Reimbursement Karyawan">Reimbursement Karyawan</option>
-                          <option value="Transfer Finance PT">Transfer Finance PT</option>
                         </select>
                       </div>
                       <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1 whitespace-nowrap">Tujuan Pembayaran</label>
-                        <input type="text" id="fTujuan" value="DC BNI Pak Tony" oninput="refreshFormDerivedOutputs()" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none" />
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1 whitespace-nowrap">Tujuan Pembayaran (Reimbursement)</label>
+                        <input type="text" id="fTujuan" list="tujuanPembayaranOptions" value="BNI PAK TONY" oninput="refreshFormDerivedOutputs()" placeholder="BNI PAK TONY / BCA PAK TONY / Reimbursement Karyawan" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none" />
+                        <datalist id="tujuanPembayaranOptions">
+                          <option value="BNI PAK TONY"></option>
+                          <option value="BCA PAK TONY"></option>
+                          <option value="Reimbursement Karyawan"></option>
+                        </datalist>
                       </div>
                     </div>
 
@@ -1443,8 +1449,8 @@
                       <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1 whitespace-nowrap">Status Pengajuan</label>
                         <select id="fStatusPengajuan" onchange="refreshFormDerivedOutputs()" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none">
+                          <option value="Belum Diajukan" selected>Belum Diajukan (Baru / Antrian PVR)</option>
                           <option value="Sudah Diajukan">Sudah Diajukan</option>
-                          <option value="Belum Diajukan">Belum Diajukan</option>
                           <option value="Revisi">Revisi</option>
                         </select>
                       </div>
@@ -1587,11 +1593,12 @@
                 </select>
                 <select id="filterPayment" onchange="renderRekapTable()" class="px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white font-bold text-emerald-800">
                   <option value="ALL">Semua Metode Bayar</option>
+                  <option value="CC Batik Pak Tony">CC Batik Pak Tony</option>
+                  <option value="CC Corp. Pak Tony">CC Corp. Pak Tony</option>
+                  <option value="Reimbursement Karyawan">Reimbursement Karyawan</option>
                   <option value="DC BNI Pak Tony">DC BNI Pak Tony</option>
-                  <option value="DC BCA / CC Pak Tony">DC BCA / CC Pak Tony</option>
                   <option value="DC BCA Pak Tony">DC BCA Pak Tony</option>
                   <option value="CC BCA Pak Tony">CC BCA Pak Tony</option>
-                  <option value="Reimbursement Karyawan">Reimbursement Karyawan</option>
                 </select>
                 <select id="filterDivisi" onchange="renderRekapTable()" class="px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white font-bold">
                   <option value="ALL">Semua Divisi (GA &amp; CORSEC)</option>
@@ -1812,8 +1819,8 @@
                   <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">Rekening Tujuan Transfer</label>
                     <select id="pvrBankAccount" onchange="onPvrBankPresetChange()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white font-bold text-emerald-800">
-                      <option value="BNI_TONY">BNI Pak Tony (1807-6383-59)</option>
-                      <option value="BCA_TONY">BCA Pak Tony (0221-568-710)</option>
+                      <option value="BNI_TONY">BNI PAK TONY (1807-6383-59)</option>
+                      <option value="BCA_TONY">BCA PAK TONY (0221-568-710)</option>
                       <option value="CUSTOM_EMPLOYEE">Reimbursement Karyawan / Rek. Lain (Custom)</option>
                     </select>
                   </div>
@@ -4465,6 +4472,121 @@
     let editingRecordId = null;
     let selectedPvrRecordIds = new Set();
     let pvrFilterBySelectionOnly = false;
+    let editingSubmittedPvrBatchKey = null;
+
+    function getRecordChronologicalDateKey(r) {
+      if (!r) return '9999-12-31';
+      const dep = String(r.departDate || '').trim().slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dep)) return dep;
+      const ord = String(r.tanggalOrder || '').trim().slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(ord)) return ord;
+      return '9999-12-31';
+    }
+
+    function comparePvrRecordsByDate(a, b) {
+      const da = getRecordChronologicalDateKey(a);
+      const db = getRecordChronologicalDateKey(b);
+      if (da !== db) return da.localeCompare(db);
+      const oa = String(a.tanggalOrder || '').slice(0, 10);
+      const ob = String(b.tanggalOrder || '').slice(0, 10);
+      if (oa !== ob) return oa.localeCompare(ob);
+      return String(a.id || '').localeCompare(String(b.id || ''));
+    }
+
+    function extractAllPersonNamesFromRecord(r) {
+      const names = [];
+      const pushClean = (raw) => {
+        const cleaned = toTitleCaseName(
+          String(raw || '')
+            .replace(/\*[^*]+\*/g, '')
+            .replace(/\b(MR|MRS|MS|SDR|SDRI|BPK|IBU)\.?\s+/gi, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+        );
+        if (cleaned && !names.some(x => x.toLowerCase() === cleaned.toLowerCase())) {
+          names.push(cleaned);
+        }
+      };
+      if (Array.isArray(r.passengers) && r.passengers.length) {
+        r.passengers.forEach(p => { if (p && p.name) pushClean(p.name); });
+      }
+      if (!names.length && r.nama) {
+        String(r.nama).split(/[,;&]+/).forEach(part => pushClean(part));
+      }
+      return names;
+    }
+
+    function formatPeriodRangeIndo(startIso, endIso) {
+      const s = String(startIso || '').slice(0, 10);
+      const e = String(endIso || startIso || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(e) || s === e) {
+        return formatDateIndo(s);
+      }
+      const [sy, sm, sd] = s.split('-');
+      const [ey, em, ed] = e.split('-');
+      const endFull = formatDateIndo(e);
+      if (sy === ey && sm === em) {
+        return `${sd}-${endFull}`;
+      }
+      if (sy === ey) {
+        const startNoYear = formatDateIndo(s).replace(new RegExp(`\\s+${sy}$`), '');
+        return `${startNoYear} - ${endFull}`;
+      }
+      return `${formatDateIndo(s)} - ${endFull}`;
+    }
+
+    function buildSmartPvrDeskripsi(items, ptFallback = 'EPM') {
+      if (!items || !items.length) {
+        return `Pembayaran Biaya Tiket Perjalanan Dinas / Hotel PT ${ptFallback}`;
+      }
+      const sorted = [...items].sort(comparePvrRecordsByDate);
+      const hasFlight = sorted.some(r => String(r.jenis || 'FLIGHT').toUpperCase() !== 'HOTEL');
+      const hasHotel = sorted.some(r => String(r.jenis || '').toUpperCase() === 'HOTEL');
+      let jenisText = 'tiket perjalanan dinas';
+      if (hasFlight && hasHotel) jenisText = 'tiket pesawat dan hotel';
+      else if (hasHotel) jenisText = 'hotel';
+      else if (hasFlight) jenisText = 'tiket pesawat';
+
+      const allNames = [];
+      sorted.forEach(r => {
+        extractAllPersonNamesFromRecord(r).forEach(nm => {
+          if (!allNames.some(x => x.toLowerCase() === nm.toLowerCase())) {
+            allNames.push(nm);
+          }
+        });
+      });
+      let namaText = 'karyawan';
+      if (allNames.length === 1) namaText = allNames[0];
+      else if (allNames.length === 2) namaText = `${allNames[0]} & ${allNames[1]}`;
+      else if (allNames.length > 2) namaText = `${allNames.slice(0, -1).join(', ')} & ${allNames[allNames.length - 1]}`;
+
+      const keperluanParts = [];
+      sorted.forEach(r => {
+        const kep = String(r.keperluan || 'Perjalanan Dinas').trim();
+        const label = /^perdin$/i.test(kep) ? 'perjalanan dinas' : kep.toLowerCase();
+        if (label && !keperluanParts.includes(label)) keperluanParts.push(label);
+      });
+      const keperluanText = keperluanParts.length ? keperluanParts.join(' & ') : 'perjalanan dinas';
+
+      let minDate = '';
+      let maxDate = '';
+      sorted.forEach(r => {
+        const dStart = String(r.departDate || r.tanggalOrder || '').slice(0, 10);
+        const dEnd = String(r.returnDate || r.date2 || r.departDate || r.tanggalOrder || '').slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dStart)) {
+          if (!minDate || dStart < minDate) minDate = dStart;
+          if (!maxDate || dStart > maxDate) maxDate = dStart;
+        }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dEnd)) {
+          if (!maxDate || dEnd > maxDate) maxDate = dEnd;
+        }
+      });
+      const periodeStr = minDate ? formatPeriodRangeIndo(minDate, maxDate || minDate) : '';
+      const periodeClause = periodeStr ? ` periode ${periodeStr}` : '';
+
+      return `Reimbursement biaya ${jenisText} atas nama ${namaText} untuk keperluan ${keperluanText}${periodeClause}`;
+    }
     let customPvrTextEdited = false;
     let customPvrDeskripsiEdited = false;
     let currentKtpPhotoData = '';
@@ -6119,12 +6241,27 @@ function initGaAccessGate() {
       }).join('');
     }
 
+    function exitEditSubmittedPvrBatchMode() {
+      editingSubmittedPvrBatchKey = null;
+      selectedPvrRecordIds.clear();
+      pvrFilterBySelectionOnly = false;
+      customPvrDeskripsiEdited = false;
+      const pt = getElVal('pvrPtSelect', 'EPM');
+      const m = ROMAN_MONTHS[new Date().getMonth()];
+      const y = new Date().getFullYear();
+      setElVal('pvrNoDoc', `${pt}/GA/GR-____/${m}/${y}`);
+      renderPvrPreview(false);
+      showToast('Kembali ke antrian PVR item baru (Belum Diajukan).', 'info');
+    }
+
     function loadSubmittedPvrBatch(batchKey, autoDownloadPdf = false) {
       const batch = __submittedPvrBatchesCache[batchKey];
       if (!batch) {
         showToast('Data batch PVR tidak ditemukan.', 'warning');
         return;
       }
+      editingSubmittedPvrBatchKey = batchKey;
+      customPvrDeskripsiEdited = false;
       setElVal('pvrPtSelect', batch.pt);
       setElVal('pvrVendorFilter', 'ALL');
       setElVal('pvrDivisiFilter', 'ALL');
@@ -6139,9 +6276,9 @@ function initGaAccessGate() {
 
       renderPvrPreview(false);
       if (autoDownloadPdf) {
-        setTimeout(() => downloadCurrentPvrPdf(batch), 150);
+        setTimeout(() => downloadCurrentPvrPdf(batch), 180);
       } else {
-        showToast(`PVR ${batch.docNo} (${batch.items.length} item) dimuat ke lembar A4.`, 'success');
+        showToast(`Mode Edit PVR ${batch.docNo} (${batch.items.length} item). Anda dapat mencentang item baru (Belum Diajukan) untuk ditambahkan.`, 'success');
       }
     }
 
@@ -6157,26 +6294,71 @@ function initGaAccessGate() {
 
     async function downloadCurrentPvrPdf(batchOverride = null) {
       const sheet = getEl('pvrA4Sheet');
+      const wrap = getEl('pvrA4ScaleWrap');
       if (!sheet) {
         window.print();
         return;
       }
       const filename = buildPvrPdfFilename(batchOverride);
       if (typeof html2pdf !== 'undefined') {
+        const prevWrapTransform = wrap ? wrap.style.transform : '';
+        const prevWrapWidth = wrap ? wrap.style.width : '';
+        const prevWrapHeight = wrap ? wrap.style.height : '';
+        const prevSheetCss = {
+          width: sheet.style.width,
+          maxWidth: sheet.style.maxWidth,
+          minHeight: sheet.style.minHeight,
+          padding: sheet.style.padding,
+          margin: sheet.style.margin,
+          border: sheet.style.border,
+          borderRadius: sheet.style.borderRadius,
+          boxShadow: sheet.style.boxShadow
+        };
         try {
           showToast(`⏳ Mengunduh PDF A4: ${filename}...`, 'info');
+          if (wrap) {
+            wrap.style.transform = 'none';
+            wrap.style.width = '210mm';
+            wrap.style.height = 'auto';
+          }
+          sheet.style.width = '202mm';
+          sheet.style.maxWidth = '202mm';
+          sheet.style.minHeight = 'auto';
+          sheet.style.padding = '8mm 10mm';
+          sheet.style.margin = '0 auto';
+          sheet.style.border = 'none';
+          sheet.style.borderRadius = '0';
+          sheet.style.boxShadow = 'none';
+
           const opt = {
             margin: [4, 4, 4, 4],
             filename,
             image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2, useCORS: true, logging: false, backgroundColor: '#ffffff' },
-            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            html2canvas: {
+              scale: 2,
+              useCORS: true,
+              logging: false,
+              backgroundColor: '#ffffff',
+              scrollX: 0,
+              scrollY: 0,
+              windowWidth: 794
+            },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+            pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
           };
           await html2pdf().set(opt).from(sheet).save();
-          showToast(`✓ File PDF berhasil diunduh: ${filename}`, 'success');
+          showToast(`✓ File PDF A4 berhasil diunduh: ${filename}`, 'success');
           return;
         } catch (pdfErr) {
           // Fallback ke print-to-PDF dengan nama file sesuai keterangan
+        } finally {
+          if (wrap) {
+            wrap.style.transform = prevWrapTransform;
+            wrap.style.width = prevWrapWidth;
+            wrap.style.height = prevWrapHeight;
+          }
+          Object.assign(sheet.style, prevSheetCss);
+          requestAnimationFrame(fitPvrSheetsToViewport);
         }
       }
       printCurrentPvrA4(batchOverride);
@@ -13583,7 +13765,14 @@ function initGaAccessGate() {
     function onPtChange() {
       if (typeof populateTicketingRabDropdown === "function") populateTicketingRabDropdown(); refreshFormDerivedOutputs(); }
     function onPaymentMethodChange() {
-      setElVal('fTujuan', getElVal('fPayment', 'DC BNI Pak Tony'));
+      const pay = getElVal('fPayment', 'CC Batik Pak Tony');
+      if (/reimbursement/i.test(pay)) {
+        setElVal('fTujuan', 'Reimbursement Karyawan');
+      } else if (/bca/i.test(pay)) {
+        setElVal('fTujuan', 'BCA PAK TONY');
+      } else {
+        setElVal('fTujuan', 'BNI PAK TONY');
+      }
       refreshFormDerivedOutputs();
     }
 
@@ -13771,9 +13960,9 @@ function initGaAccessGate() {
         nominal: nom,
         unitNominal: unitNom,
         mova: Number(getElVal('fMova', 0)) || 0,
-        payment: getElVal('fPayment', 'DC BNI Pak Tony'),
-        tujuan: getElVal('fTujuan', 'DC BNI Pak Tony'),
-        statusPengajuan: getElVal('fStatusPengajuan', 'Sudah Diajukan'),
+        payment: getElVal('fPayment', 'CC Batik Pak Tony'),
+        tujuan: getElVal('fTujuan', 'BNI PAK TONY'),
+        statusPengajuan: getElVal('fStatusPengajuan', 'Belum Diajukan'),
         noGr: getElVal('fNoGr', '').trim(),
         statusBayar: getElVal('fStatusBayar', 'UNPAID'),
         statusKet: getElVal('fStatusKet', '').trim(),
@@ -15602,9 +15791,230 @@ function initGaAccessGate() {
       return `${String(parseInt(p[2], 10)).padStart(2, '0')} ${mShort[parseInt(p[1], 10) - 1] || ''} ${p[0]}`;
     }
 
-    function openEditRekapGrStatusModal(recId) {
+    function openFullEditRekapItemModal(recId) {
       const r = records.find(x => x.id === recId);
       if (!r) return;
+      const m = ROMAN_MONTHS[new Date().getMonth()];
+      const y = new Date().getFullYear();
+      const ptKeys = Object.keys(PT_FULL_INFO || { GEL: 1, EPM: 1, GSM: 1, GK: 1, ARC: 1 });
+      const ptOpts = ptKeys.map(code => `<option value="${escapeHtml(code)}" ${(r.pt || 'GEL') === code ? 'selected' : ''}>${escapeHtml(code)}</option>`).join('');
+
+      openUniversalModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b pb-2.5">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 text-[10px] font-black">EDIT DATA REKAPITULASI</span>
+              <h3 class="text-base font-black text-slate-900 mt-0.5">✎ Edit Lengkap Item Pemesanan &amp; Status</h3>
+              <p class="text-xs text-slate-500">ID: ${escapeHtml(r.id)} • ${escapeHtml(r.pt)} • ${escapeHtml(r.invoice || '-')}</p>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+          </div>
+          <form onsubmit="saveFullEditRekapItemModal(event, '${r.id}')" class="space-y-3 max-h-[75vh] overflow-y-auto pr-1">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal Order *</label>
+                <input type="date" id="fullEditTglOrder" required value="${escapeHtml(String(r.tanggalOrder || getTodayIso()).slice(0, 10))}" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">No. Invoice *</label>
+                <input type="text" id="fullEditInvoice" required value="${escapeHtml(r.invoice || '')}" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">PT *</label>
+                <select id="fullEditPt" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-extrabold">${ptOpts}</select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Divisi</label>
+                <select id="fullEditDivisi" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold">
+                  <option value="GA" ${(r.divisi || 'GA') === 'GA' ? 'selected' : ''}>GA</option>
+                  <option value="CORSEC" ${(r.divisi || '') === 'CORSEC' ? 'selected' : ''}>CORSEC</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Penumpang / Tamu *</label>
+                <input type="text" id="fullEditNama" required value="${escapeHtml(r.nama || '')}" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Jenis Layanan</label>
+                <select id="fullEditJenis" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold">
+                  <option value="FLIGHT" ${(r.jenis || 'FLIGHT').toUpperCase() === 'FLIGHT' ? 'selected' : ''}>FLIGHT (Pesawat)</option>
+                  <option value="HOTEL" ${(r.jenis || '').toUpperCase() === 'HOTEL' ? 'selected' : ''}>HOTEL (Akomodasi)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Keperluan *</label>
+                <input type="text" id="fullEditKeperluan" required value="${escapeHtml(r.keperluan || 'Perdin')}" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Keterangan Detail Keperluan / Perdin</label>
+                <input type="text" id="fullEditPerdinDetail" value="${escapeHtml(r.perdinDetail || '')}" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Maskapai / Nama Hotel *</label>
+                <input type="text" id="fullEditMaskapaiHotel" required value="${escapeHtml(r.maskapaiHotel || '')}" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Rute / Kota *</label>
+                <input type="text" id="fullEditRute" required value="${escapeHtml(r.rute || '')}" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Tgl Berangkat / Check-In *</label>
+                <input type="date" id="fullEditDepartDate" required value="${escapeHtml(String(r.departDate || r.tanggalOrder || getTodayIso()).slice(0, 10))}" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Tgl Pulang / Check-Out</label>
+                <input type="date" id="fullEditReturnDate" value="${escapeHtml(String(r.returnDate || '').slice(0, 10))}" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Vendor</label>
+                <select id="fullEditVendor" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold">
+                  <option value="Traveloka" ${(r.vendor || 'Traveloka') === 'Traveloka' ? 'selected' : ''}>Traveloka</option>
+                  <option value="Tiket.com" ${(r.vendor || '') === 'Tiket.com' ? 'selected' : ''}>Tiket.com</option>
+                  <option value="Direct Maskapai / Hotel" ${(r.vendor || '') === 'Direct Maskapai / Hotel' ? 'selected' : ''}>Direct Maskapai / Hotel</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Payment Method (Excel)</label>
+                <input type="text" id="fullEditPayment" list="editRekapPaymentList" value="${escapeHtml(r.payment || 'CC Batik Pak Tony')}" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Tujuan Pembayaran</label>
+                <input type="text" id="fullEditTujuan" list="tujuanPembayaranOptions" value="${escapeHtml(r.tujuan || 'BNI PAK TONY')}" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-blue-900 mb-1">Nominal (Rp) *</label>
+                <input type="number" id="fullEditNominal" required min="0" value="${Number(r.nominal) || 0}" class="w-full h-9 px-2.5 text-xs border border-blue-300 rounded-xl bg-blue-50/40 font-black text-blue-950" />
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Ket. Pengajuan</label>
+                <select id="fullEditStatusPengajuan" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold">
+                  <option value="Belum Diajukan" ${(r.statusPengajuan || 'Belum Diajukan') === 'Belum Diajukan' ? 'selected' : ''}>Belum Diajukan</option>
+                  <option value="Sudah Diajukan" ${(r.statusPengajuan || '') === 'Sudah Diajukan' ? 'selected' : ''}>Sudah Diajukan</option>
+                  <option value="Revisi" ${(r.statusPengajuan || '') === 'Revisi' ? 'selected' : ''}>Revisi</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Status Pembayaran</label>
+                <select id="fullEditStatusBayar" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-extrabold">
+                  <option value="UNPAID" ${r.statusBayar !== 'PAID' ? 'selected' : ''}>UNPAID</option>
+                  <option value="PAID" ${r.statusBayar === 'PAID' ? 'selected' : ''}>PAID</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Nomor GR / PVR</label>
+                <input type="text" id="fullEditNoGr" value="${escapeHtml(r.statusBayar === 'PAID' ? (r.noGr || r.pvrDocNo || '') : (r.pvrDocNo || r.noGr || ''))}" placeholder="${escapeHtml(r.pt || 'GEL')}/GA/GR-____/${m}/${y}" class="w-full h-9 px-2.5 text-xs border border-blue-300 rounded-xl bg-white font-mono font-bold text-blue-950" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-emerald-800 mb-1">Tanggal Dibayar</label>
+                <input type="date" id="fullEditPaidDate" value="${escapeHtml(String(r.paidDate || getTodayIso()).slice(0, 10))}" class="w-full h-9 px-2.5 text-xs border border-emerald-300 rounded-xl bg-emerald-50/40 font-semibold" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Keterangan Baris PVR</label>
+              <textarea id="fullEditPvrKet" rows="2" class="w-full p-2.5 text-xs border border-slate-300 rounded-xl bg-white font-medium">${escapeHtml(r.pvrKeterangan || '')}</textarea>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t">
+              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow">✓ Simpan Perubahan Data</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function saveFullEditRekapItemModal(e, recId) {
+      e.preventDefault();
+      const r = records.find(x => x.id === recId);
+      if (!r) return;
+      r.tanggalOrder = getElVal('fullEditTglOrder', r.tanggalOrder);
+      r.invoice = getElVal('fullEditInvoice', r.invoice).trim();
+      r.pt = getElVal('fullEditPt', r.pt);
+      r.divisi = getElVal('fullEditDivisi', r.divisi || 'GA');
+      r.nama = getElVal('fullEditNama', r.nama).trim();
+      r.jenis = getElVal('fullEditJenis', r.jenis || 'FLIGHT');
+      r.keperluan = getElVal('fullEditKeperluan', r.keperluan).trim();
+      r.perdinDetail = getElVal('fullEditPerdinDetail', '').trim();
+      r.maskapaiHotel = getElVal('fullEditMaskapaiHotel', r.maskapaiHotel).trim();
+      r.rute = getElVal('fullEditRute', r.rute).trim();
+      r.departDate = getElVal('fullEditDepartDate', r.departDate);
+      r.returnDate = getElVal('fullEditReturnDate', '');
+      r.vendor = getElVal('fullEditVendor', r.vendor);
+      r.payment = getElVal('fullEditPayment', r.payment).trim();
+      r.tujuan = getElVal('fullEditTujuan', r.tujuan).trim();
+      const newNom = Number(getElVal('fullEditNominal', r.nominal)) || 0;
+      if (newNom !== Number(r.nominal)) {
+        r.nominal = newNom;
+        r.pvrUnitPrice = '';
+        r.pvrAdjustment = 0;
+      }
+      r.statusPengajuan = getElVal('fullEditStatusPengajuan', r.statusPengajuan || 'Belum Diajukan');
+      const newStatus = getElVal('fullEditStatusBayar', 'UNPAID');
+      const newGr = getElVal('fullEditNoGr', '').trim().toUpperCase();
+      const newPaidDate = getElVal('fullEditPaidDate', getTodayIso());
+      r.statusBayar = newStatus;
+      if (newStatus === 'PAID') {
+        r.noGr = newGr || r.noGr || r.pvrDocNo || '';
+        r.paidDate = newPaidDate || getTodayIso();
+        selectedPvrRecordIds.delete(r.id);
+      } else {
+        r.pvrDocNo = newGr || r.pvrDocNo || r.noGr || '';
+        r.noGr = r.pvrDocNo;
+        r.paidDate = '';
+      }
+      const ket = getElVal('fullEditPvrKet', '').trim();
+      if (ket) r.pvrKeterangan = ket;
+      r._updatedAt = Date.now();
+
+      saveStorage();
+      closeUniversalModal();
+      renderRekapTable();
+      renderRabViews();
+      renderPvrPreview(false);
+      showToast('✓ Seluruh perubahan data item berhasil disimpan!', 'success');
+    }
+
+    function onRekapStatusDropdownChange(recId, newVal) {
+      const r = records.find(x => x.id === recId);
+      if (!r) return;
+      if (newVal === 'PAID') {
+        openEditRekapGrStatusModal(recId, 'PAID');
+        setTimeout(() => {
+          const grInput = getEl('editRekapNoGrInput');
+          if (grInput) { grInput.focus(); grInput.select(); }
+        }, 60);
+      } else {
+        r.statusBayar = 'UNPAID';
+        r.paidDate = '';
+        if (r.pvrDocNo) r.noGr = r.pvrDocNo;
+        r._updatedAt = Date.now();
+        saveStorage();
+        renderRekapTable();
+        renderPvrPreview(false);
+        showToast('Status diubah kembali ke UNPAID (Nomor GR mengikuti PVR pengajuan).', 'info');
+      }
+    }
+
+    function openEditRekapGrStatusModal(recId, presetStatus = null) {
+      const r = records.find(x => x.id === recId);
+      if (!r) return;
+      const targetStatus = presetStatus || r.statusBayar || 'UNPAID';
       const m = ROMAN_MONTHS[new Date().getMonth()];
       const y = new Date().getFullYear();
       const suggestedGr = r.noGr || `${r.pt || 'GEL'}/GA/GR-____/${m}/${y}`;
@@ -15631,17 +16041,32 @@ function initGaAccessGate() {
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Status Pembayaran *</label>
                 <select id="editRekapStatusBayarSelect" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold">
-                  <option value="UNPAID" ${r.statusBayar !== 'PAID' ? 'selected' : ''}>UNPAID (Wajib Buka PVR)</option>
-                  <option value="PAID" ${r.statusBayar === 'PAID' ? 'selected' : ''}>PAID (Selesai PAID / Terkunci)</option>
+                  <option value="UNPAID" ${targetStatus !== 'PAID' ? 'selected' : ''}>UNPAID (Mengikuti No. PVR)</option>
+                  <option value="PAID" ${targetStatus === 'PAID' ? 'selected' : ''}>PAID (Nomor GR Resmi GA HO)</option>
                 </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Payment Method (Excel)</label>
+                <input type="text" id="editRekapPaymentInput" list="editRekapPaymentList" value="${escapeHtml(r.payment || 'CC Batik Pak Tony')}" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+                <datalist id="editRekapPaymentList">
+                  <option value="CC Batik Pak Tony"></option>
+                  <option value="CC Corp. Pak Tony"></option>
+                  <option value="Reimbursement Karyawan"></option>
+                </datalist>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tujuan Pembayaran (Reimbursement)</label>
+                <input type="text" id="editRekapTujuanInput" list="tujuanPembayaranOptions" value="${escapeHtml(r.tujuan || 'BNI PAK TONY')}" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
               </div>
             </div>
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label class="block text-xs font-bold text-slate-700">Nomor GR / PVR *</label>
+                <label class="block text-xs font-bold text-slate-700">Nomor GR (Otomatis No. PVR jika UNPAID, atau Nomor GR Resmi GA HO jika PAID) *</label>
                 <button type="button" onclick="setElVal('editRekapNoGrInput', '${escapeHtml(r.pt || 'GEL')}/GA/GR-____/${m}/${y}')" class="text-[11px] font-extrabold text-blue-600 hover:underline">+ Pakai Template GR (${escapeHtml(r.pt || 'GEL')})</button>
               </div>
-              <input type="text" id="editRekapNoGrInput" value="${escapeHtml(r.noGr || '')}" placeholder="${escapeHtml(suggestedGr)}" class="w-full h-10 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/40 font-mono font-black text-blue-950" />
+              <input type="text" id="editRekapNoGrInput" value="${escapeHtml(r.statusBayar === 'PAID' ? (r.noGr || r.pvrDocNo || '') : (r.pvrDocNo || r.noGr || ''))}" placeholder="${escapeHtml(suggestedGr)}" class="w-full h-10 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/40 font-mono font-black text-blue-950" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Catatan / Keterangan Tambahan</label>
@@ -15669,17 +16094,24 @@ function initGaAccessGate() {
       const newStatus = getElVal('editRekapStatusBayarSelect', 'UNPAID');
       const newGr = getElVal('editRekapNoGrInput', '').trim().toUpperCase();
       const newKet = getElVal('editRekapKetInput', '').trim();
+      const newPayment = getElVal('editRekapPaymentInput', r.payment || 'CC Batik Pak Tony').trim();
+      const newTujuan = getElVal('editRekapTujuanInput', r.tujuan || 'BNI PAK TONY').trim();
       const applyChecked = Boolean(getEl('editRekapApplySamePtUnpaid')?.checked);
 
       const updateOne = (item) => {
         item.tanggalOrder = newOrderDate;
         item.statusBayar = newStatus;
-        item.noGr = newGr;
+        item.payment = newPayment || item.payment;
+        item.tujuan = newTujuan || item.tujuan;
         item.statusKet = newKet;
         if (newStatus === 'PAID') {
+          item.noGr = newGr || item.noGr || item.pvrDocNo || '';
           item.paidDate = newPaidDate || getTodayIso();
           selectedPvrRecordIds.delete(item.id);
         } else {
+          const activePvrNo = newGr || item.pvrDocNo || item.noGr || '';
+          item.pvrDocNo = activePvrNo;
+          item.noGr = activePvrNo;
           item.paidDate = '';
         }
         item._updatedAt = Date.now();
@@ -15853,23 +16285,24 @@ function initGaAccessGate() {
             </td>
             <td class="py-3 px-3 text-right font-black text-blue-900 align-middle whitespace-nowrap">${formatRupiah(r.nominal)}</td>
             <td class="py-3 px-3 align-middle">
-              <div class="font-mono text-[11px] font-bold text-slate-800">${escapeHtml(r.noGr || '-')}</div>
-              ${r.statusPengajuan ? `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[9.5px] font-extrabold">${escapeHtml(r.statusPengajuan)}</span>` : ''}
+              <div class="font-mono text-[11px] font-bold text-slate-800">${escapeHtml(isUnpaid ? (r.pvrDocNo || r.noGr || '-') : (r.noGr || r.pvrDocNo || '-'))}</div>
+              ${r.statusPengajuan ? `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded ${r.statusPengajuan === 'Sudah Diajukan' ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200'} border text-[9.5px] font-extrabold">${escapeHtml(r.statusPengajuan)}</span>` : ''}
               <button type="button" onclick="openEditRekapGrStatusModal('${r.id}')" class="text-[10.5px] font-extrabold text-blue-600 hover:underline mt-0.5 block">
                 + Edit GR / Tgl Bayar
               </button>
             </td>
             <td class="py-3 px-3 text-center align-middle">
-              ${isUnpaid
-                ? `<button type="button" onclick="openEditRekapGrStatusModal('${r.id}')" class="px-3 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 text-[10.5px] font-extrabold transition">UNPAID</button>`
-                : `<div class="flex flex-col items-center">
-                     <button type="button" onclick="openEditRekapGrStatusModal('${r.id}')" class="px-3 py-0.5 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 text-[10.5px] font-extrabold transition">PAID</button>
-                     <span class="text-[10px] font-bold text-emerald-700 mt-1 whitespace-nowrap">Tgl: ${paidDateLabel}</span>
-                   </div>`
-              }
+              <div class="flex flex-col items-center">
+                <select onchange="onRekapStatusDropdownChange('${r.id}', this.value)" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border cursor-pointer outline-none transition ${isUnpaid ? 'bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200' : 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200'}">
+                  <option value="UNPAID" ${isUnpaid ? 'selected' : ''}>UNPAID</option>
+                  <option value="PAID" ${!isUnpaid ? 'selected' : ''}>PAID</option>
+                </select>
+                ${!isUnpaid ? `<span class="text-[10px] font-bold text-emerald-700 mt-1 whitespace-nowrap">Tgl: ${paidDateLabel}</span>` : ''}
+              </div>
             </td>
             <td class="py-3 px-3 text-center align-middle whitespace-nowrap">
               <div class="flex items-center justify-center gap-1.5">
+                <button type="button" onclick="openFullEditRekapItemModal('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10.5px] font-extrabold shadow-2xs transition" title="Edit seluruh detail transaksi ini">✎ Edit</button>
                 ${isUnpaid
                   ? `<button type="button" onclick="openSingleItemInPvr('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10.5px] font-extrabold shadow-2xs transition">Buka PVR</button>`
                   : `<span class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-500 border border-slate-200 text-[10.5px] font-extrabold">Selesai PAID</span>`
@@ -15922,12 +16355,35 @@ function initGaAccessGate() {
       switchMainTab('pvr');
     }
 
-    function onPvrPtSelectChange() { pvrFilterBySelectionOnly = false; populatePvrRabDropdown(); renderPvrPreview(false); }
+    function onPvrPtSelectChange() {
+      editingSubmittedPvrBatchKey = null;
+      pvrFilterBySelectionOnly = false;
+      customPvrDeskripsiEdited = false;
+      populatePvrRabDropdown();
+      renderPvrPreview(false);
+    }
     function onPvrDivisiFilterChange() { renderPvrPreview(false); }
+
+    function isRecordAvailableInPvrQueue(r, pt, vFilter, sFilter, dFilter) {
+      if (r.pt !== pt) return false;
+      if (vFilter !== 'ALL' && r.vendor !== vFilter) return false;
+      if (dFilter !== 'ALL' && (r.divisi || 'GA') !== dFilter) return false;
+      const isSudah = (r.statusPengajuan || 'Belum Diajukan') === 'Sudah Diajukan';
+      if (editingSubmittedPvrBatchKey || (pvrFilterBySelectionOnly && selectedPvrRecordIds.size > 0)) {
+        if (selectedPvrRecordIds.has(r.id)) return true;
+        return !isSudah && r.statusBayar !== 'PAID';
+      }
+      if (isSudah) return false;
+      if (sFilter === 'ALL') return r.statusBayar !== 'PAID';
+      return r.statusBayar === sFilter;
+    }
 
     function selectAllPtUnpaidForPvr(selectAll) {
       const pt = getElVal('pvrPtSelect', 'EPM');
-      records.filter(r => r.pt === pt && r.statusBayar !== 'PAID').forEach(r => {
+      const vFilter = getElVal('pvrVendorFilter', 'ALL');
+      const sFilter = getElVal('pvrStatusFilter', 'UNPAID');
+      const dFilter = getElVal('pvrDivisiFilter', 'ALL');
+      records.filter(r => isRecordAvailableInPvrQueue(r, pt, vFilter, sFilter, dFilter)).forEach(r => {
         if (selectAll) selectedPvrRecordIds.add(r.id);
         else selectedPvrRecordIds.delete(r.id);
       });
@@ -15954,30 +16410,35 @@ function initGaAccessGate() {
       if (!getElVal('pvrSignReviewer')) setElVal('pvrSignReviewer', 'Eunike Priskila');
       if (!getElVal('pvrSignApprover')) setElVal('pvrSignApprover', 'Tony');
 
-      const ptItems = records.filter(r =>
-        r.pt === pt &&
-        (vFilter === 'ALL' || r.vendor === vFilter) &&
-        (sFilter === 'ALL' ? r.statusBayar !== 'PAID' : r.statusBayar === sFilter) &&
-        (dFilter === 'ALL' || (r.divisi || 'GA') === dFilter)
-      );
+      const ptItems = records
+        .filter(r => isRecordAvailableInPvrQueue(r, pt, vFilter, sFilter, dFilter))
+        .sort(comparePvrRecordsByDate);
 
-      const activeItems = pvrFilterBySelectionOnly
+      const activeItems = (pvrFilterBySelectionOnly
         ? ptItems.filter(r => selectedPvrRecordIds.has(r.id))
-        : ptItems;
+        : ptItems
+      ).sort(comparePvrRecordsByDate);
 
       setElText('pvrActiveItemCount', activeItems.length);
       const selBox = getEl('pvrSelectableItemsBox');
       if (selBox) {
-        selBox.innerHTML = ptItems.map(r => {
+        const editBannerHtml = editingSubmittedPvrBatchKey
+          ? `<div class="p-2 rounded-xl bg-blue-100/90 border border-blue-300 flex items-center justify-between gap-2 text-[10.5px] text-blue-950 font-bold">
+               <span>✏️ Mode Edit PVR Diajukan — centang item baru (<b>Belum Diajukan</b>) di bawah jika ingin menambahkan ke PVR ini.</span>
+               <button type="button" onclick="exitEditSubmittedPvrBatchMode()" class="px-2 py-0.5 rounded bg-white border border-blue-400 text-blue-900 font-extrabold shrink-0 hover:bg-blue-50">Selesai Edit</button>
+             </div>`
+          : '';
+        selBox.innerHTML = editBannerHtml + (ptItems.map(r => {
           const isPaid = r.statusBayar === 'PAID';
-          const ketPengajuan = r.statusPengajuan || 'Sudah Diajukan';
+          const ketPengajuan = r.statusPengajuan || 'Belum Diajukan';
           const isSudah = ketPengajuan === 'Sudah Diajukan';
+          const effectiveGr = isPaid ? (r.noGr || r.pvrDocNo || '-') : (r.pvrDocNo || r.noGr || '-');
           return `
-          <div class="p-2 rounded-xl bg-white border ${isPaid ? 'border-emerald-300 bg-emerald-50/40' : 'border-amber-200'} text-xs space-y-1">
+          <div class="p-2 rounded-xl bg-white border ${isPaid ? 'border-emerald-300 bg-emerald-50/40' : (isSudah ? 'border-blue-300 bg-blue-50/30' : 'border-amber-200')} text-xs space-y-1">
             <div class="flex items-center justify-between gap-2">
               <label class="flex items-center gap-2 min-w-0 cursor-pointer">
                 <input type="checkbox" ${(!pvrFilterBySelectionOnly || selectedPvrRecordIds.has(r.id)) ? 'checked' : ''} onchange="if(!pvrFilterBySelectionOnly){ptItemsForInit('${pt}');}pvrFilterBySelectionOnly=true;if(this.checked)selectedPvrRecordIds.add('${r.id}');else selectedPvrRecordIds.delete('${r.id}');renderPvrPreview(false);" class="accent-amber-600 shrink-0" />
-                <span class="font-bold truncate">${escapeHtml(r.nama)} — ${escapeHtml(r.rute)} <span class="text-[10px] text-slate-400">(${formatDateShort(r.tanggalOrder)})</span></span>
+                <span class="font-bold truncate">${escapeHtml(r.nama)} — ${escapeHtml(r.rute)} <span class="text-[10px] text-blue-700 font-extrabold">(${formatDateShort(getRecordChronologicalDateKey(r))})</span></span>
               </label>
               <div class="flex items-center gap-1.5 shrink-0">
                 <span class="font-black text-blue-900">${formatRupiah(r.nominal)}</span>
@@ -15987,18 +16448,18 @@ function initGaAccessGate() {
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 pl-5 text-[10px]">
-              <span class="px-1.5 py-0.5 rounded-full font-extrabold ${isSudah ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-700'}">${escapeHtml(ketPengajuan)}</span>
+              <span class="px-1.5 py-0.5 rounded-full font-extrabold ${isSudah ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-900'}">${escapeHtml(ketPengajuan)}</span>
               <span class="px-1.5 py-0.5 rounded-full font-extrabold ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${isPaid ? 'PAID' : 'UNPAID'}</span>
-              <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono font-bold">GR: ${escapeHtml(r.noGr || '-')}</span>
+              <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono font-bold">GR: ${escapeHtml(effectiveGr)}</span>
               ${r.rabBudgetId ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 font-mono font-bold truncate max-w-[195px]" title="${escapeHtml(r.rabBudgetLabel || r.rabBudgetId)}">${escapeHtml(r.rabBudgetId)}</span>` : ''}
             </div>
           </div>
         `;
-        }).join('') || `<p class="text-[11px] text-emerald-800 font-bold italic">✓ Tidak ada item sesuai filter untuk PT ${escapeHtml(pt)}.</p>`;
+        }).join('') || `<p class="text-[11px] text-emerald-800 font-bold italic">✓ Semua pengajuan PT ${escapeHtml(pt)} sudah diajukan (tidak ada antrian item baru).</p>`);
       }
 
       setElText('docKepada', `Finance PT ${pt}`);
-      syncPvrMetaInputs();
+      syncPvrMetaInputs(activeItems);
 
       const tbody = getEl('docPvrLinesBody');
       if (tbody) {
@@ -16082,10 +16543,27 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
     }
 
     function ptItemsForInit(pt) {
-      records.filter(r => r.pt === pt && r.statusBayar !== 'PAID').forEach(r => selectedPvrRecordIds.add(r.id));
+      const vFilter = getElVal('pvrVendorFilter', 'ALL');
+      const sFilter = getElVal('pvrStatusFilter', 'UNPAID');
+      const dFilter = getElVal('pvrDivisiFilter', 'ALL');
+      records.filter(r => isRecordAvailableInPvrQueue(r, pt, vFilter, sFilter, dFilter)).forEach(r => selectedPvrRecordIds.add(r.id));
     }
 
-    function syncPvrMetaInputs() {
+    function getActivePvrSortedItems() {
+      const pt = getElVal('pvrPtSelect', 'EPM');
+      const vFilter = getElVal('pvrVendorFilter', 'ALL');
+      const sFilter = getElVal('pvrStatusFilter', 'UNPAID');
+      const dFilter = getElVal('pvrDivisiFilter', 'ALL');
+      const ptItems = records
+        .filter(r => isRecordAvailableInPvrQueue(r, pt, vFilter, sFilter, dFilter))
+        .sort(comparePvrRecordsByDate);
+      return (pvrFilterBySelectionOnly
+        ? ptItems.filter(r => selectedPvrRecordIds.has(r.id))
+        : ptItems
+      ).sort(comparePvrRecordsByDate);
+    }
+
+    function syncPvrMetaInputs(activeItemsOverride = null) {
       setElText('docPvrNo', getElVal('pvrNoDoc', ''));
       setElText('docDari', getElVal('pvrSignMaker', 'Eliza Putri Nadya'));
       setElText('docSignMaker', getElVal('pvrSignMaker', 'Eliza Putri Nadya'));
@@ -16096,7 +16574,8 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       onPvrBankPresetChange();
       if (!customPvrDeskripsiEdited) {
         const pt = getElVal('pvrPtSelect', 'EPM');
-        setElVal('pvrDeskripsiInput', `Pembayaran Biaya Tiket Perjalanan Dinas / Hotel PT ${pt}`);
+        const itemsForDesc = Array.isArray(activeItemsOverride) ? activeItemsOverride : getActivePvrSortedItems();
+        setElVal('pvrDeskripsiInput', buildSmartPvrDeskripsi(itemsForDesc, pt));
       }
       setElText('docDeskripsiText', getElVal('pvrDeskripsiInput', ''));
     }
@@ -16322,29 +16801,41 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       const newStatusBayar = getElVal('pvrBulkStatusBayar', 'UNPAID');
       const newNoGr = getElVal('pvrBulkNoGr', '').trim().toUpperCase();
 
+      const bankPreset = getElVal('pvrBankAccount', 'BNI_TONY');
+      const tujuanFromBank = bankPreset === 'BCA_TONY'
+        ? 'BCA PAK TONY'
+        : (bankPreset === 'CUSTOM_EMPLOYEE'
+            ? (getElVal('pvrCustomRekBank', '').trim() ? `Reimbursement Karyawan (${getElVal('pvrCustomRekBank', '').trim()})` : 'Reimbursement Karyawan')
+            : 'BNI PAK TONY');
+
       let count = 0;
       records.forEach(r => {
-        const inScope = r.pt === pt &&
-          (vFilter === 'ALL' || r.vendor === vFilter) &&
-          (sFilter === 'ALL' ? r.statusBayar !== 'PAID' : r.statusBayar === sFilter) &&
-          (dFilter === 'ALL' || (r.divisi || 'GA') === dFilter) &&
-          (!pvrFilterBySelectionOnly || selectedPvrRecordIds.has(r.id));
+        const inQueue = isRecordAvailableInPvrQueue(r, pt, vFilter, sFilter, dFilter);
+        const inScope = inQueue && (!pvrFilterBySelectionOnly || selectedPvrRecordIds.has(r.id));
         if (inScope) {
-          const curDocNo = getElVal('pvrNoDoc', '').trim();
+          const curDocNo = (newNoGr || getElVal('pvrNoDoc', '').trim()).toUpperCase();
           r.statusPengajuan = newKetPengajuan;
           r.statusBayar = newStatusBayar;
           r.pvrSubmittedDate = tglPengajuan;
-          if (newNoGr) {
-            r.noGr = newNoGr;
-            r.pvrDocNo = newNoGr;
-          } else if (curDocNo) {
+          r.tujuan = tujuanFromBank;
+          if (curDocNo) {
             r.pvrDocNo = curDocNo;
+            if (newStatusBayar !== 'PAID') {
+              r.noGr = curDocNo;
+            } else if (newNoGr) {
+              r.noGr = newNoGr;
+            } else if (!r.noGr) {
+              r.noGr = curDocNo;
+            }
           }
           if (newStatusBayar === 'PAID') {
             r.paidDate = r.paidDate || tglPengajuan;
             selectedPvrRecordIds.delete(r.id);
           } else {
             r.paidDate = '';
+            if (newKetPengajuan === 'Sudah Diajukan' && !editingSubmittedPvrBatchKey) {
+              selectedPvrRecordIds.delete(r.id);
+            }
           }
           r._updatedAt = Date.now();
           count++;
@@ -16356,6 +16847,10 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         return;
       }
       if (newNoGr) setElVal('pvrNoDoc', newNoGr);
+      if (newKetPengajuan === 'Sudah Diajukan' && !editingSubmittedPvrBatchKey) {
+        pvrFilterBySelectionOnly = false;
+        customPvrDeskripsiEdited = false;
+      }
       saveStorage();
       renderRekapTable();
       renderRabViews();
@@ -16701,7 +17196,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         row.getCell(1).value = idx + 1;
         row.getCell(2).value = formatDateShortMonthEn(r.tanggalOrder);
         row.getCell(3).value = r.invoice || '-';
-        row.getCell(4).value = r.payment || 'DC BNI Pak Tony';
+        row.getCell(4).value = r.payment || 'CC Batik Pak Tony';
         row.getCell(5).value = r.pt || 'GEL';
         row.getCell(6).value = (r.passengers && r.passengers.length)
           ? r.passengers.map(p => toTitleCaseName(p.name)).join(', ')
@@ -16710,11 +17205,14 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         row.getCell(8).value = ruteHotelStr;
         row.getCell(9).value = jadwalStr;
         row.getCell(10).value = r.maskapaiHotel || '-';
+        const effectiveGrGa = (r.statusBayar === 'PAID')
+          ? (r.noGr || r.pvrDocNo || '')
+          : (r.pvrDocNo || r.noGr || '');
         row.getCell(11).value = r.vendor || 'Traveloka';
         row.getCell(12).value = Number(r.nominal) || 0;
-        row.getCell(13).value = r.statusPengajuan || 'Sudah Diajukan';
-        row.getCell(14).value = r.tujuan || r.payment || 'DC BNI Pak Tony';
-        row.getCell(15).value = r.noGr || '';
+        row.getCell(13).value = r.statusPengajuan || 'Belum Diajukan';
+        row.getCell(14).value = r.tujuan || 'BNI PAK TONY';
+        row.getCell(15).value = effectiveGrGa;
         row.getCell(16).value = r.statusBayar || 'UNPAID';
         row.getCell(17).value = r.statusKet || '';
         row.getCell(18).value = Number(r.mova) || 0;
@@ -16782,7 +17280,10 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         row.getCell(3).value = r.issueTime || '11:00';
         row.getCell(4).value = r.invoice || '-';
         row.getCell(5).value = r.vendor || 'Traveloka';
-        row.getCell(6).value = r.tujuan || r.payment || 'DC BNI Pak Tony';
+        const effectiveGrCor = (r.statusBayar === 'PAID')
+          ? (r.noGr || r.pvrDocNo || '')
+          : (r.pvrDocNo || r.noGr || '');
+        row.getCell(6).value = r.tujuan || 'BNI PAK TONY';
         row.getCell(7).value = r.requestBy || '-';
         row.getCell(8).value = r.pt || 'GEL';
         row.getCell(9).value = r.nama || '-';
@@ -16790,7 +17291,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         row.getCell(11).value = formatDateShortMonthEn(r.departDate);
         row.getCell(12).value = r.returnDate ? formatDateShortMonthEn(r.returnDate) : '-';
         row.getCell(13).value = Number(r.nominal) || 0;
-        row.getCell(14).value = r.noGr || '';
+        row.getCell(14).value = effectiveGrCor;
         row.getCell(15).value = r.statusBayar || 'UNPAID';
         row.getCell(13).numFmt = '#,##0';
         row.getCell(13).alignment = { horizontal: 'right', vertical: 'middle' };
