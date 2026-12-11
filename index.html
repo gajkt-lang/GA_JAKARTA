@@ -2891,8 +2891,12 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                     </select>
                   </div>
                   <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">No. PVR</label>
+                    <div class="flex items-center justify-between gap-1 mb-1">
+                      <label class="text-[11px] font-bold text-slate-700">No. PVR</label>
+                      <button type="button" onclick="applyNextDocSequence('PVR')" id="pvrNextSeqBtn" title="Klik untuk memakai nomor urut PVR berikutnya" class="px-1.5 py-0.5 rounded bg-blue-100 hover:bg-blue-200 text-blue-950 text-[9.5px] font-extrabold">⚡ Next: -</button>
+                    </div>
                     <input type="text" id="pvrNoDoc" oninput="syncPvrMetaInputs()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white font-mono font-bold" />
+                    <div id="pvrSeqHintText" class="text-[10px] text-blue-800 font-bold mt-0.5 truncate"></div>
                   </div>
                   <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal Pengajuan</label>
@@ -2912,6 +2916,15 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                   </div>
 
                   <div id="customBankInputsBox" class="hidden sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-xl bg-emerald-50/80 border border-emerald-300">
+                    <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-emerald-200">
+                      <select id="pvrSavedBankSelect" onchange="applySavedBankAccountToForm('PVR', this.value)" class="flex-1 min-w-[200px] h-8 px-2.5 text-xs border border-emerald-300 rounded-lg bg-white font-bold text-slate-900">
+                        <option value="">-- Pilih Rekening Tersimpan (Auto-Record) --</option>
+                      </select>
+                      <div class="flex items-center gap-1">
+                        <button type="button" onclick="saveCurrentFormBankAccount('PVR')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold">+ Simpan Rek.</button>
+                        <button type="button" onclick="deleteSelectedSavedBankAccount('pvrSavedBankSelect')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-extrabold">🗑️</button>
+                      </div>
+                    </div>
                     <div>
                       <label class="block text-[10px] font-bold text-emerald-950 mb-1">Nomor Rekening *</label>
                       <input type="text" id="pvrCustomRekNo" oninput="onCustomBankInputChange()" placeholder="2033512417" class="w-full px-2.5 py-1.5 text-xs border border-emerald-300 rounded-lg bg-white font-mono font-bold" />
@@ -3628,6 +3641,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
               <div class="px-5 py-4 bg-gradient-to-r from-amber-700 via-amber-600 to-yellow-600 text-white border-b border-amber-300/60 flex flex-wrap items-center justify-between gap-2">
                 <h2 id="opsGaHeaderTitle" class="text-sm sm:text-base font-black text-white">Operasional GA — Multi-PT (GEL)</h2>
                 <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="editCurrentOpsGelPvr()" id="btnEditCurrentOpsPvr" class="px-2.5 py-1.5 rounded-xl bg-amber-300 hover:bg-amber-200 text-amber-950 text-[11px] font-black shadow-2xs" title="Buka PVR yang sedang tampil ke form untuk diedit">✏️ Edit PVR Ini</button>
                   <button type="button" onclick="loadSampleOpsGel()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-950 text-[11px] font-extrabold">+ Contoh</button>
                   <button type="button" onclick="exportOpsGelExcel()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">Excel (.XLSX)</button>
                   <button type="button" onclick="downloadOpsGelPvrPdf()" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold shadow-2xs">⬇️ Download PDF</button>
@@ -3636,10 +3650,18 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
               </div>
 
               <form id="opsGelForm" onsubmit="handleSaveOpsGel(event)" class="p-4 sm:p-5 space-y-3.5">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div id="opsEditModeBanner" class="hidden p-2.5 rounded-xl bg-amber-100 border border-amber-400 flex items-center justify-between gap-2 text-[11px] text-amber-950 font-bold">
+                  <span id="opsEditModeBannerText">✏️ Mode Edit PVR Tersimpan / Sudah Diajukan</span>
+                  <button type="button" onclick="resetOpsGelForm()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 text-amber-950 border border-amber-300 text-[10.5px] font-extrabold shrink-0">✕ Batal Edit</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal Pengajuan *</label>
-                    <input type="date" id="opsDate" required onchange="syncOpsRabPeriodFromDate()" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+                    <input type="date" id="opsDate" required onchange="onOpsDateInputChange()" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Due Date *</label>
+                    <input type="date" id="opsDueDate" required oninput="onOpsDueDateInputChange()" onchange="onOpsDueDateInputChange()" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
                   </div>
                   <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">Entitas PT *</label>
@@ -3700,8 +3722,16 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                       </div>
                       <div class="sm:col-span-7">
                         <select id="opsRabBudgetId" onchange="onOpsRabBudgetChange()" class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-amber-50/50 font-bold text-slate-900">
-                          <option value="">-- Pilih Mata Budget RAB --</option>
+                          <option value="">-- Mata Budget 1 (Utama) --</option>
                         </select>
+                      </div>
+                      <div class="sm:col-span-8">
+                        <select id="opsRabBudgetId2" onchange="onOpsRabBudgetChange()" class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-white font-bold text-slate-900">
+                          <option value="">-- Mata Budget 2 (Opsional / Jika Split 2 Pos RAB) --</option>
+                        </select>
+                      </div>
+                      <div class="sm:col-span-4">
+                        <input type="number" id="opsRabBudgetAmt2" min="0" oninput="onOpsRabBudgetChange()" placeholder="Nominal Budget 2 (Rp)" title="Isi nominal porsi Budget 2 jika menggunakan 2 Mata Budget RAB (sisa otomatis masuk Budget 1)" class="w-full h-9 px-2.5 text-xs border border-amber-300 rounded-xl bg-white font-bold text-right text-amber-950" />
                       </div>
                     </div>
                   </div>
@@ -3712,6 +3742,18 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                   <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">No. Invoice / Kwitansi</label>
                     <input type="text" id="opsInvoice" placeholder="INV-ATK-2026-01" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+                  </div>
+                  <div class="sm:col-span-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-300/80 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <label class="text-[11px] font-extrabold text-emerald-950">📒 Buku Rekening Tersimpan (Pilih Otomatis / Auto-Record)</label>
+                      <div class="flex items-center gap-1">
+                        <button type="button" onclick="saveCurrentFormBankAccount('OPS')" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold">+ Simpan Rek.</button>
+                        <button type="button" onclick="deleteSelectedSavedBankAccount('opsSavedBankSelect')" title="Hapus rekening terpilih dari buku" class="px-2 py-0.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-extrabold">🗑️</button>
+                      </div>
+                    </div>
+                    <select id="opsSavedBankSelect" onchange="applySavedBankAccountToForm('OPS', this.value)" class="w-full h-9 px-2.5 text-xs border border-emerald-300 rounded-xl bg-white font-bold text-slate-900">
+                      <option value="">-- Pilih Rekening Tersimpan (atau ketik baru di bawah, otomatis tersimpan) --</option>
+                    </select>
                   </div>
                   <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">No. Rekening Tujuan *</label>
@@ -3835,14 +3877,14 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                   <div id="opsGelKopContainer" class="mb-3"></div>
                   <div class="text-center mb-4">
                     <div class="text-sm font-bold underline tracking-wide">PENGAJUAN PVR (PAYMENT VOUCHER REQUEST)</div>
-                    <div class="text-xs font-bold mt-1">NO : <span id="opsDocNoDisplay" contenteditable="true" class="px-1">GEL/GA/GR-____/XI/2026</span></div>
+                    <div class="text-xs font-bold mt-1 flex items-center justify-center gap-1.5"><span>NO : <span id="opsDocNoDisplay" contenteditable="true" class="px-1">GEL/GA/GR-____/XI/2026</span></span><button type="button" onclick="applyNextDocSequence('OPS_PVR')" id="opsNextSeqBtn" class="no-print px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 text-[9.5px] font-extrabold">⚡ Next</button></div>
                   </div>
                   <table class="w-full text-xs mb-3" style="border:none;">
                     <tr><td style="width:140px;padding:2px 0;font-weight:700;">Kepada</td><td style="padding:2px 0;font-weight:700;">: <span id="opsDocKepada" contenteditable="true" class="px-1">Finance PT GEL</span></td></tr>
                     <tr><td style="padding:2px 0;font-weight:700;">Dari</td><td style="padding:2px 0;font-weight:700;">: <span id="opsDocFrom" contenteditable="true" class="px-1">Eliza Putri Nadya</span></td></tr>
                     <tr><td style="padding:2px 0;font-weight:700;">Departement</td><td style="padding:2px 0;font-weight:700;">: General Affair</td></tr>
                     <tr><td style="padding:2px 0;font-weight:700;">Tanggal</td><td style="padding:2px 0;font-weight:700;">: <span id="opsDocDate">25 November 2026</span></td></tr>
-                    <tr><td style="padding:2px 0;font-weight:700;">Due Date</td><td style="padding:2px 0;font-weight:700;">: <span id="opsDocDueDate">09 Desember 2026</span></td></tr>
+                    <tr><td style="padding:2px 0;font-weight:700;">Due Date</td><td style="padding:2px 0;font-weight:700;">: <span id="opsDocDueDate" contenteditable="true" class="px-1">09 Desember 2026</span></td></tr>
                   </table>
                   <div class="text-xs mb-2">Dengan ini kami mengajukan pembayaran untuk :</div>
                   <table class="pvr-table text-xs">
@@ -3887,8 +3929,8 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                   </table>
 
                   <div id="opsGelBudgetBox" class="mt-4 pt-2 border-t border-black text-[9.5pt] font-bold">
-                    <div>MATA BUDGET (BUDGET ID RAB) : <span id="opsDocBudgetId" contenteditable="true" class="font-mono font-extrabold px-1">-</span></div>
-                    <div id="opsDocBudgetDesc" contenteditable="true" class="text-[8.5pt] font-semibold mt-0.5"></div>
+                    <div class="mb-0.5">MATA BUDGET (BUDGET ID RAB) :</div>
+                    <div id="opsDocBudgetDesc" contenteditable="true" class="text-[8.8pt] font-bold leading-snug">-</div>
                   </div>
                 </div>
               </div>
@@ -3944,12 +3986,28 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                     </select>
                   </div>
                   <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Nomor PPC *</label>
+                    <div class="flex items-center justify-between gap-1 mb-1">
+                      <label class="text-[11px] font-bold text-slate-700">Nomor PPC *</label>
+                      <button type="button" onclick="applyNextDocSequence('PPC')" id="ppcNextSeqBtn" title="Klik untuk memakai nomor urut PPC berikutnya" class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 text-[9.5px] font-extrabold">⚡ Next: -</button>
+                    </div>
                     <input type="text" id="ppcNoDoc" oninput="renderPpcDraftPreview()" placeholder="GEL/GA-III/PPC-782/XI/2026" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono font-bold text-slate-900" />
+                    <div id="ppcSeqHintText" class="text-[10px] text-amber-800 font-bold mt-0.5 truncate"></div>
                   </div>
                   <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">Dari (Nama Pengaju) *</label>
                     <input type="text" id="ppcApplicant" required oninput="renderPpcDraftPreview()" placeholder="Charles Billy Sirait" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+                  </div>
+                  <div class="sm:col-span-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-300/80 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <label class="text-[11px] font-extrabold text-emerald-950">📒 Buku Rekening Tersimpan (Pilih Otomatis / Auto-Record)</label>
+                      <div class="flex items-center gap-1">
+                        <button type="button" onclick="saveCurrentFormBankAccount('PPC')" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold">+ Simpan Rek.</button>
+                        <button type="button" onclick="deleteSelectedSavedBankAccount('ppcSavedBankSelect')" title="Hapus rekening terpilih dari buku" class="px-2 py-0.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-extrabold">🗑️</button>
+                      </div>
+                    </div>
+                    <select id="ppcSavedBankSelect" onchange="applySavedBankAccountToForm('PPC', this.value)" class="w-full h-9 px-2.5 text-xs border border-emerald-300 rounded-xl bg-white font-bold text-slate-900">
+                      <option value="">-- Pilih Rekening Tersimpan (atau ketik baru di bawah, otomatis tersimpan) --</option>
+                    </select>
                   </div>
                   <div>
                     <label class="block text-[11px] font-bold text-emerald-800 mb-1">No. Rekening Tujuan *</label>
@@ -5665,7 +5723,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     // =========================================================================
     // KONFIGURASI SUPABASE CLOUD SYNC
     // =========================================================================
-    const GDRIVE_DEFAULT_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycbwmZliMCKZS8DOQWdLLYrQV6PKatQGBqEuq0-fc7NMqzoAkYgwvmBwFAArCmOjRgVx0Lg/exec';
+    const GDRIVE_DEFAULT_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycbxPMaNptGj-dvuLh3jo1nk1yzDIkfV-9w92Nsnrc37GwdiyGQ_Y1SUXe3g28FX0rlvOUg/exec';
     const SUPABASE_DEFAULT_URL = 'https://csjwucqeubcvhudnrlnd.supabase.co';
     const SUPABASE_DEFAULT_ANON_KEY = 'sb_publishable_0BunSQZJkI0paWn3fyqXCw_Cc-7e1tq';
     const SUPABASE_CFG_KEY = 'ga_gel_supabase_cfg_v1';
@@ -5728,6 +5786,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     let records = [];
     let ptCustomLogos = {};
     let customPtEntities = {};
+    let savedBankAccounts = [];
     let opsGelRecords = [];
     let ppcRecords = [];
     let stnkRecords = [];
@@ -7647,7 +7706,8 @@ function initGaAccessGate() {
       const pt = getElVal('pvrPtSelect', 'EPM');
       const m = ROMAN_MONTHS[new Date().getMonth()];
       const y = new Date().getFullYear();
-      setElVal('pvrNoDoc', `${pt}/GA/GR-____/${m}/${y}`);
+      const nextPvr = computeNextDocSequenceInfo('PVR', pt, getElVal('pvrTglPengajuan', getTodayIso()));
+      setElVal('pvrNoDoc', nextPvr.nextDoc);
       renderPvrPreview(false);
       showToast('Kembali ke antrian PVR item baru (Belum Diajukan).', 'info');
     }
@@ -8074,6 +8134,9 @@ function initGaAccessGate() {
         deletedEntityIds = Array.from(new Set([...deletedEntityIds, ...remote.deletedEntityIds]));
       }
       records = mergeByKey(records, remote.records, r => r?.id || `${r?.invoice}-${r?.nama}-${r?.tanggalOrder}`);
+      if (Array.isArray(remote.savedBankAccounts)) {
+        savedBankAccounts = mergeByKey(savedBankAccounts, remote.savedBankAccounts, b => `${String(b?.rekNo || '').replace(/\s+/g, '')}||${String(b?.rekBank || '').trim().toUpperCase()}`);
+      }
       opsGelRecords = mergeByKey(opsGelRecords, remote.opsGelRecords, o => o?.id);
       ppcRecords = mergeByKey(ppcRecords, remote.ppcRecords, p => p?.id);
       stnkRecords = mergeByKey(stnkRecords, remote.stnkRecords, s => s?.id);
@@ -8181,6 +8244,8 @@ function initGaAccessGate() {
           rabRecords.push(...JSON.parse(JSON.stringify(desDefaults)));
         }
       }
+      harvestExistingBankAccountsIntoBook();
+      populateAllSavedBankDropdowns();
       updateNavBadge();
       idbHydrateWorkspaceAsync();
     }
@@ -8242,6 +8307,7 @@ function initGaAccessGate() {
           records,
           ptCustomLogos,
           customPtEntities,
+          savedBankAccounts,
           opsGelRecords,
           ppcRecords,
           stnkRecords,
@@ -8366,6 +8432,24 @@ function initGaAccessGate() {
       populateTicketingRabDropdown();
     }
 
+
+    let opsDueDateManuallyEdited = false;
+    function onOpsDateInputChange() {
+      const dIso = getElVal('opsDate', getTodayIso());
+      if (!opsDueDateManuallyEdited || !getElVal('opsDueDate')) {
+        setElVal('opsDueDate', addDaysIso(dIso, 14));
+      }
+      syncOpsRabPeriodFromDate();
+      if (!opsGelRecords.length) renderOpsGelPvrSheet(-1);
+    }
+    function onOpsDueDateInputChange() {
+      opsDueDateManuallyEdited = true;
+      const dueIso = getElVal('opsDueDate', '');
+      if (dueIso) {
+        setElText('opsDocDueDate', formatDateIndo(dueIso));
+      }
+    }
+
     function syncOpsRabPeriodFromDate() {
       const dIso = getElVal('opsDate', getTodayIso());
       const yr = getYearFromIsoDate(dIso);
@@ -8410,14 +8494,25 @@ function initGaAccessGate() {
         }
       });
 
-      // 2. Realisasi dari PVR Operasional GA (1 Mata Budget mengurangi TOTAL pengajuan nominal PVR)
+      // 2. Realisasi dari PVR Operasional GA (mendukung 1 atau 2 Mata Budget RAB)
       (Array.isArray(opsGelRecords) ? opsGelRecords : []).forEach(op => {
-        if (!op || !op.rabBudgetId) return;
+        if (!op || (!op.rabBudgetId && !op.rabBudgetId2)) return;
         const opPt = normalizeRabPtCode(op.pt || 'GEL');
         const opYr = String(op.rabYear || getYearFromIsoDate(op.date));
         const opMo = String(op.rabMonth || getMonthNameFromIsoDate(op.date)).toUpperCase();
-        if (String(op.rabBudgetId).trim() === bId && opPt === ptNorm && opYr === yr && opMo === mo) {
-          used += Number(op.total) || 0;
+        if (opPt !== ptNorm || opYr !== yr || opMo !== mo) return;
+        const totOp = Number(op.total) || 0;
+        const bid1 = String(op.rabBudgetId || '').trim();
+        const bid2 = String(op.rabBudgetId2 || '').trim();
+        if (bid1 && bid2) {
+          const amt2 = Math.min(totOp, Math.max(0, Number(op.rabBudgetAmt2) || Math.round(totOp / 2)));
+          const amt1 = Math.max(0, totOp - amt2);
+          if (bid1 === bId) used += amt1;
+          if (bid2 === bId) used += amt2;
+        } else if (bid1 === bId) {
+          used += totOp;
+        } else if (bid2 === bId) {
+          used += totOp;
         }
       });
 
@@ -9216,10 +9311,254 @@ function initGaAccessGate() {
       badge.textContent = `Pagu RAB: ${formatRupiah(pagu)} • Sisa Saldo: ${formatRupiah(sisa)}`;
     }
 
+
+
+    // ==================== AUTO-SUGGEST NOMOR URUT PPC & PVR BERIKUTNYA ====================
+    function computeNextDocSequenceInfo(kind, ptCode, isoDate) {
+      const pt = String(ptCode || 'GEL').trim().toUpperCase();
+      const dt = String(isoDate || getTodayIso()).slice(0, 10);
+      const parts = dt.split('-');
+      const rMonth = parts.length === 3 ? (ROMAN_MONTHS[parseInt(parts[1], 10) - 1] || ROMAN_MONTHS[new Date().getMonth()]) : ROMAN_MONTHS[new Date().getMonth()];
+      const rYear = parts.length === 3 ? parts[0] : String(new Date().getFullYear());
+
+      if (kind === 'PPC') {
+        let maxNum = 0;
+        let lastDoc = '';
+        let padLen = 3;
+        (Array.isArray(ppcRecords) ? ppcRecords : []).forEach(r => {
+          if (!r) return;
+          const rPt = String(r.pt || 'GEL').trim().toUpperCase();
+          if (rPt !== pt) return;
+          const doc = String(r.noDoc || '').trim();
+          const m = doc.match(/PPC[-\s]*(\d+)/i);
+          if (m) {
+            const num = parseInt(m[1], 10);
+            if (!isNaN(num) && num >= maxNum) {
+              maxNum = num;
+              lastDoc = doc;
+              padLen = Math.max(3, m[1].length);
+            }
+          }
+        });
+        const nextNumStr = String(maxNum + 1).padStart(padLen, '0');
+        const nextDoc = `${pt}/GA-III/PPC-${nextNumStr}/${rMonth}/${rYear}`;
+        return { lastDoc, nextDoc, nextNumStr, hasHistory: maxNum > 0 };
+      }
+
+      // PVR (gabungan nomor GR dari Ticketing & Operasional GA per PT)
+      let maxNum = 0;
+      let lastDoc = '';
+      let padLen = 3;
+      const scanPvrDoc = (docStr) => {
+        const doc = String(docStr || '').trim();
+        const m = doc.match(/GR[-\s]*(\d+)/i);
+        if (m) {
+          const num = parseInt(m[1], 10);
+          if (!isNaN(num) && num >= maxNum) {
+            maxNum = num;
+            lastDoc = doc;
+            padLen = Math.max(3, m[1].length);
+          }
+        }
+      };
+      (Array.isArray(records) ? records : []).forEach(r => {
+        if (r && String(r.pt || 'GEL').trim().toUpperCase() === pt) {
+          scanPvrDoc(r.pvrDocNo);
+          scanPvrDoc(r.noGr);
+        }
+      });
+      (Array.isArray(opsGelRecords) ? opsGelRecords : []).forEach(op => {
+        if (op && String(op.pt || 'GEL').trim().toUpperCase() === pt) {
+          scanPvrDoc(op.pvrDocNo);
+          scanPvrDoc(op.noGr);
+        }
+      });
+      const nextNumStr = String(maxNum + 1).padStart(padLen, '0');
+      const nextDoc = `${pt}/GA/GR-${nextNumStr}/${rMonth}/${rYear}`;
+      return { lastDoc, nextDoc, nextNumStr, hasHistory: maxNum > 0 };
+    }
+
+    function refreshAllDocSequenceHints() {
+      // 1. PPC
+      const ppcPt = getElVal('ppcPt', 'GEL');
+      const ppcDt = getElVal('ppcDate', getTodayIso());
+      const ppcInfo = computeNextDocSequenceInfo('PPC', ppcPt, ppcDt);
+      const ppcBtn = getEl('ppcNextSeqBtn');
+      const ppcHint = getEl('ppcSeqHintText');
+      if (ppcBtn) ppcBtn.textContent = `⚡ Next: PPC-${ppcInfo.nextNumStr}`;
+      if (ppcHint) {
+        ppcHint.textContent = ppcInfo.hasHistory
+          ? `Terakhir (${ppcPt}): ${ppcInfo.lastDoc} → Berikutnya: ${ppcInfo.nextDoc}`
+          : `Nomor awal (${ppcPt}): ${ppcInfo.nextDoc}`;
+      }
+      const curPpcVal = getElVal('ppcNoDoc', '').trim();
+      if (!curPpcVal || /PPC-____/.test(curPpcVal)) {
+        setElVal('ppcNoDoc', ppcInfo.nextDoc);
+      }
+
+      // 2. Ticketing PVR
+      const pvrPt = getElVal('pvrPtSelect', 'EPM');
+      const pvrDt = getElVal('pvrTglPengajuan', getTodayIso());
+      const pvrInfo = computeNextDocSequenceInfo('PVR', pvrPt, pvrDt);
+      const pvrBtn = getEl('pvrNextSeqBtn');
+      const pvrHint = getEl('pvrSeqHintText');
+      if (pvrBtn) pvrBtn.textContent = `⚡ Next: GR-${pvrInfo.nextNumStr}`;
+      if (pvrHint) {
+        pvrHint.textContent = pvrInfo.hasHistory
+          ? `Terakhir (${pvrPt}): ${pvrInfo.lastDoc} → Berikutnya: ${pvrInfo.nextDoc}`
+          : `Nomor awal (${pvrPt}): ${pvrInfo.nextDoc}`;
+      }
+      const curPvrVal = getElVal('pvrNoDoc', '').trim();
+      if (!curPvrVal || /GR-____/.test(curPvrVal)) {
+        setElVal('pvrNoDoc', pvrInfo.nextDoc);
+      }
+
+      // 3. Operasional GA PVR
+      const opsPt = getElVal('opsPt', 'GEL');
+      const opsDt = getElVal('opsDate', getTodayIso());
+      const opsInfo = computeNextDocSequenceInfo('PVR', opsPt, opsDt);
+      const opsBtn = getEl('opsNextSeqBtn');
+      if (opsBtn) opsBtn.textContent = `⚡ Next: GR-${opsInfo.nextNumStr}`;
+      const opsDisp = getEl('opsDocNoDisplay');
+      if (opsDisp && /GR-____/.test(opsDisp.textContent || '')) {
+        opsDisp.textContent = opsInfo.nextDoc;
+      }
+    }
+
+    function applyNextDocSequence(kind) {
+      if (kind === 'PPC') {
+        const info = computeNextDocSequenceInfo('PPC', getElVal('ppcPt', 'GEL'), getElVal('ppcDate', getTodayIso()));
+        setElVal('ppcNoDoc', info.nextDoc);
+        renderPpcDraftPreview();
+        showToast(`✓ Nomor PPC berikutnya diterapkan: ${info.nextDoc}`, 'success');
+      } else if (kind === 'PVR') {
+        const info = computeNextDocSequenceInfo('PVR', getElVal('pvrPtSelect', 'EPM'), getElVal('pvrTglPengajuan', getTodayIso()));
+        setElVal('pvrNoDoc', info.nextDoc);
+        syncPvrMetaInputs();
+        showToast(`✓ Nomor PVR berikutnya diterapkan: ${info.nextDoc}`, 'success');
+      } else if (kind === 'OPS_PVR') {
+        const info = computeNextDocSequenceInfo('PVR', getElVal('opsPt', 'GEL'), getElVal('opsDate', getTodayIso()));
+        setElText('opsDocNoDisplay', info.nextDoc);
+        showToast(`✓ Nomor PVR Operasional berikutnya diterapkan: ${info.nextDoc}`, 'success');
+      }
+    }
+
+    // ==================== BUKU REKENING TERSIMPAN (AUTO-RECORD & AUTO-FILL) ====================
+    function normalizeBankAccountKey(rekNo, rekBank) {
+      return `${String(rekNo || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase()}||${String(rekBank || '').trim().toUpperCase()}`;
+    }
+
+    function recordBankAccountToBook(rekNo, rekName, rekBank, silent = true) {
+      const no = String(rekNo || '').trim();
+      const name = String(rekName || '').trim().toUpperCase();
+      const bank = String(rekBank || '').trim().toUpperCase();
+      if (!no || no === '-' || !name || name === '-') return null;
+      const key = normalizeBankAccountKey(no, bank);
+      if (!Array.isArray(savedBankAccounts)) savedBankAccounts = [];
+      const existingIdx = savedBankAccounts.findIndex(b => normalizeBankAccountKey(b.rekNo, b.rekBank) === key);
+      const entry = {
+        id: existingIdx >= 0 ? savedBankAccounts[existingIdx].id : ('BANK-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+        rekNo: no,
+        rekName: name,
+        rekBank: bank || '-',
+        _updatedAt: Date.now()
+      };
+      if (existingIdx >= 0) {
+        savedBankAccounts[existingIdx] = entry;
+      } else {
+        savedBankAccounts.unshift(entry);
+      }
+      populateAllSavedBankDropdowns();
+      if (!silent) {
+        saveStorage();
+        showToast(`✓ Rekening a/n ${name} (${bank || 'Bank'} • ${no}) berhasil direkam ke Buku Rekening!`, 'success');
+      }
+      return entry;
+    }
+
+    function harvestExistingBankAccountsIntoBook() {
+      if (!Array.isArray(savedBankAccounts)) savedBankAccounts = [];
+      (Array.isArray(opsGelRecords) ? opsGelRecords : []).forEach(op => {
+        if (op && op.rekNo && op.rekName) recordBankAccountToBook(op.rekNo, op.rekName, op.rekBank, true);
+      });
+      (Array.isArray(ppcRecords) ? ppcRecords : []).forEach(p => {
+        if (p && p.rekNo && p.rekName) recordBankAccountToBook(p.rekNo, p.rekName, p.rekBank, true);
+      });
+    }
+
+    function populateAllSavedBankDropdowns() {
+      harvestExistingBankAccountsIntoBook();
+      const list = Array.isArray(savedBankAccounts) ? savedBankAccounts : [];
+      const selectIds = ['opsSavedBankSelect', 'ppcSavedBankSelect', 'pvrSavedBankSelect'];
+      selectIds.forEach(selId => {
+        const sel = getEl(selId);
+        if (!sel) return;
+        const curVal = sel.value;
+        const defaultLabel = list.length
+          ? `-- Pilih dari ${list.length} Rekening Tersimpan (atau ketik baru di bawah) --`
+          : '-- Belum ada rekening tersimpan (ketik di bawah, otomatis direkam saat simpan) --';
+        sel.innerHTML = `<option value="">${defaultLabel}</option>` + list.map(b => {
+          const label = `${b.rekName} — ${b.rekBank} (${b.rekNo})`;
+          return `<option value="${escapeHtml(b.id)}" ${b.id === curVal ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+        }).join('');
+      });
+    }
+
+    function applySavedBankAccountToForm(target, bankId) {
+      if (!bankId) return;
+      const found = (Array.isArray(savedBankAccounts) ? savedBankAccounts : []).find(b => b.id === bankId);
+      if (!found) return;
+      if (target === 'OPS') {
+        setElVal('opsRekNo', found.rekNo);
+        setElVal('opsRekName', found.rekName);
+        setElVal('opsRekBank', found.rekBank === '-' ? '' : found.rekBank);
+        if (!opsGelRecords.length) renderOpsGelPvrSheet(-1);
+      } else if (target === 'PPC') {
+        setElVal('ppcRekNo', found.rekNo);
+        setElVal('ppcRekName', found.rekName);
+        setElVal('ppcRekBank', found.rekBank === '-' ? '' : found.rekBank);
+        if (typeof renderPpcDraftPreview === 'function') renderPpcDraftPreview();
+      } else if (target === 'PVR') {
+        setElVal('pvrCustomRekNo', found.rekNo);
+        setElVal('pvrCustomRekName', found.rekName);
+        setElVal('pvrCustomRekBank', found.rekBank === '-' ? '' : found.rekBank);
+        if (typeof onCustomBankInputChange === 'function') onCustomBankInputChange();
+      }
+      showToast(`✓ Data rekening a/n ${found.rekName} (${found.rekBank}) otomatis terisi!`, 'info');
+    }
+
+    function saveCurrentFormBankAccount(target) {
+      if (target === 'OPS') {
+        recordBankAccountToBook(getElVal('opsRekNo', ''), getElVal('opsRekName', ''), getElVal('opsRekBank', ''), false);
+      } else if (target === 'PPC') {
+        recordBankAccountToBook(getElVal('ppcRekNo', ''), getElVal('ppcRekName', ''), getElVal('ppcRekBank', ''), false);
+      } else if (target === 'PVR') {
+        recordBankAccountToBook(getElVal('pvrCustomRekNo', ''), getElVal('pvrCustomRekName', ''), getElVal('pvrCustomRekBank', ''), false);
+      }
+    }
+
+    function deleteSelectedSavedBankAccount(selId) {
+      const sel = getEl(selId);
+      const bankId = sel?.value;
+      if (!bankId) {
+        showToast('Pilih dulu rekening pada dropdown yang ingin dihapus.', 'warning');
+        return;
+      }
+      const idx = (savedBankAccounts || []).findIndex(b => b.id === bankId);
+      if (idx >= 0) {
+        const removed = savedBankAccounts.splice(idx, 1)[0];
+        populateAllSavedBankDropdowns();
+        saveStorage();
+        showToast(`Rekening a/n ${removed.rekName} dihapus dari Buku Rekening.`, 'info');
+      }
+    }
+
     function populateOpsRabDropdown() {
-      const sel = getEl('opsRabBudgetId');
-      if (!sel) return;
-      const curVal = sel.value;
+      const ids = ['opsRabBudgetId', 'opsRabBudgetId2'];
+      const placeholders = [
+        '-- Mata Budget 1 (Utama)',
+        '-- Mata Budget 2 (Opsional)'
+      ];
       const pt = normalizeRabPtCode(getElVal('opsPt', 'GEL'));
       const fallbackIso = getElVal('opsDate', getTodayIso());
       const yr = getElVal('opsRabYear', getYearFromIsoDate(fallbackIso)) || '2026';
@@ -9233,15 +9572,20 @@ function initGaAccessGate() {
       );
       const scopeHint = `${pt} • ${mo} ${yr}`;
 
-      sel.innerHTML = (matches.length
-        ? `<option value="">-- Pilih Budget ID RAB (${scopeHint}) --</option>`
-        : `<option value="">-- Belum ada RAB dibuat untuk ${scopeHint} --</option>`) +
-        matches.map(r => {
-          const used = computePvrUsedForRabItem(r);
-          const sisa = (Number(r.totalBudget) || 0) - used;
-          const shortDesc = String(r.description || '').split('\n')[0].slice(0, 52);
-          return `<option value="${escapeHtml(r.budgetId)}" data-label="${escapeHtml(shortDesc)}" data-pagu="${r.totalBudget}" data-sisa="${sisa}" ${r.budgetId === curVal ? 'selected' : ''}>${escapeHtml(r.budgetId)} | ${escapeHtml(shortDesc)} (Sisa: ${formatRupiah(sisa)})</option>`;
-        }).join('');
+      ids.forEach((elId, idx) => {
+        const sel = getEl(elId);
+        if (!sel) return;
+        const curVal = sel.value;
+        sel.innerHTML = (matches.length
+          ? `<option value="">${placeholders[idx]} (${scopeHint}) --</option>`
+          : `<option value="">-- Belum ada RAB dibuat untuk ${scopeHint} --</option>`) +
+          matches.map(r => {
+            const used = computePvrUsedForRabItem(r);
+            const sisa = (Number(r.totalBudget) || 0) - used;
+            const shortDesc = String(r.description || '').split('\n')[0].slice(0, 52);
+            return `<option value="${escapeHtml(r.budgetId)}" data-label="${escapeHtml(shortDesc)}" data-pagu="${r.totalBudget}" data-sisa="${sisa}" ${r.budgetId === curVal ? 'selected' : ''}>${escapeHtml(r.budgetId)} | ${escapeHtml(shortDesc)} (Sisa: ${formatRupiah(sisa)})</option>`;
+          }).join('');
+      });
       onOpsRabBudgetChange();
     }
 
@@ -9385,29 +9729,59 @@ function initGaAccessGate() {
     }
 
     function onOpsRabBudgetChange() {
-      const sel = getEl('opsRabBudgetId');
+      const sel1 = getEl('opsRabBudgetId');
+      const sel2 = getEl('opsRabBudgetId2');
       const badge = getEl('opsRabSaldoBadge');
-      if (!sel || !badge) return;
-      const opt = sel.selectedOptions?.[0];
-      if (!opt || !sel.value) {
-        badge.textContent = 'Pilih mata budget RAB';
-        setElText('opsDocBudgetId', '-');
-        setElText('opsDocBudgetDesc', '');
+      if (!sel1 || !badge) return;
+      const opt1 = sel1.selectedOptions?.[0];
+      const opt2 = sel2?.selectedOptions?.[0];
+      const has1 = Boolean(opt1 && sel1.value);
+      const has2 = Boolean(opt2 && sel2.value);
+
+      if (!has1 && !has2) {
+        badge.textContent = 'Pilih hingga 2 mata budget RAB';
+        setElText('opsDocBudgetDesc', '-');
         return;
       }
-      const pagu = Number(opt.dataset.pagu || 0);
-      const sisa = Number(opt.dataset.sisa || 0);
+
       const draftTotal = Array.from(document.querySelectorAll('#opsInputItemsBody tr')).reduce((acc, tr) => {
         const q = Number(tr.querySelector('.ops-item-qty')?.value || 0);
         const p = Number(tr.querySelector('.ops-item-price')?.value || 0);
         return acc + (q * p);
       }, 0);
-      const sisaSetelahDraft = sisa - draftTotal;
-      badge.textContent = draftTotal > 0
-        ? `Pagu: ${formatRupiah(pagu)} | Sisa Saat Ini: ${formatRupiah(sisa)} → Sisa Setelah PVR Ini: ${formatRupiah(sisaSetelahDraft)}`
-        : `Pagu: ${formatRupiah(pagu)} | Sisa: ${formatRupiah(sisa)}`;
-      setElText('opsDocBudgetId', sel.value);
-      setElText('opsDocBudgetDesc', opt.dataset.label ? `Uraian Budget: ${opt.dataset.label}` : '');
+
+      const rawAmt2 = Number(getElVal('opsRabBudgetAmt2', 0) || 0);
+      const amt2 = (has1 && has2)
+        ? (rawAmt2 > 0 ? Math.min(draftTotal || rawAmt2, rawAmt2) : Math.round(draftTotal / 2))
+        : (has2 ? draftTotal : 0);
+      const amt1 = has1 ? Math.max(0, draftTotal - amt2) : 0;
+
+      const idParts = [];
+      const descParts = [];
+      const badgeParts = [];
+
+      if (has1) {
+        const pagu1 = Number(opt1.dataset.pagu || 0);
+        const sisa1 = Number(opt1.dataset.sisa || 0);
+        idParts.push(sel1.value);
+        if (opt1.dataset.label) descParts.push(`• ${sel1.value}: ${opt1.dataset.label}${has2 && amt1 > 0 ? ' (' + formatRupiah(amt1) + ')' : ''}`);
+        badgeParts.push(draftTotal > 0
+          ? `B1 Sisa: ${formatRupiah(sisa1)} → ${formatRupiah(sisa1 - amt1)}`
+          : `B1 Pagu: ${formatRupiah(pagu1)} | Sisa: ${formatRupiah(sisa1)}`);
+      }
+      if (has2) {
+        const pagu2 = Number(opt2.dataset.pagu || 0);
+        const sisa2 = Number(opt2.dataset.sisa || 0);
+        idParts.push(sel2.value);
+        if (opt2.dataset.label) descParts.push(`• ${sel2.value}: ${opt2.dataset.label}${has1 && amt2 > 0 ? ' (' + formatRupiah(amt2) + ')' : ''}`);
+        badgeParts.push(draftTotal > 0
+          ? `B2 Sisa: ${formatRupiah(sisa2)} → ${formatRupiah(sisa2 - amt2)}`
+          : `B2 Pagu: ${formatRupiah(pagu2)} | Sisa: ${formatRupiah(sisa2)}`);
+      }
+
+      badge.textContent = badgeParts.join('  ||  ');
+      const descEl = getEl('opsDocBudgetDesc');
+      if (descEl) descEl.innerHTML = descParts.length ? descParts.map(d => escapeHtml(d)).join('<br/>') : '-';
       if (!opsGelRecords.length) renderOpsGelPvrSheet(-1);
     }
 
@@ -9428,6 +9802,8 @@ function initGaAccessGate() {
       setElText('ktpBadgeCount', Array.isArray(ktpRecords) ? ktpRecords.length : 0);
       setElText('reqTickBadgeCount', Array.isArray(ticketingRequests) ? ticketingRequests.length : 0);
       setElText('fasTotalBadgeCount', Array.isArray(fasilitasRecords) ? fasilitasRecords.length : 0);
+      safeRun(populateAllSavedBankDropdowns);
+      safeRun(refreshAllDocSequenceHints);
 
       // Hanya render modul yang sedang dibuka saat ini
       if (!getEl('moduleWrapperDashboard')?.classList.contains('hidden')) {
@@ -9619,15 +9995,17 @@ function initGaAccessGate() {
     }
 
     function buildCompactCloudPayload(maxPdfChars = 220000) {
-      const maxPhotoChars = Math.min(140000, maxPdfChars);
+      // ZERO-STORAGE SUPABASE POLICY:
+      // Hanya simpan link Google Drive (https://drive.google.com/...) di Supabase.
+      // Semua data file mentah (data:...) dibersihkan otomatis sehingga Supabase 0% terbebani file!
+      const keepOnlyGdriveLink = (val) => {
+        const s = String(val || '').trim();
+        return /^https?:\/\/drive\.google\.com\//i.test(s) ? s : '';
+      };
       const stripHeavyAttachments = (arr, fields) => (Array.isArray(arr) ? arr : []).map(item => {
         const clone = { ...item };
         fields.forEach(f => {
-          const maxLen = f === 'photo' ? maxPhotoChars : maxPdfChars;
-          if (typeof clone[f] === 'string' && clone[f].length > maxLen) {
-            clone[f] = '';
-            clone.pdfOversizedLocalOnly = true;
-          }
+          clone[f] = keepOnlyGdriveLink(clone[f]);
         });
         return clone;
       });
@@ -9638,7 +10016,7 @@ function initGaAccessGate() {
           const slimPhotos = {};
           Object.keys(rep.mealPhotos).forEach(shift => {
             const arr = Array.isArray(rep.mealPhotos[shift]) ? rep.mealPhotos[shift] : [];
-            slimPhotos[shift] = arr.filter(p => typeof p === 'string' && p.length <= maxPhotoChars);
+            slimPhotos[shift] = arr.map(keepOnlyGdriveLink).filter(Boolean);
           });
           return { ...rep, mealPhotos: slimPhotos };
         })
@@ -9647,18 +10025,17 @@ function initGaAccessGate() {
         ...tr,
         participants: (Array.isArray(tr.participants) ? tr.participants : []).map(p => ({
           ...p,
-          ktpDataUrl: (p.ktpDataUrl && p.ktpDataUrl.length <= maxPhotoChars) ? p.ktpDataUrl : ''
+          ktpDataUrl: keepOnlyGdriveLink(p.ktpDataUrl)
         })),
         attachments: (Array.isArray(tr.attachments) ? tr.attachments : []).map(a => ({
           ...a,
-          dataUrl: (a.dataUrl && a.dataUrl.length <= maxPdfChars) ? a.dataUrl : ''
+          dataUrl: keepOnlyGdriveLink(a.dataUrl || a.gdriveViewUrl)
         })),
         issuedDocs: (Array.isArray(tr.issuedDocs) ? tr.issuedDocs : []).map(d => ({
           ...d,
-          dataUrl: (d.dataUrl && d.dataUrl.length <= maxPdfChars) ? d.dataUrl : ''
+          dataUrl: keepOnlyGdriveLink(d.dataUrl || d.gdriveViewUrl)
         }))
       }));
-      // Hanya kirim item RAB yang pernah diubah user (atau bulan non-default) agar payload DB hemat >350KB
       const modifiedRabRecords = (Array.isArray(rabRecords) ? rabRecords : []).filter(r =>
         (Number(r?._updatedAt) || 0) > 1796600000000 || !['SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'].includes(String(r?.bulan || ''))
       );
@@ -9666,6 +10043,7 @@ function initGaAccessGate() {
         records,
         ptCustomLogos,
         customPtEntities,
+        savedBankAccounts,
         opsGelRecords,
         ppcRecords,
         rabRecords: modifiedRabRecords,
@@ -9675,8 +10053,14 @@ function initGaAccessGate() {
         perubahanPoRecords: stripHeavyAttachments(perubahanPoRecords, ['poLamaPdf', 'kontrakLamaPdf', 'pdfDoc', 'kontrakBaruPdf']),
         ktpRecords: stripHeavyAttachments(ktpRecords, ['photo']),
         ticketingRequests: slimTicketingRequests,
-        kartuAksesRecords: (Array.isArray(kartuAksesRecords) ? kartuAksesRecords : []).map(rec => ({ ...rec, items: (rec.items || []).map(it => ({ ...it, ktpPhoto: (it.ktpPhoto && it.ktpPhoto.length <= maxPhotoChars) ? it.ktpPhoto : '' })) })),
-        fasilitasRecords: (Array.isArray(fasilitasRecords) ? fasilitasRecords : []).map(f => ({ ...f, ktpPhoto: (f.ktpPhoto && f.ktpPhoto.length <= maxPhotoChars) ? f.ktpPhoto : '' })),
+        kartuAksesRecords: (Array.isArray(kartuAksesRecords) ? kartuAksesRecords : []).map(rec => ({
+          ...rec,
+          items: (rec.items || []).map(it => ({ ...it, ktpPhoto: keepOnlyGdriveLink(it.ktpPhoto) }))
+        })),
+        fasilitasRecords: (Array.isArray(fasilitasRecords) ? fasilitasRecords : []).map(f => ({
+          ...f,
+          ktpPhoto: keepOnlyGdriveLink(f.ktpPhoto)
+        })),
         siteAccessDirectory,
         portalAccessOverrides,
         pvrStateByPt,
@@ -10074,6 +10458,7 @@ function initGaAccessGate() {
           <td class="py-2 px-2.5 text-center align-middle">
             <div class="flex items-center justify-center gap-1">
               <button type="button" onclick="activeOpsPvrPreviewIdx=${i};renderOpsGelPvrSheet(${i})" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold">Buka PVR</button>
+              <button type="button" onclick="editOpsGelRecord(${i})" class="px-2 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-950 border border-indigo-300 text-[10px] font-extrabold" title="Edit seluruh isi & nominal PVR ini (termasuk yang sudah diajukan)">✏️ Edit</button>
               <button type="button" onclick="openEditOpsGelStatusModal(${i})" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10px] font-extrabold" title="Update Status, Tanggal PAID & Nomor GR">✎ GR / Status</button>
               <button type="button" onclick="markEntityDeleted('${r.id}');opsGelRecords.splice(${i},1);saveStorage();renderOpsGelTable();renderOpsGelPvrSheet(0);" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-extrabold">Hapus</button>
             </div>
@@ -10211,10 +10596,13 @@ function initGaAccessGate() {
         const fParts = fDt.split('-');
         const fMonth = fParts.length === 3 ? ROMAN_MONTHS[parseInt(fParts[1], 10) - 1] : m;
         const fYear = fParts.length === 3 ? fParts[0] : y;
-        setElText('opsDocNoDisplay', `${activePtForKop}/GA/GR-____/${fMonth}/${fYear}`);
+        const nextOpsPvr = computeNextDocSequenceInfo('PVR', activePtForKop, fDt);
+        setElText('opsDocNoDisplay', nextOpsPvr.nextDoc);
         setElText('opsDocFrom', getElVal('opsApplicant', '').trim() || 'Eliza Putri Nadya');
+        const fDueDt = getElVal('opsDueDate', '') || addDaysIso(fDt, 14);
+        if (!getElVal('opsDueDate')) setElVal('opsDueDate', fDueDt);
         setElText('opsDocDate', formatDateIndo(fDt));
-        setElText('opsDocDueDate', formatDateIndo(addDaysIso(fDt, 14)));
+        setElText('opsDocDueDate', formatDateIndo(fDueDt));
         body.innerHTML = `
           <tr>
             <td class="text-center">1</td>
@@ -10237,22 +10625,24 @@ function initGaAccessGate() {
           <tr><td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td class="text-right font-bold">Rp -</td></tr>
           <tr><td colspan="${isAtkDefault ? 6 : 5}" class="p-2"><span class="font-bold underline">DESKRIPSI :</span> <span id="opsDocDeskripsiText" contenteditable="true" onblur="syncOpsDeskripsiFromSheet()">${escapeHtml(getElVal('opsTitle', '').trim() || '-')}</span></td></tr>
         `;
-        const curOpsBid = getElVal('opsRabBudgetId', '').trim();
-        const curOpsBdesc = (getEl('opsRabBudgetId')?.selectedOptions?.[0]?.dataset?.label || '').trim();
+        const curOpsBid1 = getElVal('opsRabBudgetId', '').trim();
+        const curOpsBdesc1 = (getEl('opsRabBudgetId')?.selectedOptions?.[0]?.dataset?.label || '').trim();
+        const curOpsBid2 = getElVal('opsRabBudgetId2', '').trim();
+        const curOpsBdesc2 = (getEl('opsRabBudgetId2')?.selectedOptions?.[0]?.dataset?.label || '').trim();
         const fYr = getElVal('opsRabYear', String(fYear));
         const fMo = (getElVal('opsRabMonth', getMonthNameFromIsoDate(fDt)) || '').toUpperCase();
-        setElText('opsDocBudgetId', curOpsBid || '-');
-        if (curOpsBid) {
-          const live = getRabLiveSummary(activePtForKop, fYr, fMo, curOpsBid, curOpsBdesc);
-          const draftTotal = Array.from(document.querySelectorAll('#opsInputItemsBody tr')).reduce((acc, tr) => {
-            const q = Number(tr.querySelector('.ops-item-qty')?.value || 0);
-            const p = Number(tr.querySelector('.ops-item-price')?.value || 0);
-            return acc + (q * p);
-          }, 0);
-          const sisaSetelahDraft = live.sisa - draftTotal;
-          setElText('opsDocBudgetDesc', live.desc ? `Uraian Budget: ${live.desc}` : '');
-        } else {
-          setElText('opsDocBudgetDesc', '');
+        const descEl = getEl('opsDocBudgetDesc');
+        if (descEl) {
+          const linesDesc = [];
+          if (curOpsBid1) {
+            const live1 = getRabLiveSummary(activePtForKop, fYr, fMo, curOpsBid1, curOpsBdesc1);
+            linesDesc.push(`• ${curOpsBid1}${live1.desc ? ': ' + live1.desc : ''}`);
+          }
+          if (curOpsBid2) {
+            const live2 = getRabLiveSummary(activePtForKop, fYr, fMo, curOpsBid2, curOpsBdesc2);
+            linesDesc.push(`• ${curOpsBid2}${live2.desc ? ': ' + live2.desc : ''}`);
+          }
+          descEl.innerHTML = linesDesc.length ? linesDesc.map(d => escapeHtml(d)).join('<br/>') : '-';
         }
         requestAnimationFrame(fitPvrSheetsToViewport);
         return;
@@ -10266,18 +10656,28 @@ function initGaAccessGate() {
       const rMonth = dtParts.length === 3 ? ROMAN_MONTHS[parseInt(dtParts[1], 10) - 1] : m;
       const rYear = dtParts.length === 3 ? dtParts[0] : y;
 
-      setElText('opsDocNoDisplay', (activeRec.noGr && activeRec.noGr.trim()) ? activeRec.noGr.trim() : `${activePtForKop}/GA/GR-____/${rMonth}/${rYear}`);
+      const resolvedSavedDocNo = (activeRec.noGr && activeRec.noGr.trim())
+        ? activeRec.noGr.trim()
+        : ((activeRec.pvrDocNo && activeRec.pvrDocNo.trim()) ? activeRec.pvrDocNo.trim() : `${activePtForKop}/GA/GR-____/${rMonth}/${rYear}`);
+      setElText('opsDocNoDisplay', resolvedSavedDocNo);
       setElText('opsDocFrom', activeRec.applicant || 'Eliza Putri Nadya');
+      const savedDue = (activeRec.dueDate && activeRec.dueDate.trim()) ? activeRec.dueDate.trim() : addDaysIso(dt, 14);
       setElText('opsDocDate', formatDateIndo(dt));
-      setElText('opsDocDueDate', formatDateIndo(addDaysIso(dt, 14)));
-      setElText('opsDocBudgetId', activeRec.rabBudgetId || '-');
-      if (activeRec.rabBudgetId) {
+      setElText('opsDocDueDate', formatDateIndo(savedDue));
+      const descSavedEl = getEl('opsDocBudgetDesc');
+      if (descSavedEl) {
         const opYr = String(activeRec.rabYear || rYear);
         const opMo = String(activeRec.rabMonth || getMonthNameFromIsoDate(dt)).toUpperCase();
-        const live = getRabLiveSummary(activePtForKop, opYr, opMo, activeRec.rabBudgetId, activeRec.rabBudgetLabel);
-        setElText('opsDocBudgetDesc', live.desc ? `Uraian Budget: ${live.desc}` : '');
-      } else {
-        setElText('opsDocBudgetDesc', '');
+        const linesDesc = [];
+        if (activeRec.rabBudgetId) {
+          const live1 = getRabLiveSummary(activePtForKop, opYr, opMo, activeRec.rabBudgetId, activeRec.rabBudgetLabel);
+          linesDesc.push(`• ${activeRec.rabBudgetId}${live1.desc ? ': ' + live1.desc : ''}`);
+        }
+        if (activeRec.rabBudgetId2) {
+          const live2 = getRabLiveSummary(activePtForKop, opYr, opMo, activeRec.rabBudgetId2, activeRec.rabBudgetLabel2);
+          linesDesc.push(`• ${activeRec.rabBudgetId2}${live2.desc ? ': ' + live2.desc : ''}`);
+        }
+        descSavedEl.innerHTML = linesDesc.length ? linesDesc.map(d => escapeHtml(d)).join('<br/>') : '-';
       }
 
       const items = Array.isArray(activeRec.items) && activeRec.items.length
@@ -10363,15 +10763,105 @@ function initGaAccessGate() {
 
     function resetOpsGelForm() {
       getEl('opsGelForm')?.reset();
-      setElVal('opsDate', getTodayIso());
+      const todayIso = getTodayIso();
+      opsDueDateManuallyEdited = false;
+      setElVal('opsDate', todayIso);
+      setElVal('opsDueDate', addDaysIso(todayIso, 14));
       setElVal('opsReimbursementHeaderInput', 'REIMBURSEMENT - TONY');
       setElVal('editingOpsId', '');
+      const banner = getEl('opsEditModeBanner');
+      if (banner) banner.classList.add('hidden');
+      const submitBtn = getEl('btnSubmitOpsGel');
+      if (submitBtn) {
+        submitBtn.textContent = '✓ Simpan & Tampilkan di PVR';
+        submitBtn.className = 'px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold shadow';
+      }
       const tbody = getEl('opsInputItemsBody');
       if (tbody) tbody.innerHTML = '';
       opsDraftSignatures = { maker: '', reviewer: '', approver: '' };
       activeOpsPvrPreviewIdx = -1;
       addOpsInputRow();
       onOpsKategoriChange();
+      refreshAllDocSequenceHints();
+    }
+
+    function editCurrentOpsGelPvr() {
+      if (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx]) {
+        editOpsGelRecord(activeOpsPvrPreviewIdx);
+        return;
+      }
+      if (opsGelRecords.length > 0 && getElVal('editingOpsId', '') === '') {
+        editOpsGelRecord(0);
+        return;
+      }
+      getEl('opsDate')?.focus();
+      showToast('PVR dalam mode draft siap diedit langsung di form kiri atau klik langsung teks di lembar PVR kanan.', 'info');
+    }
+
+    function editOpsGelRecord(idx) {
+      const r = opsGelRecords[idx];
+      if (!r) {
+        showToast('Data PVR Operasional tidak ditemukan.', 'warning');
+        return;
+      }
+      activeOpsPvrPreviewIdx = idx;
+      setElVal('editingOpsId', r.id);
+      setElVal('opsPt', (r.pt || 'GEL').toUpperCase());
+      const dt = (r.date || getTodayIso()).slice(0, 10);
+      const due = (r.dueDate || addDaysIso(dt, 14)).slice(0, 10);
+      opsDueDateManuallyEdited = true;
+      setElVal('opsDate', dt);
+      setElVal('opsDueDate', due);
+      setElVal('opsKategori', r.kategori || 'Tagihan ATK & Perlengkapan');
+      if (getEl('opsRabYear')) setElVal('opsRabYear', String(r.rabYear || getYearFromIsoDate(dt)));
+      if (getEl('opsRabMonth')) setElVal('opsRabMonth', String(r.rabMonth || getMonthNameFromIsoDate(dt)).toUpperCase());
+      populateOpsRabDropdown();
+      if (r.rabBudgetId && getEl('opsRabBudgetId')) setElVal('opsRabBudgetId', r.rabBudgetId);
+      if (r.rabBudgetId2 && getEl('opsRabBudgetId2')) setElVal('opsRabBudgetId2', r.rabBudgetId2);
+      setElVal('opsRabBudgetAmt2', Number(r.rabBudgetAmt2 || 0) || '');
+      onOpsRabBudgetChange();
+
+      setElVal('opsApplicant', r.applicant || '');
+      setElVal('opsInvoice', r.invoice || '');
+      setElVal('opsRekNo', r.rekNo || '');
+      setElVal('opsRekName', r.rekName || '');
+      setElVal('opsRekBank', r.rekBank || '');
+      setElVal('opsTitle', r.title || '');
+      setElVal('opsReimbursementHeaderInput', (r.reimbursementHeader || 'REIMBURSEMENT - TONY').toUpperCase());
+      setElVal('opsSignMaker', r.maker || 'Eliza Putri Nadya');
+      setElVal('opsSignReviewer', r.reviewer || 'Eunike Priskila');
+      setElVal('opsSignApprover', r.approver || 'Tony');
+      opsDraftSignatures = {
+        maker: r.makerSign || '',
+        reviewer: r.reviewerSign || '',
+        approver: r.approverSign || ''
+      };
+
+      const tbody = getEl('opsInputItemsBody');
+      if (tbody) {
+        tbody.innerHTML = '';
+        const itemsList = (Array.isArray(r.items) && r.items.length)
+          ? r.items
+          : [{ name: r.title || r.kategori || '', qty: 1, unit: 'Paket', price: Number(r.total) || 0 }];
+        itemsList.forEach(it => addOpsInputRow(it));
+      }
+      onOpsKategoriChange();
+      renderOpsGelPvrSheet(idx);
+
+      const banner = getEl('opsEditModeBanner');
+      const bannerTxt = getEl('opsEditModeBannerText');
+      if (banner) banner.classList.remove('hidden');
+      if (bannerTxt) {
+        const docLabel = (r.noGr && r.noGr.trim()) ? r.noGr.trim() : (r.pvrDocNo || r.id);
+        bannerTxt.textContent = `✏️ Mode Edit PVR (${r.statusPengajuan || 'Sudah Diajukan'} • ${r.statusBayar || 'UNPAID'}) — ${docLabel}`;
+      }
+      const submitBtn = getEl('btnSubmitOpsGel');
+      if (submitBtn) {
+        submitBtn.textContent = '✓ Simpan Perubahan PVR';
+        submitBtn.className = 'px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow';
+      }
+      getEl('opsGelForm')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast(`Mode Edit PVR aktif untuk ${r.applicant || 'Operasional GA'} (${r.statusPengajuan || 'Sudah Diajukan'}). Silakan ubah lalu klik Simpan Perubahan PVR.`, 'info');
     }
 
     function handleSaveOpsGel(e) {
@@ -10392,14 +10882,24 @@ function initGaAccessGate() {
           }
         });
       }
-      opsGelRecords.unshift({
-        id: 'OPS-' + Date.now(),
+      const editId = getElVal('editingOpsId', '').trim();
+      const existingIdx = editId ? opsGelRecords.findIndex(x => x && x.id === editId) : -1;
+      const existingRec = existingIdx >= 0 ? opsGelRecords[existingIdx] : null;
+      const sheetDocNo = (getEl('opsDocNoDisplay')?.textContent?.trim() || '').toUpperCase();
+      const fallbackDocNo = `${getElVal('opsPt', 'GEL')}/GA/GR-____/${ROMAN_MONTHS[new Date().getMonth()]}/${new Date().getFullYear()}`.toUpperCase();
+
+      const payload = {
+        id: existingRec ? existingRec.id : ('OPS-' + Date.now()),
         pt: getElVal('opsPt', 'GEL'),
         rabBudgetId: getElVal('opsRabBudgetId', '').trim(),
         rabBudgetLabel: (getEl('opsRabBudgetId')?.selectedOptions?.[0]?.dataset?.label || '').trim(),
+        rabBudgetId2: getElVal('opsRabBudgetId2', '').trim(),
+        rabBudgetLabel2: (getEl('opsRabBudgetId2')?.selectedOptions?.[0]?.dataset?.label || '').trim(),
+        rabBudgetAmt2: Number(getElVal('opsRabBudgetAmt2', 0) || 0),
         rabYear: getElVal('opsRabYear', getYearFromIsoDate(getElVal('opsDate', getTodayIso()))),
         rabMonth: getElVal('opsRabMonth', getMonthNameFromIsoDate(getElVal('opsDate', getTodayIso()))),
         date: getElVal('opsDate', getTodayIso()),
+        dueDate: getElVal('opsDueDate', addDaysIso(getElVal('opsDate', getTodayIso()), 14)),
         kategori: getElVal('opsKategori', 'Tagihan ATK & Perlengkapan'),
         applicant: getElVal('opsApplicant', '').trim(),
         invoice: getElVal('opsInvoice', '').trim(),
@@ -10413,22 +10913,38 @@ function initGaAccessGate() {
         maker: getElVal('opsSignMaker', 'Eliza Putri Nadya').trim() || 'Eliza Putri Nadya',
         reviewer: getElVal('opsSignReviewer', 'Eunike Priskila').trim() || 'Eunike Priskila',
         approver: getElVal('opsSignApprover', 'Tony').trim() || 'Tony',
-        makerSign: opsDraftSignatures.maker || '',
-        reviewerSign: opsDraftSignatures.reviewer || '',
-        approverSign: opsDraftSignatures.approver || '',
-        statusPengajuan: 'Sudah Diajukan',
-        statusBayar: 'UNPAID',
-        paidDate: '',
-        pvrDocNo: (getEl('opsDocNoDisplay')?.textContent?.trim() || `${getElVal('opsPt', 'GEL')}/GA/GR-____/${ROMAN_MONTHS[new Date().getMonth()]}/${new Date().getFullYear()}`).toUpperCase(),
-        noGr: '',
+        makerSign: opsDraftSignatures.maker || (existingRec?.makerSign || ''),
+        reviewerSign: opsDraftSignatures.reviewer || (existingRec?.reviewerSign || ''),
+        approverSign: opsDraftSignatures.approver || (existingRec?.approverSign || ''),
+        statusPengajuan: existingRec?.statusPengajuan || 'Sudah Diajukan',
+        statusBayar: existingRec?.statusBayar || 'UNPAID',
+        paidDate: existingRec?.paidDate || '',
+        pvrDocNo: sheetDocNo || existingRec?.pvrDocNo || fallbackDocNo,
+        noGr: existingRec?.noGr ? (sheetDocNo && !/GR-____/.test(sheetDocNo) ? sheetDocNo : existingRec.noGr) : (sheetDocNo && !/GR-____/.test(sheetDocNo) ? sheetDocNo : ''),
         _updatedAt: Date.now()
-      });
+      };
+
+      if (existingIdx >= 0) {
+        opsGelRecords[existingIdx] = payload;
+      } else {
+        opsGelRecords.unshift(payload);
+      }
+
+      recordBankAccountToBook(getElVal('opsRekNo', ''), getElVal('opsRekName', ''), getElVal('opsRekBank', ''), true);
       saveStorage();
+      const targetPreviewIdx = existingIdx >= 0 ? existingIdx : 0;
       resetOpsGelForm();
       renderOpsGelTable();
+      activeOpsPvrPreviewIdx = targetPreviewIdx;
+      renderOpsGelPvrSheet(targetPreviewIdx);
       renderRabViews();
       populateOpsRabDropdown();
-      showToast('Pengajuan Operasional tersimpan — Total PVR langsung mengurangi saldo RAB!', 'success');
+      showToast(
+        existingIdx >= 0
+          ? '✓ Perubahan PVR Operasional berhasil disimpan!'
+          : 'Pengajuan Operasional & Data Rekening tersimpan!',
+        'success'
+      );
     }
 
     function loadSampleOpsGel() {
@@ -10630,7 +11146,10 @@ function initGaAccessGate() {
           rekName: (op.rekName || '-').toUpperCase(),
           rekBank: (op.rekBank || '-').toUpperCase(),
           deskripsi: (op.title && String(op.title).trim()) ? String(op.title).trim() : `${op.kategori || 'Pengajuan Operasional GA'} (${formatDateIndo(subDate)})`,
-          rabText: op.rabBudgetId ? `${op.rabBudgetId}${op.rabBudgetLabel ? ' (' + op.rabBudgetLabel + ')' : ''}` : ''
+          rabText: [
+            op.rabBudgetId ? `${op.rabBudgetId}${op.rabBudgetLabel ? ' (' + op.rabBudgetLabel + ')' : ''}` : '',
+            op.rabBudgetId2 ? `${op.rabBudgetId2}${op.rabBudgetLabel2 ? ' (' + op.rabBudgetLabel2 + ')' : ''}` : ''
+          ].filter(Boolean).join('  |  ')
         }, logoIdByPt);
       }
 
@@ -10698,8 +11217,10 @@ function initGaAccessGate() {
       const rYear = parts.length === 3 ? parts[0] : new Date().getFullYear();
       const curNo = getElVal('ppcNoDoc', '').trim();
       if (!curNo || /^[A-Z0-9-]+\/GA-III\/PPC-/.test(curNo)) {
-        setElVal('ppcNoDoc', `${selPt}/GA-III/PPC-____/${rMonth}/${rYear}`);
+        const nextPpc = computeNextDocSequenceInfo('PPC', selPt, dt);
+        setElVal('ppcNoDoc', nextPpc.nextDoc);
       }
+      refreshAllDocSequenceHints();
       activePpcPreviewIdx = -1;
       renderPpcDraftPreview();
     }
@@ -10803,7 +11324,9 @@ function initGaAccessGate() {
       const parts = today.split('-');
       const rMonth = parts.length === 3 ? ROMAN_MONTHS[parseInt(parts[1], 10) - 1] : ROMAN_MONTHS[new Date().getMonth()];
       const rYear = parts.length === 3 ? parts[0] : new Date().getFullYear();
-      setElVal('ppcNoDoc', `${selPt}/GA-III/PPC-____/${rMonth}/${rYear}`);
+      const nextPpc = computeNextDocSequenceInfo('PPC', selPt, today);
+      setElVal('ppcNoDoc', nextPpc.nextDoc);
+      refreshAllDocSequenceHints();
       setElVal('ppcAdminFee', '0');
       setElVal('ppcPpn11', '0');
       setElVal('ppcPph21', '0');
@@ -10857,6 +11380,7 @@ function initGaAccessGate() {
       const rYear = parts.length === 3 ? parts[0] : new Date().getFullYear();
       const noDoc = getElVal('ppcNoDoc', '').trim() || `${pt}/GA-III/PPC-____/${rMonth}/${rYear}`;
 
+      recordBankAccountToBook(getElVal('ppcRekNo', ''), getElVal('ppcRekName', ''), getElVal('ppcRekBank', ''), true);
       ppcRecords.unshift({
         id: 'PPC-' + Date.now(),
         pt,
@@ -12425,39 +12949,10 @@ function initGaAccessGate() {
         showToast('File lampiran belum tersedia.', 'warning');
         return;
       }
-      const isGdrive = /^https?:\/\/drive\.google\.com\//i.test(String(dataUrl));
-      const resolvedSrc = isGdrive ? String(dataUrl).replace(/\/view(\?.*)?$/i, '/preview') : dataUrl;
-      const directViewUrl = isGdrive ? String(dataUrl).replace(/\/preview(\?.*)?$/i, '/view') : dataUrl;
-      const dlMatch = isGdrive ? String(dataUrl).match(/\/d\/([a-zA-Z0-9_-]+)/) : null;
-      const downloadHref = dlMatch ? `https://drive.google.com/uc?export=download&id=${dlMatch[1]}` : dataUrl;
-      const isImage = !isGdrive && (dataUrl.startsWith('data:image/') || /\.(png|jpe?g|webp|gif)$/i.test(fileName));
-      const safeFile = fileName || (isImage ? 'gambar_unit.jpg' : 'dokumen_lampiran.pdf');
-      openUniversalModal(`
-        <div class="space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
-            <div class="min-w-0">
-              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10px] font-black uppercase">PREVIEW &amp; DOWNLOAD LAMPIRAN</span>
-              <h3 class="text-sm sm:text-base font-black text-slate-900 mt-0.5 truncate">${escapeHtml(title)}</h3>
-              <p class="text-[11px] text-slate-500 truncate">${escapeHtml(safeFile)}</p>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              ${isGdrive ? `<a href="${escapeHtml(directViewUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-xs">↗️ Buka Google Drive</a>` : ''}
-              <a href="${escapeHtml(downloadHref)}" ${isGdrive ? 'target="_blank" rel="noopener noreferrer"' : `download="${escapeHtml(safeFile)}"`} class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs">
-                ⬇ Download File
-              </a>
-              <button type="button" onclick="closeUniversalModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">✕ Tutup</button>
-            </div>
-          </div>
-          <div class="rounded-2xl border border-slate-200 bg-slate-100 overflow-hidden flex items-center justify-center min-h-[360px] max-h-[70vh]">
-            ${isImage
-              ? `<img src="${resolvedSrc}" alt="${escapeHtml(title)}" class="max-h-[68vh] w-auto object-contain" />`
-              : `<iframe src="${resolvedSrc}" allow="autoplay" class="w-full h-[68vh] border-0"></iframe>`}
-          </div>
-        </div>
-      `);
+      openStoredDocumentPreview(dataUrl, title || fileName);
     }
 
-    function previewSewaLvAttachment(recId, kind) {
+        function previewSewaLvAttachment(recId, kind) {
       const r = sewaLvRecords.find(x => x.id === recId);
       if (!r) return;
       const map = {
@@ -19044,7 +19539,9 @@ function initGaAccessGate() {
 
       const m = ROMAN_MONTHS[new Date().getMonth()];
       const y = new Date().getFullYear();
-      if (!getElVal('pvrNoDoc')) setElVal('pvrNoDoc', `${pt}/GA/GR-____/${m}/${y}`);
+      const nextPvr = computeNextDocSequenceInfo('PVR', pt, getElVal('pvrTglPengajuan', getTodayIso()));
+      if (!getElVal('pvrNoDoc') || /GR-____/.test(getElVal('pvrNoDoc'))) setElVal('pvrNoDoc', nextPvr.nextDoc);
+      refreshAllDocSequenceHints();
       if (!getElVal('pvrTglPengajuan')) setElVal('pvrTglPengajuan', getTodayIso());
       if (!getElVal('pvrDueDate')) setElVal('pvrDueDate', addDaysIso(getTodayIso(), 14));
       if (!getElVal('pvrSignMaker')) setElVal('pvrSignMaker', 'Eliza Putri Nadya');
@@ -19268,7 +19765,9 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       }
     }
 
-    function onCustomBankInputChange() { onPvrBankPresetChange(); }
+    function onCustomBankInputChange() {
+      onPvrBankPresetChange();
+    }
     function regeneratePvrDeskripsiBtn() { customPvrDeskripsiEdited = false; syncPvrMetaInputs(); }
 
     function onPvrLineCellInput(cell, field) {
@@ -20170,6 +20669,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           const customNo = getElVal('pvrCustomRekNo', '').trim();
           const customNm = getElVal('pvrCustomRekName', '').trim();
           const customBk = getElVal('pvrCustomRekBank', '').trim();
+          if (customNo && customNm) recordBankAccountToBook(customNo, customNm, customBk, true);
           rekNo = customNo || '-';
           rekName = customNm || (sorted[0]?.nama || 'KARYAWAN').toUpperCase();
           rekBank = customBk || g.tujuan.toUpperCase();
@@ -20186,7 +20686,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           docNo: g.docNo,
           noGr: paidGrVal || g.noGr || g.docNo,
           paidNoGr: isAllPaid ? (paidGrVal || '-') : (paidGrVal && paidGrVal !== g.docNo ? paidGrVal : '-'),
-          supplier: supplierNames,
+          supplier: (rekName && rekName !== '-') ? rekName : supplierNames,
           subDate: g.subDate,
           dueDate: g.dueDate,
           paidDate: isAllPaid ? paidDateVal : '',
@@ -20244,9 +20744,9 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           docNo: initialDocNo,
           noGr: opPaidGr || initialDocNo,
           paidNoGr: isOpPaid ? (opPaidGr || '-') : (opPaidGr && opPaidGr !== initialDocNo ? opPaidGr : '-'),
-          supplier: String(op.vendor || op.supplier || op.kategori || 'Operasional GA').trim(),
+          supplier: (op.rekName && String(op.rekName).trim() && String(op.rekName).trim() !== '-') ? String(op.rekName).trim().toUpperCase() : String(op.vendor || op.supplier || op.kategori || 'Operasional GA').trim(),
           subDate: subDate || getTodayIso(),
-          dueDate: addDaysIso(subDate || getTodayIso(), 14),
+          dueDate: (op.dueDate && String(op.dueDate).trim()) ? String(op.dueDate).trim().slice(0, 10) : addDaysIso(subDate || getTodayIso(), 14),
           paidDate: isOpPaid ? String(op.paidDate || '').slice(0, 10) : '',
           maker: op.maker || 'Eliza Putri Nadya',
           reviewer: op.reviewer || 'Eunike Priskila',
@@ -20257,6 +20757,10 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           rekName: (op.rekName || '-').toUpperCase(),
           rekBank: (op.rekBank || '-').toUpperCase(),
           deskripsi: (op.title && String(op.title).trim()) ? String(op.title).trim() : `${op.kategori || 'Pengajuan Operasional GA'} (${formatDateIndo(subDate)})`,
+          rabText: [
+            op.rabBudgetId ? `${op.rabBudgetId}${op.rabBudgetLabel ? ' (' + op.rabBudgetLabel + ')' : ''}` : '',
+            op.rabBudgetId2 ? `${op.rabBudgetId2}${op.rabBudgetLabel2 ? ' (' + op.rabBudgetLabel2 + ')' : ''}` : ''
+          ].filter(Boolean).join('  |  '),
           statusBayar: isOpPaid ? 'PAID' : 'UNPAID',
           total: Number(op.total) || lines.reduce((s, l) => s + (Number(l.lineTotal) || 0), 0)
         });
@@ -21065,66 +21569,53 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       const resolvedSrc = isGdrive
         ? (targetSrc.includes('/preview') ? targetSrc : (gdriveViewUrl || targetSrc).replace(/\/view(\?.*)?$/i, '/preview'))
         : targetSrc;
-      const openDirectUrl = gdriveViewUrl || (isGdrive ? targetSrc.replace(/\/preview(\?.*)?$/i, '/view') : '');
       const isPdf = isGdrive || String(resolvedSrc).startsWith('data:application/pdf') || /\.pdf$/i.test(fileName);
       const bodyHtml = isPdf
         ? `<div class="space-y-2">
-            ${isGdrive ? `<div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-[11px] text-emerald-950 flex flex-wrap items-center justify-between gap-2">
-              <span>🔐 <b>Dokumen Tersimpan Aman di Google Drive Privat Perusahaan</b> (Wajib login email HR / GA terdaftar).</span>
-              <a href="${escapeHtml(openDirectUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold">↗️ Buka Tab Google Drive</a>
-            </div>` : ''}
-            <iframe src="${resolvedSrc}" allow="autoplay" class="w-full h-[70vh] rounded-2xl border border-slate-300 bg-slate-100"></iframe>
+            <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-[11px] text-emerald-950 flex flex-wrap items-center justify-between gap-2">
+              <span>🔐 <b>Mode Preview-Only (Google Drive Privat Perusahaan)</b> — File tersimpan otomatis di Google Drive &amp; tidak disimpan di Supabase (Download dinonaktifkan).</span>
+            </div>
+            <div class="relative w-full h-[70vh] rounded-2xl border border-slate-300 bg-slate-100 overflow-hidden" oncontextmenu="return false;">
+              <iframe src="${resolvedSrc}" allow="autoplay" sandbox="allow-scripts allow-same-origin" class="w-full h-full border-0"></iframe>
+              <div title="Mode Preview-Only" class="absolute top-0 right-0 w-16 h-14 bg-transparent z-10"></div>
+            </div>
           </div>`
-        : `<div class="flex items-center justify-center bg-slate-900/5 rounded-2xl p-3 border border-slate-200 max-h-[72vh] overflow-auto"><img src="${resolvedSrc}" alt="${escapeHtml(fileName)}" class="max-h-[68vh] w-auto object-contain rounded-xl shadow" /></div>`;
+        : `<div class="flex items-center justify-center bg-slate-900/5 rounded-2xl p-3 border border-slate-200 max-h-[72vh] overflow-auto select-none" oncontextmenu="return false;"><img src="${resolvedSrc}" alt="${escapeHtml(fileName)}" draggable="false" class="max-h-[68vh] w-auto object-contain rounded-xl shadow pointer-events-none" /></div>`;
 
       openUniversalModal(`
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
             <div class="min-w-0">
-              <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 text-[10px] font-black uppercase">PREVIEW DOKUMEN / SCAN KTP / E-TICKET</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-black uppercase">🔒 PREVIEW-ONLY • GOOGLE DRIVE PRIVAT</span>
               <h3 class="text-sm font-black text-slate-900 truncate mt-1">${escapeHtml(fileName)}</h3>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" onclick="downloadStoredDocument('${escapeHtml(fileName)}', window.__activePreviewDataUrl)" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
-                ⬇️ Download File
-              </button>
-              <button type="button" onclick="closeUniversalModal()" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold">
-                ✕ Tutup
+              <button type="button" onclick="closeUniversalModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold">
+                ✕ Tutup Preview
               </button>
             </div>
           </div>
           ${bodyHtml}
         </div>
       `);
-      window.__activePreviewDataUrl = dataUrl;
+      window.__activePreviewDataUrl = '';
     }
 
-    function downloadStoredDocument(fileName, dataUrl) {
-      if (!dataUrl) {
-        showToast('File tidak ditemukan untuk diunduh.', 'warning');
-        return;
-      }
-      if (/^https?:\/\/drive\.google\.com\//i.test(String(dataUrl))) {
-        const m = String(dataUrl).match(/\/d\/([a-zA-Z0-9_-]+)/);
-        const dlHref = m ? `https://drive.google.com/uc?export=download&id=${m[1]}` : dataUrl;
-        window.open(dlHref, '_blank', 'noopener,noreferrer');
-        return;
-      }
-      const a = document.createElement('a');
-      a.href = dataUrl;
-      a.download = fileName || 'Dokumen_GA_GEL.pdf';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+    function downloadStoredDocument() {
+      showToast('🔒 Mode Preview-Only aktif: File hanya dapat dilihat (preview) di portal demi keamanan dokumen privat.', 'info');
     }
-
 
     const GDRIVE_BRIDGE_LOCAL_KEY = 'ga_gel_gdrive_bridge_url_v1';
 
+    const LEGACY_GDRIVE_URLS = [
+      'https://script.google.com/macros/s/AKfycbwmZliMCKZS8DOQWdLLYrQV6PKatQGBqEuq0-fc7NMqzoAkYgwvmBwFAArCmOjRgVx0Lg/exec'
+    ];
     function getActiveGdriveBridgeUrl() {
       const fromCloud = String(portalAccessOverrides?.gdriveBridgeUrl || '').trim();
       const fromLocal = String(safeGetLocal(GDRIVE_BRIDGE_LOCAL_KEY) || '').trim();
-      return fromCloud || fromLocal || String(GDRIVE_DEFAULT_BRIDGE_URL || '').trim();
+      const validCloud = (fromCloud && !LEGACY_GDRIVE_URLS.includes(fromCloud)) ? fromCloud : '';
+      const validLocal = (fromLocal && !LEGACY_GDRIVE_URLS.includes(fromLocal)) ? fromLocal : '';
+      return validCloud || validLocal || String(GDRIVE_DEFAULT_BRIDGE_URL || '').trim();
     }
 
     function refreshGdriveStatusBadge() {
@@ -22749,8 +23240,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
                 <span class="font-black text-amber-900">${escapeHtml(att.kind)}:</span>
                 <span class="font-semibold text-slate-700 max-w-[130px] truncate">${escapeHtml(att.fileName)}</span>
                 ${att.dataUrl ? `
-                  <button type="button" onclick="previewAttachmentByIndex('${req.id}', ${aIdx}, false)" class="px-1.5 py-0.5 rounded bg-blue-600 text-white font-bold">👁️ Preview</button>
-                  <button type="button" onclick="downloadAttachmentByIndex('${req.id}', ${aIdx}, false)" class="px-1.5 py-0.5 rounded bg-slate-700 text-white font-bold">⬇️</button>
+                  <button type="button" onclick="previewAttachmentByIndex('${req.id}', ${aIdx}, false)" class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-bold">👁️ Preview</button>
                 ` : ''}
               </div>
             `).join('')}
@@ -22781,8 +23271,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               ${doc.dataUrl ? `
-                <button type="button" onclick="previewAttachmentByIndex('${req.id}', ${dIdx}, true)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold">👁️ Preview PDF</button>
-                <button type="button" onclick="downloadAttachmentByIndex('${req.id}', ${dIdx}, true)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold shadow-sm">⬇️ Download</button>
+                <button type="button" onclick="previewAttachmentByIndex('${req.id}', ${dIdx}, true)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold">👁️ Preview Dokumen</button>
               ` : ''}
             </div>
           </div>
