@@ -211,6 +211,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
 .border-white\/35{border-color:rgba(255,255,255,0.35);}
 .bottom-5{bottom:1.25rem;}
 .col-span-10{grid-column:span 10 / span 10;}
+.col-span-12{grid-column:span 12 / span 12;}
 .col-span-2{grid-column:span 2 / span 2;}
 .col-span-3{grid-column:span 3 / span 3;}
 .col-span-4{grid-column:span 4 / span 4;}
@@ -3734,34 +3735,40 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                       <label class="block text-[11px] font-extrabold text-amber-900">💰 Mata Budget RAB (Sesuai PT, Bulan &amp; Tahun Anggaran)</label>
                       <span id="opsRabSaldoBadge" class="text-[10.5px] font-bold text-slate-600">Pilih mata budget RAB</span>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                      <div class="sm:col-span-3">
-                        <select id="opsRabMonth" onchange="populateOpsRabDropdown()" title="Bulan RAB" class="w-full h-9 px-2.5 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950">
-                          <option value="JANUARI">JANUARI</option>
-                          <option value="FEBRUARI">FEBRUARI</option>
-                          <option value="MARET">MARET</option>
-                          <option value="APRIL">APRIL</option>
-                          <option value="MEI">MEI</option>
-                          <option value="JUNI">JUNI</option>
-                          <option value="JULI">JULI</option>
-                          <option value="AGUSTUS">AGUSTUS</option>
-                          <option value="SEPTEMBER">SEPTEMBER</option>
-                          <option value="OKTOBER">OKTOBER</option>
-                          <option value="NOVEMBER" selected>NOVEMBER</option>
-                          <option value="DESEMBER">DESEMBER</option>
-                        </select>
+                    <div class="space-y-2">
+                      <div class="grid grid-cols-2 gap-2">
+                        <div>
+                          <label class="block text-[10px] font-bold text-amber-900 mb-0.5">Bulan RAB</label>
+                          <select id="opsRabMonth" onchange="populateOpsRabDropdown()" title="Bulan RAB" class="w-full h-9 px-2.5 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950">
+                            <option value="JANUARI">JANUARI</option>
+                            <option value="FEBRUARI">FEBRUARI</option>
+                            <option value="MARET">MARET</option>
+                            <option value="APRIL">APRIL</option>
+                            <option value="MEI">MEI</option>
+                            <option value="JUNI">JUNI</option>
+                            <option value="JULI">JULI</option>
+                            <option value="AGUSTUS">AGUSTUS</option>
+                            <option value="SEPTEMBER">SEPTEMBER</option>
+                            <option value="OKTOBER">OKTOBER</option>
+                            <option value="NOVEMBER">NOVEMBER</option>
+                            <option value="DESEMBER" selected>DESEMBER</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="block text-[10px] font-bold text-amber-900 mb-0.5">Tahun RAB</label>
+                          <select id="opsRabYear" onchange="populateOpsRabDropdown()" title="Tahun RAB" class="w-full h-9 px-2 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950"><option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option></select>
+                        </div>
                       </div>
-                      <div class="sm:col-span-2">
-                        <select id="opsRabYear" onchange="populateOpsRabDropdown()" title="Tahun RAB" class="w-full h-9 px-2 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950"><option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option></select>
-                      </div>
-                      <div class="sm:col-span-7">
-                        <select id="opsRabBudgetId" onchange="onOpsRabBudgetChange()" class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-white font-bold text-slate-900">
+                      <div>
+                        <label class="block text-[10px] font-bold text-amber-900 mb-0.5">1. Mata Budget 1 (Utama — Terbaca dari RAB)</label>
+                        <select id="opsRabBudgetId" onchange="onOpsRabBudgetChange()" style="width:100%;display:block;" class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-white font-bold text-slate-900">
                           <option value="">-- Mata Budget 1 (Utama) --</option>
                         </select>
                       </div>
-                      <div class="sm:col-span-12">
-                        <select id="opsRabBudgetId2" onchange="onOpsRabBudgetChange()" class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-white font-bold text-slate-900">
-                          <option value="">-- Mata Budget 2 (Opsional — Otomatis Terbaca Dari RAB) --</option>
+                      <div>
+                        <label class="block text-[10px] font-bold text-amber-900 mb-0.5">2. Mata Budget 2 (Opsional — Terbaca dari RAB)</label>
+                        <select id="opsRabBudgetId2" onchange="onOpsRabBudgetChange()" style="width:100%;display:block;" class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-white font-bold text-slate-900">
+                          <option value="">-- Mata Budget 2 (Opsional — Terbaca dari RAB) --</option>
                         </select>
                       </div>
                     </div>
@@ -3846,6 +3853,81 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                       </thead>
                       <tbody id="opsInputItemsBody" class="divide-y divide-slate-100"></tbody>
                     </table>
+                  </div>
+
+                  <!-- Input & Perhitungan Otomatis PPN dan 5 Jenis PPH (Sinkron 2 Arah dengan Tabel PVR) -->
+                  <div class="pt-2 border-t border-slate-200 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="text-[11px] font-extrabold text-slate-800">🧾 PPN &amp; PPH (Bisa Edit Nama/Persen atau Nominal Langsung)</span>
+                      <span class="text-[10px] font-bold text-slate-500">Klik tombol <b>%</b> untuk hitung otomatis dari Subtotal</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div class="p-2 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1">
+                        <div class="flex items-center justify-between">
+                          <label class="text-[10px] font-extrabold text-emerald-900">1. PPN (+ Rp)</label>
+                          <button type="button" onclick="applyOpsTaxPercentNow('ppn')" class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          <input type="text" id="opsPpnLabelInput" value="PPN 11%" oninput="onOpsTaxFormInput(true)" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-bold text-slate-800" />
+                          <input type="text" id="opsPpnAmtInput" value="0" oninput="onOpsTaxFormInput(false)" placeholder="0" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-extrabold text-right text-emerald-800" />
+                        </div>
+                      </div>
+
+                      <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between">
+                          <label class="text-[10px] font-extrabold text-slate-700">2. PPH 4 AYAT 2 (- Rp)</label>
+                          <button type="button" onclick="applyOpsTaxPercentNow('pph4')" class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          <input type="text" id="opsPph4LabelInput" value="PPH 4 AYAT 2 (10%)" oninput="onOpsTaxFormInput(true)" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-bold text-slate-800" />
+                          <input type="text" id="opsPph4AmtInput" value="0" oninput="onOpsTaxFormInput(false)" placeholder="0" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-extrabold text-right text-rose-700" />
+                        </div>
+                      </div>
+
+                      <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between">
+                          <label class="text-[10px] font-extrabold text-slate-700">3. PPH 21 (- Rp)</label>
+                          <button type="button" onclick="applyOpsTaxPercentNow('pph21')" class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          <input type="text" id="opsPph21LabelInput" value="PPH 21 (2.5%)" oninput="onOpsTaxFormInput(true)" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-bold text-slate-800" />
+                          <input type="text" id="opsPph21AmtInput" value="0" oninput="onOpsTaxFormInput(false)" placeholder="0" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-extrabold text-right text-rose-700" />
+                        </div>
+                      </div>
+
+                      <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between">
+                          <label class="text-[10px] font-extrabold text-slate-700">4. PPH 15 (- Rp)</label>
+                          <button type="button" onclick="applyOpsTaxPercentNow('pph15')" class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          <input type="text" id="opsPph15LabelInput" value="PPH 15 (1.5%)" oninput="onOpsTaxFormInput(true)" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-bold text-slate-800" />
+                          <input type="text" id="opsPph15AmtInput" value="0" oninput="onOpsTaxFormInput(false)" placeholder="0" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-extrabold text-right text-rose-700" />
+                        </div>
+                      </div>
+
+                      <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between">
+                          <label class="text-[10px] font-extrabold text-slate-700">5. PPH 23 (- Rp)</label>
+                          <button type="button" onclick="applyOpsTaxPercentNow('pph23')" class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          <input type="text" id="opsPph23LabelInput" value="PPH 23 (2%)" oninput="onOpsTaxFormInput(true)" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-bold text-slate-800" />
+                          <input type="text" id="opsPph23AmtInput" value="0" oninput="onOpsTaxFormInput(false)" placeholder="0" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-extrabold text-right text-rose-700" />
+                        </div>
+                      </div>
+
+                      <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between">
+                          <label class="text-[10px] font-extrabold text-slate-700">6. PPH 22 (- Rp)</label>
+                          <button type="button" onclick="applyOpsTaxPercentNow('pph22')" class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          <input type="text" id="opsPph22LabelInput" value="PPH 22 (1.5%)" oninput="onOpsTaxFormInput(true)" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-bold text-slate-800" />
+                          <input type="text" id="opsPph22AmtInput" value="0" oninput="onOpsTaxFormInput(false)" placeholder="0" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-extrabold text-right text-rose-700" />
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -5852,7 +5934,24 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     let customPtEntities = {};
     let savedBankAccounts = [];
     let opsGelRecords = [];
-    var opsDraftTaxState = { ppnLabel: 'PPN 11%', ppnAmt: 0, pphLabel: 'PPH 23 (2%)', pphAmt: 0 };
+    var opsDraftTaxState = {
+      ppnLabel: 'PPN 11%', ppnAmt: 0,
+      pph4Label: 'PPH 4 AYAT 2 (10%)', pph4Amt: 0,
+      pph21Label: 'PPH 21 (2.5%)', pph21Amt: 0,
+      pph15Label: 'PPH 15 (1.5%)', pph15Amt: 0,
+      pph23Label: 'PPH 23 (2%)', pph23Amt: 0,
+      pph22Label: 'PPH 22 (1.5%)', pph22Amt: 0
+    };
+    function getOpsTaxNetDelta(st) {
+      const s = st || opsDraftTaxState || {};
+      const ppn = Number(s.ppnAmt || 0);
+      const pph4 = Number(s.pph4Amt || 0);
+      const pph21 = Number(s.pph21Amt || 0);
+      const pph15 = Number(s.pph15Amt || 0);
+      const pph23 = Number(s.pph23Amt ?? s.pphAmt ?? 0);
+      const pph22 = Number(s.pph22Amt || 0);
+      return ppn - (pph4 + pph21 + pph15 + pph23 + pph22);
+    }
     let ppcRecords = [];
     let stnkRecords = [];
     let sewaLvRecords = [];
@@ -9755,36 +9854,52 @@ function initGaAccessGate() {
     }
 
     function populateOpsRabDropdown() {
+      if ((!Array.isArray(rabRecords) || !rabRecords.length) && Array.isArray(DEFAULT_RAB_2026)) {
+        rabRecords = JSON.parse(JSON.stringify(DEFAULT_RAB_2026));
+      }
       const ids = ['opsRabBudgetId', 'opsRabBudgetId2'];
       const placeholders = [
-        '-- Mata Budget 1 (Utama)',
-        '-- Mata Budget 2 (Opsional)'
+        '-- Pilih Mata Budget 1 (Utama)',
+        '-- Pilih Mata Budget 2 (Opsional)'
       ];
       const pt = normalizeRabPtCode(getElVal('opsPt', 'GEL'));
       const fallbackIso = getElVal('opsDate', getTodayIso());
       const yr = ensureRabYearSelectOptions('opsRabYear', getYearFromIsoDate(fallbackIso) || '2026');
-      const mo = (getElVal('opsRabMonth', getMonthNameFromIsoDate(fallbackIso)) || 'NOVEMBER').toUpperCase();
+      const mo = (getElVal('opsRabMonth', getMonthNameFromIsoDate(fallbackIso)) || 'DESEMBER').toUpperCase();
 
-      const matches = rabRecords.filter(r =>
-        r.ptCode === pt &&
+      let matches = rabRecords.filter(r =>
+        normalizeRabPtCode(r.ptCode) === pt &&
         String(r.tahun) === String(yr) &&
         String(r.bulan || '').toUpperCase() === mo &&
         (Number(r.totalBudget) || 0) > 0
       );
-      const scopeHint = `${pt} • ${mo} ${yr}`;
+      let scopeHint = `${pt} • ${mo} ${yr}`;
+
+      if (!matches.length) {
+        const ptYearMatches = rabRecords.filter(r =>
+          normalizeRabPtCode(r.ptCode) === pt &&
+          String(r.tahun) === String(yr) &&
+          (Number(r.totalBudget) || 0) > 0
+        );
+        if (ptYearMatches.length) {
+          matches = ptYearMatches;
+          scopeHint = `${pt} • Semua Bulan ${yr}`;
+        }
+      }
 
       ids.forEach((elId, idx) => {
         const sel = getEl(elId);
         if (!sel) return;
         const curVal = sel.value;
         sel.innerHTML = (matches.length
-          ? `<option value="">${placeholders[idx]} (${scopeHint}) --</option>`
+          ? `<option value="">${placeholders[idx]} (${matches.length} pos RAB ${scopeHint}) --</option>`
           : `<option value="">-- Belum ada RAB dibuat untuk ${scopeHint} --</option>`) +
           matches.map(r => {
             const used = computePvrUsedForRabItem(r);
             const sisa = (Number(r.totalBudget) || 0) - used;
-            const shortDesc = String(r.description || '').split('\n')[0].slice(0, 52);
-            return `<option value="${escapeHtml(r.budgetId)}" data-label="${escapeHtml(shortDesc)}" data-pagu="${r.totalBudget}" data-sisa="${sisa}" ${r.budgetId === curVal ? 'selected' : ''}>${escapeHtml(r.budgetId)} | ${escapeHtml(shortDesc)} (Sisa: ${formatRupiah(sisa)})</option>`;
+            const shortDesc = String(r.description || '').split('\n')[0].slice(0, 56);
+            const moTag = String(r.bulan || '').toUpperCase() !== mo ? `[${r.bulan}] ` : '';
+            return `<option value="${escapeHtml(r.budgetId)}" data-label="${escapeHtml(shortDesc)}" data-pagu="${r.totalBudget}" data-sisa="${sisa}" ${r.budgetId === curVal ? 'selected' : ''}>${moTag}${escapeHtml(r.budgetId)} | ${escapeHtml(shortDesc)} (Sisa: ${formatRupiah(sisa)})</option>`;
           }).join('');
       });
       onOpsRabBudgetChange();
@@ -9951,7 +10066,7 @@ function initGaAccessGate() {
         const p = Number(tr.querySelector('.ops-item-price')?.value || 0);
         return acc + (q * p);
       }, 0);
-      const draftTotal = Math.max(0, draftSub + Number(opsDraftTaxState.ppnAmt || 0) - Number(opsDraftTaxState.pphAmt || 0));
+      const draftTotal = Math.max(0, draftSub + getOpsTaxNetDelta(opsDraftTaxState));
 
       const amt2 = (has1 && has2)
         ? Math.round(draftTotal / 2)
@@ -10907,10 +11022,18 @@ function initGaAccessGate() {
           });
         }
         const dPpnLabel = opsDraftTaxState.ppnLabel || 'PPN 11%';
-        const dPphLabel = opsDraftTaxState.pphLabel || 'PPH 23 (2%)';
         const dPpnAmt = Number(opsDraftTaxState.ppnAmt || 0);
-        const dPphAmt = Number(opsDraftTaxState.pphAmt || 0);
-        const dGrandTotal = Math.max(0, liveDraftSub + dPpnAmt - dPphAmt);
+        const dPph4Label = opsDraftTaxState.pph4Label || 'PPH 4 AYAT 2 (10%)';
+        const dPph4Amt = Number(opsDraftTaxState.pph4Amt || 0);
+        const dPph21Label = opsDraftTaxState.pph21Label || 'PPH 21 (2.5%)';
+        const dPph21Amt = Number(opsDraftTaxState.pph21Amt || 0);
+        const dPph15Label = opsDraftTaxState.pph15Label || 'PPH 15 (1.5%)';
+        const dPph15Amt = Number(opsDraftTaxState.pph15Amt || 0);
+        const dPph23Label = opsDraftTaxState.pph23Label || 'PPH 23 (2%)';
+        const dPph23Amt = Number(opsDraftTaxState.pph23Amt || 0);
+        const dPph22Label = opsDraftTaxState.pph22Label || 'PPH 22 (1.5%)';
+        const dPph22Amt = Number(opsDraftTaxState.pph22Amt || 0);
+        const dGrandTotal = Math.max(0, liveDraftSub + getOpsTaxNetDelta(opsDraftTaxState));
 
         const draftRowsHtml = liveDraftItems.length
           ? liveDraftItems.map((it, idx) => `
@@ -10938,16 +11061,32 @@ function initGaAccessGate() {
           ${draftRowsHtml}
           <tr><td colspan="${isAtkDefault ? 5 : 4}" class="text-center font-bold">SUBTOTAL</td><td id="opsDocSubtotalCell" data-val="${liveDraftSub}" class="text-right font-bold">${formatRupiahPvr(liveDraftSub)}</td></tr>
           <tr>
-            <td colspan="${isAtkDefault ? 3 : 2}" rowspan="3" class="align-top p-2">
+            <td colspan="${isAtkDefault ? 3 : 2}" rowspan="7" class="align-top p-2">
               <div class="font-bold underline mb-1">KETERANGAN :</div>
               <div class="font-bold">REKENING : ${escapeHtml(dRekNo)}<br/>A/N ${escapeHtml(dRekName)}<br/>${escapeHtml(dRekBank)}</div>
             </td>
-            <td colspan="2" id="opsDocPpnLabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" title="Klik untuk edit teks/persen PPN" class="text-right font-bold text-[10px]">${escapeHtml(dPpnLabel)}</td>
-            <td id="opsDocPpnAmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" title="Klik untuk edit nominal PPN" class="text-right">${formatRupiahPvr(dPpnAmt)}</td>
+            <td colspan="2" id="opsDocPpnLabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(dPpnLabel)}</td>
+            <td id="opsDocPpnAmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(dPpnAmt)}</td>
           </tr>
           <tr>
-            <td colspan="2" id="opsDocPphLabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" title="Klik untuk edit teks/persen PPH" class="text-right font-bold text-[10px]">${escapeHtml(dPphLabel)}</td>
-            <td id="opsDocPphAmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" title="Klik untuk edit nominal PPH" class="text-right">${formatRupiahPvr(dPphAmt)}</td>
+            <td colspan="2" id="opsDocPph4LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(dPph4Label)}</td>
+            <td id="opsDocPph4AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(dPph4Amt)}</td>
+          </tr>
+          <tr>
+            <td colspan="2" id="opsDocPph21LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(dPph21Label)}</td>
+            <td id="opsDocPph21AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(dPph21Amt)}</td>
+          </tr>
+          <tr>
+            <td colspan="2" id="opsDocPph15LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(dPph15Label)}</td>
+            <td id="opsDocPph15AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(dPph15Amt)}</td>
+          </tr>
+          <tr>
+            <td colspan="2" id="opsDocPph23LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(dPph23Label)}</td>
+            <td id="opsDocPph23AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(dPph23Amt)}</td>
+          </tr>
+          <tr>
+            <td colspan="2" id="opsDocPph22LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(dPph22Label)}</td>
+            <td id="opsDocPph22AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(dPph22Amt)}</td>
           </tr>
           <tr><td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td id="opsDocGrandTotalCell" class="text-right font-bold">${formatRupiahPvr(dGrandTotal)}</td></tr>
           <tr><td colspan="${isAtkDefault ? 6 : 5}" class="p-2"><span class="font-bold underline">DESKRIPSI :</span> <span id="opsDocDeskripsiText" contenteditable="true" onblur="syncOpsDeskripsiFromSheet()">${escapeHtml(getElVal('opsTitle', '').trim() || '-')}</span></td></tr>
@@ -11014,10 +11153,18 @@ function initGaAccessGate() {
 
       const savedSub = Number(activeRec.subtotal != null ? activeRec.subtotal : items.reduce((s, it) => s + Number(it.subtotal || 0), 0));
       const savedPpnLabel = activeRec.ppnLabel || 'PPN 11%';
-      const savedPphLabel = activeRec.pphLabel || 'PPH 23 (2%)';
       const savedPpnAmt = Number(activeRec.ppnAmt || 0);
-      const savedPphAmt = Number(activeRec.pphAmt || 0);
-      const savedGrandTotal = Number(activeRec.total != null ? activeRec.total : Math.max(0, savedSub + savedPpnAmt - savedPphAmt));
+      const savedPph4Label = activeRec.pph4Label || 'PPH 4 AYAT 2 (10%)';
+      const savedPph4Amt = Number(activeRec.pph4Amt || 0);
+      const savedPph21Label = activeRec.pph21Label || 'PPH 21 (2.5%)';
+      const savedPph21Amt = Number(activeRec.pph21Amt || 0);
+      const savedPph15Label = activeRec.pph15Label || 'PPH 15 (1.5%)';
+      const savedPph15Amt = Number(activeRec.pph15Amt || 0);
+      const savedPph23Label = activeRec.pph23Label || activeRec.pphLabel || 'PPH 23 (2%)';
+      const savedPph23Amt = Number(activeRec.pph23Amt != null ? activeRec.pph23Amt : (activeRec.pphAmt || 0));
+      const savedPph22Label = activeRec.pph22Label || 'PPH 22 (1.5%)';
+      const savedPph22Amt = Number(activeRec.pph22Amt || 0);
+      const savedGrandTotal = Number(activeRec.total != null ? activeRec.total : Math.max(0, savedSub + savedPpnAmt - (savedPph4Amt + savedPph21Amt + savedPph15Amt + savedPph23Amt + savedPph22Amt)));
 
       const itemRowsHtml = items.map((it, idx) => `
         <tr>
@@ -11035,7 +11182,7 @@ function initGaAccessGate() {
         ${itemRowsHtml}
         <tr><td colspan="${isAtk ? 5 : 4}" class="text-center font-bold">SUBTOTAL</td><td id="opsDocSubtotalCell" data-val="${savedSub}" class="text-right font-bold">${formatRupiahPvr(savedSub)}</td></tr>
         <tr>
-          <td colspan="${isAtk ? 3 : 2}" rowspan="3" class="align-top p-2">
+          <td colspan="${isAtk ? 3 : 2}" rowspan="7" class="align-top p-2">
             <div class="font-bold underline mb-1">KETERANGAN :</div>
             <div class="font-bold leading-snug">
               REKENING : ${escapeHtml(activeRec.rekNo || '-')}<br/>
@@ -11043,12 +11190,28 @@ function initGaAccessGate() {
               ${escapeHtml(activeRec.rekBank || '-')}
             </div>
           </td>
-          <td colspan="2" id="opsDocPpnLabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" title="Klik untuk edit teks/persen PPN" class="text-right font-bold text-[10px]">${escapeHtml(savedPpnLabel)}</td>
-          <td id="opsDocPpnAmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" title="Klik untuk edit nominal PPN" class="text-right">${formatRupiahPvr(savedPpnAmt)}</td>
+          <td colspan="2" id="opsDocPpnLabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(savedPpnLabel)}</td>
+          <td id="opsDocPpnAmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(savedPpnAmt)}</td>
         </tr>
         <tr>
-          <td colspan="2" id="opsDocPphLabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" title="Klik untuk edit teks/persen PPH" class="text-right font-bold text-[10px]">${escapeHtml(savedPphLabel)}</td>
-          <td id="opsDocPphAmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" title="Klik untuk edit nominal PPH" class="text-right">${formatRupiahPvr(savedPphAmt)}</td>
+          <td colspan="2" id="opsDocPph4LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(savedPph4Label)}</td>
+          <td id="opsDocPph4AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(savedPph4Amt)}</td>
+        </tr>
+        <tr>
+          <td colspan="2" id="opsDocPph21LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(savedPph21Label)}</td>
+          <td id="opsDocPph21AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(savedPph21Amt)}</td>
+        </tr>
+        <tr>
+          <td colspan="2" id="opsDocPph15LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(savedPph15Label)}</td>
+          <td id="opsDocPph15AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(savedPph15Amt)}</td>
+        </tr>
+        <tr>
+          <td colspan="2" id="opsDocPph23LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(savedPph23Label)}</td>
+          <td id="opsDocPph23AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(savedPph23Amt)}</td>
+        </tr>
+        <tr>
+          <td colspan="2" id="opsDocPph22LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(savedPph22Label)}</td>
+          <td id="opsDocPph22AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(savedPph22Amt)}</td>
         </tr>
         <tr><td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td id="opsDocGrandTotalCell" class="text-right font-bold">${formatRupiahPvr(savedGrandTotal)}</td></tr>
         <tr><td colspan="${isAtk ? 6 : 5}" class="p-2"><span class="font-bold underline">DESKRIPSI :</span> <span id="opsDocDeskripsiText" contenteditable="true" onblur="syncOpsDeskripsiFromSheet()">${escapeHtml(activeRec.title || activeRec.kategori || '-')}</span></td></tr>
@@ -11057,8 +11220,6 @@ function initGaAccessGate() {
       requestAnimationFrame(fitPvrSheetsToViewport);
     }
 
-    opsDraftTaxState = opsDraftTaxState || { ppnLabel: 'PPN 11%', ppnAmt: 0, pphLabel: 'PPH 23 (2%)', pphAmt: 0 };
-
     function parsePercentFromTaxLabel(lbl) {
       const m = String(lbl || '').match(/(\d+(?:[.,]\d+)?)\s*%/);
       if (!m) return null;
@@ -11066,39 +11227,109 @@ function initGaAccessGate() {
       return isNaN(num) ? null : num;
     }
 
+    function getOpsDraftSubtotal() {
+      const tbody = getEl('opsInputItemsBody');
+      if (!tbody) return 0;
+      let sub = 0;
+      Array.from(tbody.children).forEach(tr => {
+        const qty = Number(tr.querySelector('.ops-item-qty')?.value || 0);
+        const price = Number(tr.querySelector('.ops-item-price')?.value || 0);
+        sub += (qty * price);
+      });
+      return sub;
+    }
+
+    const OPS_TAX_KEYS = [
+      { key: 'ppn', lblIn: 'opsPpnLabelInput', amtIn: 'opsPpnAmtInput', lblCell: 'opsDocPpnLabelCell', amtCell: 'opsDocPpnAmtCell', defLbl: 'PPN 11%' },
+      { key: 'pph4', lblIn: 'opsPph4LabelInput', amtIn: 'opsPph4AmtInput', lblCell: 'opsDocPph4LabelCell', amtCell: 'opsDocPph4AmtCell', defLbl: 'PPH 4 AYAT 2 (10%)' },
+      { key: 'pph21', lblIn: 'opsPph21LabelInput', amtIn: 'opsPph21AmtInput', lblCell: 'opsDocPph21LabelCell', amtCell: 'opsDocPph21AmtCell', defLbl: 'PPH 21 (2.5%)' },
+      { key: 'pph15', lblIn: 'opsPph15LabelInput', amtIn: 'opsPph15AmtInput', lblCell: 'opsDocPph15LabelCell', amtCell: 'opsDocPph15AmtCell', defLbl: 'PPH 15 (1.5%)' },
+      { key: 'pph23', lblIn: 'opsPph23LabelInput', amtIn: 'opsPph23AmtInput', lblCell: 'opsDocPph23LabelCell', amtCell: 'opsDocPph23AmtCell', defLbl: 'PPH 23 (2%)' },
+      { key: 'pph22', lblIn: 'opsPph22LabelInput', amtIn: 'opsPph22AmtInput', lblCell: 'opsDocPph22LabelCell', amtCell: 'opsDocPph22AmtCell', defLbl: 'PPH 22 (1.5%)' }
+    ];
+
+    function applyOpsTaxPercentNow(which) {
+      const meta = OPS_TAX_KEYS.find(x => x.key === which);
+      if (!meta) return;
+      const sub = (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx])
+        ? Number(opsGelRecords[activeOpsPvrPreviewIdx].subtotal || 0)
+        : getOpsDraftSubtotal();
+      const lbl = getElVal(meta.lblIn, meta.defLbl).trim() || meta.defLbl;
+      const pct = parsePercentFromTaxLabel(lbl);
+      const amt = pct !== null ? Math.round(sub * (pct / 100)) : 0;
+      setElVal(meta.amtIn, String(amt));
+      onOpsTaxFormInput(false);
+      showToast(`✓ ${lbl} dihitung otomatis: ${formatRupiah(amt)}`, 'info');
+    }
+
+    function onOpsTaxFormInput(fromLabelEdit = false) {
+      const sub = (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx])
+        ? Number(opsGelRecords[activeOpsPvrPreviewIdx].subtotal || 0)
+        : getOpsDraftSubtotal();
+      const st = {};
+      OPS_TAX_KEYS.forEach(m => {
+        const lbl = getElVal(m.lblIn, m.defLbl).trim() || m.defLbl;
+        let amt = parseRupiahCell(getElVal(m.amtIn, '0'));
+        if (fromLabelEdit && amt > 0) {
+          const pct = parsePercentFromTaxLabel(lbl);
+          if (pct !== null) {
+            amt = Math.round(sub * (pct / 100));
+            setElVal(m.amtIn, String(amt));
+          }
+        }
+        st[m.key + 'Label'] = lbl;
+        st[m.key + 'Amt'] = amt;
+      });
+      const grandTotal = Math.max(0, sub + getOpsTaxNetDelta(st));
+      setElText('opsDraftTotalLabel', `Total: ${formatRupiah(grandTotal)}`);
+
+      if (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx]) {
+        const rec = opsGelRecords[activeOpsPvrPreviewIdx];
+        Object.assign(rec, st);
+        rec.pphLabel = st.pph23Label;
+        rec.pphAmt = st.pph4Amt + st.pph21Amt + st.pph15Amt + st.pph23Amt + st.pph22Amt;
+        rec.total = grandTotal;
+        rec._updatedAt = Date.now();
+        saveStorage(true);
+        renderOpsGelPvrSheet(activeOpsPvrPreviewIdx);
+        renderOpsGelTable();
+        renderRabViews();
+      } else {
+        opsDraftTaxState = st;
+        onOpsRabBudgetChange();
+        renderOpsGelPvrSheet(-1);
+      }
+    }
+
     function recalcOpsPvrSheetTotals(fromLabelEdit = false) {
       const subEl = getEl('opsDocSubtotalCell');
-      const sub = subEl ? (Number(subEl.dataset.val) || parseRupiahCell(subEl.textContent)) : 0;
-      const ppnLabelEl = getEl('opsDocPpnLabelCell');
-      const pphLabelEl = getEl('opsDocPphLabelCell');
-      const ppnAmtEl = getEl('opsDocPpnAmtCell');
-      const pphAmtEl = getEl('opsDocPphAmtCell');
-      const ppnLabel = (ppnLabelEl?.textContent || 'PPN 11%').trim();
-      const pphLabel = (pphLabelEl?.textContent || 'PPH 23 (2%)').trim();
+      const sub = subEl ? (Number(subEl.dataset.val) || parseRupiahCell(subEl.textContent)) : getOpsDraftSubtotal();
+      const st = {};
+      OPS_TAX_KEYS.forEach(m => {
+        const lblEl = getEl(m.lblCell);
+        const amtEl = getEl(m.amtCell);
+        const lbl = (lblEl?.textContent || m.defLbl).trim() || m.defLbl;
+        let amt = parseRupiahCell(amtEl?.textContent);
+        if (fromLabelEdit) {
+          const pct = parsePercentFromTaxLabel(lbl);
+          if (pct !== null) amt = Math.round(sub * (pct / 100));
+        }
+        if (amtEl) amtEl.textContent = formatRupiahPvr(amt);
+        setElVal(m.lblIn, lbl);
+        setElVal(m.amtIn, String(amt));
+        st[m.key + 'Label'] = lbl;
+        st[m.key + 'Amt'] = amt;
+      });
 
-      let ppnAmt = parseRupiahCell(ppnAmtEl?.textContent);
-      let pphAmt = parseRupiahCell(pphAmtEl?.textContent);
-
-      if (fromLabelEdit) {
-        const ppnPct = parsePercentFromTaxLabel(ppnLabel);
-        if (ppnPct !== null) ppnAmt = Math.round(sub * (ppnPct / 100));
-        const pphPct = parsePercentFromTaxLabel(pphLabel);
-        if (pphPct !== null) pphAmt = Math.round(sub * (pphPct / 100));
-      }
-
-      if (ppnAmtEl) ppnAmtEl.textContent = formatRupiahPvr(ppnAmt);
-      if (pphAmtEl) pphAmtEl.textContent = formatRupiahPvr(pphAmt);
-
-      const grandTotal = Math.max(0, sub + ppnAmt - pphAmt);
+      const grandTotal = Math.max(0, sub + getOpsTaxNetDelta(st));
       setElText('opsDocGrandTotalCell', formatRupiahPvr(grandTotal));
       setElText('opsDraftTotalLabel', `Total: ${formatRupiah(grandTotal)}`);
 
       if (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx]) {
         const rec = opsGelRecords[activeOpsPvrPreviewIdx];
-        rec.ppnLabel = ppnLabel;
-        rec.ppnAmt = ppnAmt;
-        rec.pphLabel = pphLabel;
-        rec.pphAmt = pphAmt;
+        Object.assign(rec, st);
+        rec.pphLabel = st.pph23Label;
+        rec.pphAmt = st.pph4Amt + st.pph21Amt + st.pph15Amt + st.pph23Amt + st.pph22Amt;
         rec.subtotal = sub;
         rec.total = grandTotal;
         rec._updatedAt = Date.now();
@@ -11106,7 +11337,7 @@ function initGaAccessGate() {
         renderOpsGelTable();
         renderRabViews();
       } else {
-        opsDraftTaxState = { ppnLabel, ppnAmt, pphLabel, pphAmt };
+        opsDraftTaxState = st;
         onOpsRabBudgetChange();
       }
     }
@@ -11148,7 +11379,7 @@ function initGaAccessGate() {
         const subEl = tr.querySelector('.ops-item-sub');
         if (subEl) subEl.textContent = formatRupiah(sub);
       });
-      const grandTotal = Math.max(0, subTotal + Number(opsDraftTaxState.ppnAmt || 0) - Number(opsDraftTaxState.pphAmt || 0));
+      const grandTotal = Math.max(0, subTotal + getOpsTaxNetDelta(opsDraftTaxState));
       setElText('opsDraftTotalLabel', `Total: ${formatRupiah(grandTotal)}`);
       onOpsRabBudgetChange();
       if (activeOpsPvrPreviewIdx < 0) renderOpsGelPvrSheet(-1);
@@ -11166,7 +11397,16 @@ function initGaAccessGate() {
       setElVal('opsNoDoc', nextInfo.nextDoc);
       setElVal('opsReimbursementHeaderInput', 'REIMBURSEMENT - TONY');
       setElVal('editingOpsId', '');
-      opsDraftTaxState = { ppnLabel: 'PPN 11%', ppnAmt: 0, pphLabel: 'PPH 23 (2%)', pphAmt: 0 };
+      opsDraftTaxState = {
+        ppnLabel: 'PPN 11%', ppnAmt: 0,
+        pph4Label: 'PPH 4 AYAT 2 (10%)', pph4Amt: 0,
+        pph21Label: 'PPH 21 (2.5%)', pph21Amt: 0,
+        pph15Label: 'PPH 15 (1.5%)', pph15Amt: 0,
+        pph23Label: 'PPH 23 (2%)', pph23Amt: 0,
+        pph22Label: 'PPH 22 (1.5%)', pph22Amt: 0
+      };
+      OPS_TAX_KEYS.forEach(m => { setElVal(m.lblIn, m.defLbl); setElVal(m.amtIn, '0'); });
+      syncOpsRabPeriodFromDate();
       const createBanner = getEl('opsCreateModeBanner');
       if (createBanner) createBanner.classList.remove('hidden');
       const banner = getEl('opsEditModeBanner');
@@ -11229,9 +11469,21 @@ function initGaAccessGate() {
       opsDraftTaxState = {
         ppnLabel: r.ppnLabel || 'PPN 11%',
         ppnAmt: Number(r.ppnAmt || 0),
-        pphLabel: r.pphLabel || 'PPH 23 (2%)',
-        pphAmt: Number(r.pphAmt || 0)
+        pph4Label: r.pph4Label || 'PPH 4 AYAT 2 (10%)',
+        pph4Amt: Number(r.pph4Amt || 0),
+        pph21Label: r.pph21Label || 'PPH 21 (2.5%)',
+        pph21Amt: Number(r.pph21Amt || 0),
+        pph15Label: r.pph15Label || 'PPH 15 (1.5%)',
+        pph15Amt: Number(r.pph15Amt || 0),
+        pph23Label: r.pph23Label || r.pphLabel || 'PPH 23 (2%)',
+        pph23Amt: Number(r.pph23Amt != null ? r.pph23Amt : (r.pphAmt || 0)),
+        pph22Label: r.pph22Label || 'PPH 22 (1.5%)',
+        pph22Amt: Number(r.pph22Amt || 0)
       };
+      OPS_TAX_KEYS.forEach(m => {
+        setElVal(m.lblIn, opsDraftTaxState[m.key + 'Label']);
+        setElVal(m.amtIn, String(opsDraftTaxState[m.key + 'Amt'] || 0));
+      });
       onOpsRabBudgetChange();
 
       setElVal('opsApplicant', r.applicant || '');
@@ -11338,9 +11590,19 @@ function initGaAccessGate() {
         }
 
         const ppnLabel = (getEl('opsDocPpnLabelCell')?.textContent || opsDraftTaxState.ppnLabel || 'PPN 11%').trim();
-        const pphLabel = (getEl('opsDocPphLabelCell')?.textContent || opsDraftTaxState.pphLabel || 'PPH 23 (2%)').trim();
+        const pph4Label = (getEl('opsDocPph4LabelCell')?.textContent || opsDraftTaxState.pph4Label || 'PPH 4 AYAT 2 (10%)').trim();
+        const pph21Label = (getEl('opsDocPph21LabelCell')?.textContent || opsDraftTaxState.pph21Label || 'PPH 21 (2.5%)').trim();
+        const pph15Label = (getEl('opsDocPph15LabelCell')?.textContent || opsDraftTaxState.pph15Label || 'PPH 15 (1.5%)').trim();
+        const pph23Label = (getEl('opsDocPph23LabelCell')?.textContent || opsDraftTaxState.pph23Label || 'PPH 23 (2%)').trim();
+        const pph22Label = (getEl('opsDocPph22LabelCell')?.textContent || opsDraftTaxState.pph22Label || 'PPH 22 (1.5%)').trim();
         const ppnAmt = Number(opsDraftTaxState.ppnAmt || 0);
-        const pphAmt = Number(opsDraftTaxState.pphAmt || 0);
+        const pph4Amt = Number(opsDraftTaxState.pph4Amt || 0);
+        const pph21Amt = Number(opsDraftTaxState.pph21Amt || 0);
+        const pph15Amt = Number(opsDraftTaxState.pph15Amt || 0);
+        const pph23Amt = Number(opsDraftTaxState.pph23Amt || 0);
+        const pph22Amt = Number(opsDraftTaxState.pph22Amt || 0);
+        const pphLabel = pph23Label;
+        const pphAmt = pph4Amt + pph21Amt + pph15Amt + pph23Amt + pph22Amt;
         const total = Math.max(0, subtotalItems + ppnAmt - pphAmt);
 
         const editId = getElVal('editingOpsId', '').trim();
@@ -11381,6 +11643,16 @@ function initGaAccessGate() {
           subtotal: subtotalItems,
           ppnLabel,
           ppnAmt,
+          pph4Label,
+          pph4Amt,
+          pph21Label,
+          pph21Amt,
+          pph15Label,
+          pph15Amt,
+          pph23Label,
+          pph23Amt,
+          pph22Label,
+          pph22Amt,
           pphLabel,
           pphAmt,
           total,
