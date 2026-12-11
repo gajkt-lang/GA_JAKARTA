@@ -2828,6 +2828,10 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                       <button type="button" onclick="selectAllPtUnpaidForPvr(false)" class="px-2 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-bold text-slate-600 hover:bg-slate-100">Kosongkan Pilihan</button>
                     </div>
                   </div>
+                  <div id="pvrCreateModeInfoBar" class="mb-1.5 p-2 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-2 text-[10.5px] text-blue-950 font-bold">
+                    <span>🆕 <b>Mode Buat PVR Baru</b> — Pilih item, lalu klik simpan. Setelah simpan, PVR otomatis kosong &amp; nomor GR lanjut otomatis.</span>
+                    <span class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[9px] font-black shrink-0">BUAT BARU</span>
+                  </div>
                   <div id="pvrSelectableItemsBox" class="max-h-52 overflow-y-auto space-y-1.5 pr-1"></div>
 
                   <!-- Aksi Cepat Status Pengajuan, UNPAID / PAID & Nomor GR untuk Item PVR Aktif -->
@@ -3029,12 +3033,18 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                   </div>
                 </div>
 
-                <div class="space-y-1.5">
-                  <div class="flex items-center justify-between">
-                    <label class="text-xs font-extrabold text-slate-800">DESKRIPSI PVR</label>
-                    <button type="button" onclick="regeneratePvrDeskripsiBtn()" class="text-[11px] font-extrabold text-blue-600 hover:underline">Generate Ulang</button>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <label class="text-xs font-extrabold text-slate-800">DESKRIPSI PVR</label>
+                      <button type="button" onclick="regeneratePvrDeskripsiBtn()" class="text-[11px] font-extrabold text-blue-600 hover:underline">Generate Ulang</button>
+                    </div>
+                    <input type="text" id="pvrDeskripsiInput" oninput="customPvrDeskripsiEdited = true; syncPvrMetaInputs(); persistCurrentTicketingPvrDeskripsi();" class="w-full h-9 px-3.5 text-xs border border-slate-300 rounded-xl bg-white font-medium" />
                   </div>
-                  <input type="text" id="pvrDeskripsiInput" oninput="customPvrDeskripsiEdited = true; syncPvrMetaInputs(); persistCurrentTicketingPvrDeskripsi();" class="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl bg-white font-medium" />
+                  <div class="space-y-1.5">
+                    <label class="block text-[11px] font-bold text-blue-800">Header Kolom Keterangan PVR (Dapat Diubah / Diedit)</label>
+                    <input type="text" id="pvrReimbursementHeaderInput" value="REIMBURSEMENT - TONY" oninput="syncTicketingReimbursementHeaderFromInput()" placeholder="Contoh: REIMBURSEMENT - TONY" class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/40 font-extrabold uppercase text-slate-900" />
+                  </div>
                 </div>
 
                 <!-- DATA HASIL PVR YANG SUDAH DIAJUKAN (BISA MUAT KE A4 & DOWNLOAD PDF LANGSUNG) -->
@@ -3062,7 +3072,10 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                     <div id="pvrKopHeader" class="text-left pb-3 mb-3 border-b-2 border-black"></div>
                     <div class="text-center mb-4">
                       <div class="font-bold underline text-[12pt] tracking-wide">PENGAJUAN PVR (PAYMENT VOUCHER REQUEST)</div>
-                      <div class="font-bold text-[10.5pt] mt-0.5">NO : <span id="docPvrNo">GSM/GA/GR-____/XI/2026</span></div>
+                      <div class="font-bold text-[10.5pt] mt-0.5 flex items-center justify-center gap-2">
+                        <span>NO : <span id="docPvrNo" contenteditable="true" oninput="onTicketingPvrSheetNoEdit()" class="px-1">GSM/GA/GR-____/XI/2026</span></span>
+                        <button type="button" onclick="applyNextDocSequence('PVR')" id="pvrSheetNextSeqBtn" title="Klik untuk memakai nomor urut PVR berikutnya (sinkron Tiketing &amp; Ops GA)" class="no-print px-2 py-0.5 rounded-md bg-blue-100 hover:bg-blue-200 text-blue-950 text-[8.5pt] font-extrabold border border-blue-300">⚡ Next: -</button>
+                      </div>
                     </div>
 
                     <table class="w-full text-[10pt] mb-3">
@@ -3089,7 +3102,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                       <tbody>
                         <tr>
                           <td></td>
-                          <td colspan="5" class="font-bold uppercase" contenteditable="true" id="docReimbursementHeader">
+                          <td colspan="5" class="font-bold uppercase" contenteditable="true" id="docReimbursementHeader" oninput="syncTicketingReimbursementHeaderFromSheet()">
                             REIMBURSEMENT - TONY
                           </td>
                         </tr>
@@ -3649,60 +3662,81 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                 </div>
               </div>
 
-              <form id="opsGelForm" onsubmit="handleSaveOpsGel(event)" class="p-4 sm:p-5 space-y-3.5">
-                <div id="opsEditModeBanner" class="hidden p-2.5 rounded-xl bg-amber-100 border border-amber-400 flex items-center justify-between gap-2 text-[11px] text-amber-950 font-bold">
-                  <span id="opsEditModeBannerText">✏️ Mode Edit PVR Tersimpan / Sudah Diajukan</span>
-                  <button type="button" onclick="resetOpsGelForm()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 text-amber-950 border border-amber-300 text-[10.5px] font-extrabold shrink-0">✕ Batal Edit</button>
+              <form id="opsGelForm" novalidate onsubmit="handleSaveOpsGel(event)" class="p-4 sm:p-5 space-y-3.5">
+                <div id="opsCreateModeBanner" class="p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-blue-950 font-bold">
+                  <span id="opsCreateModeBannerText" class="min-w-0 flex-1">🆕 <b>Mode Buat PVR Baru (Kosong)</b> — Isi pengajuan di bawah lalu klik <b>Simpan PVR Baru</b>. Setelah simpan, form &amp; PVR otomatis kosong kembali.</span>
+                  <span class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[9.5px] font-black shrink-0">BUAT BARU</span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal Pengajuan *</label>
-                    <input type="date" id="opsDate" required onchange="onOpsDateInputChange()" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+                <div id="opsEditModeBanner" class="hidden p-2.5 rounded-xl bg-amber-100 border border-amber-400 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-950 font-bold">
+                  <span id="opsEditModeBannerText" class="min-w-0 flex-1">✏️ Mode Edit PVR Tersimpan / Sudah Diajukan</span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="handleSaveOpsGel(event)" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-extrabold shadow-xs">✓ Simpan Perubahan PVR</button>
+                    <button type="button" onclick="resetOpsGelForm(true)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 text-amber-950 border border-amber-300 text-[10.5px] font-extrabold">🆕 Buka Baru (Kosongkan)</button>
                   </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Due Date *</label>
-                    <input type="date" id="opsDueDate" required oninput="onOpsDueDateInputChange()" onchange="onOpsDueDateInputChange()" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+                </div>
+                <div class="space-y-3">
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal Pengajuan *</label>
+                      <input type="date" id="opsDate" required onchange="onOpsDateInputChange()" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">Due Date *</label>
+                      <input type="date" id="opsDueDate" required oninput="onOpsDueDateInputChange()" onchange="onOpsDueDateInputChange()" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">Entitas PT *</label>
+                      <select id="opsPt" onchange="onOpsPtChange()" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-extrabold">
+                        <option value="GEL">PT. GLOBAL ENERGI LESTARI (GEL)</option>
+                        <option value="GEL-PKU">PT. GLOBAL ENERGI LESTARI PEKANBARU (GEL-PKU)</option>
+                        <option value="EPM">PT ERA PERKASA MINING (EPM)</option>
+                        <option value="GSM">PT. GLOBAL SINERGI MARITIM (GSM)</option>
+                        <option value="GSJ">PT. GLOBAL SAMUDERA JASINDO (GSJ)</option>
+                        <option value="KMC">PT. KARINA MINING CONTRACTOR (KMC)</option>
+                        <option value="QIN">PT QUASAR INTI NUSANTARA (QIN)</option>
+                        <option value="BSPC">PT. BHUMI SRIWIJAYA PERDANA COAL (BSPC)</option>
+                        <option value="BSPC-PORT">PT. BHUMI SRIWIJAYA PERDANA COAL PORT (BSPC-PORT)</option>
+                        <option value="SIP">PT. SAMUDERA INTI PASIFIK (SIP)</option>
+                        <option value="SIP-PORT">PT. SAMUDERA INTI PASIFIK PORT (SIP-PORT)</option>
+                        <option value="TER">PT TEMPIRAI ENERGY RESOURCES (TER)</option>
+                        <option value="MDF">PT. MULTIDAYA FORTUNA (MDF)</option>
+                        <option value="KKS">PT. KELINCI KARYA SAMPOERNA (KKS)</option>
+                        <option value="MI">PT. MADHUCON INDONESIA (MI)</option>
+                        <option value="GK">PT. GEMURUH KARSA (GK)</option>
+                        <option value="ARC">PT. ANUGRAH RIAU COAL (ARC)</option>
+                      </select>
+                    </div>
                   </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Entitas PT *</label>
-                    <select id="opsPt" onchange="onOpsPtChange()" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold">
-                      <option value="GEL">PT. GLOBAL ENERGI LESTARI (GEL)</option>
-                      <option value="GEL-PKU">PT. GLOBAL ENERGI LESTARI PEKANBARU (GEL-PKU)</option>
-                      <option value="EPM">PT ERA PERKASA MINING (EPM)</option>
-                      <option value="GSM">PT. GLOBAL SINERGI MARITIM (GSM)</option>
-                      <option value="GSJ">PT. GLOBAL SAMUDERA JASINDO (GSJ)</option>
-                      <option value="KMC">PT. KARINA MINING CONTRACTOR (KMC)</option>
-                      <option value="QIN">PT QUASAR INTI NUSANTARA (QIN)</option>
-                      <option value="BSPC">PT. BHUMI SRIWIJAYA PERDANA COAL (BSPC)</option>
-                      <option value="BSPC-PORT">PT. BHUMI SRIWIJAYA PERDANA COAL PORT (BSPC-PORT)</option>
-                      <option value="SIP">PT. SAMUDERA INTI PASIFIK (SIP)</option>
-                      <option value="SIP-PORT">PT. SAMUDERA INTI PASIFIK PORT (SIP-PORT)</option>
-                      <option value="TER">PT TEMPIRAI ENERGY RESOURCES (TER)</option>
-                      <option value="MDF">PT. MULTIDAYA FORTUNA (MDF)</option>
-                      <option value="KKS">PT. KELINCI KARYA SAMPOERNA (KKS)</option>
-                      <option value="MI">PT. MADHUCON INDONESIA (MI)</option>
-                      <option value="GK">PT. GEMURUH KARSA (GK)</option>
-                      <option value="ARC">PT. ANUGRAH RIAU COAL (ARC)</option>
-                    </select>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <div class="flex items-center justify-between gap-1 mb-1">
+                        <label class="block text-[11px] font-bold text-blue-900">No. PVR / GR (Sinkron Tiketing) *</label>
+                        <button type="button" onclick="applyNextDocSequence('OPS_PVR')" id="opsFormNextSeqBtn" title="Terapkan nomor urut GR berikutnya (mengikuti Ticketing &amp; Ops GA)" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 text-[9.5px] font-extrabold border border-amber-300 shrink-0">⚡ Next: -</button>
+                      </div>
+                      <input type="text" id="opsNoDoc" oninput="onOpsNoDocInput()" placeholder="GEL/GA/GR-1631/XII/2026" class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/30 font-mono font-extrabold text-slate-900" />
+                      <div id="opsSeqHintText" class="text-[10px] text-amber-800 font-bold mt-0.5 truncate"></div>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">Kategori Operasional *</label>
+                      <select id="opsKategori" onchange="onOpsKategoriChange()" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold">
+                        <option value="Tagihan ATK & Perlengkapan">Tagihan ATK &amp; Perlengkapan</option>
+                        <option value="Pengajuan Petty Cash GA">Pengajuan Petty Cash GA</option>
+                        <option value="Kebutuhan Pantry & Kebersihan">Kebutuhan Pantry &amp; Kebersihan</option>
+                        <option value="Maintenance & Perbaikan Kantor">Maintenance &amp; Perbaikan Kantor</option>
+                        <option value="Kurir, Dokumen & Legalitas">Kurir, Dokumen &amp; Legalitas</option>
+                      </select>
+                    </div>
                   </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Kategori Operasional *</label>
-                    <select id="opsKategori" onchange="onOpsKategoriChange()" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold">
-                      <option value="Tagihan ATK & Perlengkapan">Tagihan ATK &amp; Perlengkapan</option>
-                      <option value="Pengajuan Petty Cash GA">Pengajuan Petty Cash GA</option>
-                      <option value="Kebutuhan Pantry & Kebersihan">Kebutuhan Pantry &amp; Kebersihan</option>
-                      <option value="Maintenance & Perbaikan Kantor">Maintenance &amp; Perbaikan Kantor</option>
-                      <option value="Kurir, Dokumen & Legalitas">Kurir, Dokumen &amp; Legalitas</option>
-                    </select>
-                  </div>
-                  <div class="sm:col-span-2 space-y-1.5">
+
+                  <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-300 space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-1">
                       <label class="block text-[11px] font-extrabold text-amber-900">💰 Mata Budget RAB (Sesuai PT, Bulan &amp; Tahun Anggaran)</label>
                       <span id="opsRabSaldoBadge" class="text-[10.5px] font-bold text-slate-600">Pilih mata budget RAB</span>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
                       <div class="sm:col-span-3">
-                        <select id="opsRabMonth" onchange="populateOpsRabDropdown()" title="Bulan RAB" class="w-full h-9 px-2 text-xs border border-amber-300 rounded-xl bg-amber-50/70 font-extrabold text-amber-950">
+                        <select id="opsRabMonth" onchange="populateOpsRabDropdown()" title="Bulan RAB" class="w-full h-9 px-2.5 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950">
                           <option value="JANUARI">JANUARI</option>
                           <option value="FEBRUARI">FEBRUARI</option>
                           <option value="MARET">MARET</option>
@@ -3718,10 +3752,10 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                         </select>
                       </div>
                       <div class="sm:col-span-2">
-                        <select id="opsRabYear" onchange="populateOpsRabDropdown()" title="Tahun RAB" class="w-full h-9 px-2 text-xs border border-amber-300 rounded-xl bg-amber-50/70 font-extrabold text-amber-950"></select>
+                        <select id="opsRabYear" onchange="populateOpsRabDropdown()" title="Tahun RAB" class="w-full h-9 px-2 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950"></select>
                       </div>
                       <div class="sm:col-span-7">
-                        <select id="opsRabBudgetId" onchange="onOpsRabBudgetChange()" class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-amber-50/50 font-bold text-slate-900">
+                        <select id="opsRabBudgetId" onchange="onOpsRabBudgetChange()" class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-white font-bold text-slate-900">
                           <option value="">-- Mata Budget 1 (Utama) --</option>
                         </select>
                       </div>
@@ -3735,45 +3769,55 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                       </div>
                     </div>
                   </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Yang Mengajukan *</label>
-                    <input type="text" id="opsApplicant" required placeholder="Eliza Putri Nadya" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Yang Mengajukan *</label>
+                      <input type="text" id="opsApplicant" required oninput="if(activeOpsPvrPreviewIdx<0)renderOpsGelPvrSheet(-1)" placeholder="Eliza Putri Nadya" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">No. Invoice / Kwitansi</label>
+                      <input type="text" id="opsInvoice" placeholder="INV-ATK-2026-01" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
+                    </div>
                   </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">No. Invoice / Kwitansi</label>
-                    <input type="text" id="opsInvoice" placeholder="INV-ATK-2026-01" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-semibold" />
-                  </div>
-                  <div class="sm:col-span-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-300/80 space-y-1.5">
+
+                  <div class="p-3 rounded-xl bg-emerald-50/75 border border-emerald-300 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                       <label class="text-[11px] font-extrabold text-emerald-950">📒 Buku Rekening Tersimpan (Pilih Otomatis / Auto-Record)</label>
-                      <div class="flex items-center gap-1">
-                        <button type="button" onclick="saveCurrentFormBankAccount('OPS')" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold">+ Simpan Rek.</button>
-                        <button type="button" onclick="deleteSelectedSavedBankAccount('opsSavedBankSelect')" title="Hapus rekening terpilih dari buku" class="px-2 py-0.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-extrabold">🗑️</button>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="saveCurrentFormBankAccount('OPS')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold">+ Simpan Rek.</button>
+                        <button type="button" onclick="deleteSelectedSavedBankAccount('opsSavedBankSelect')" title="Hapus rekening terpilih dari buku" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-extrabold">🗑️</button>
                       </div>
                     </div>
                     <select id="opsSavedBankSelect" onchange="applySavedBankAccountToForm('OPS', this.value)" class="w-full h-9 px-2.5 text-xs border border-emerald-300 rounded-xl bg-white font-bold text-slate-900">
                       <option value="">-- Pilih Rekening Tersimpan (atau ketik baru di bawah, otomatis tersimpan) --</option>
                     </select>
                   </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">No. Rekening Tujuan *</label>
-                    <input type="text" id="opsRekNo" required placeholder="Nomor rekening..." class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-emerald-50/40 font-extrabold" />
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">No. Rekening Tujuan *</label>
+                      <input type="text" id="opsRekNo" required oninput="if(activeOpsPvrPreviewIdx<0)renderOpsGelPvrSheet(-1)" placeholder="Nomor rekening..." class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-emerald-50/40 font-extrabold" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">Atas Nama (A/N) *</label>
+                      <input type="text" id="opsRekName" required oninput="if(activeOpsPvrPreviewIdx<0)renderOpsGelPvrSheet(-1)" placeholder="Nama pemilik rekening..." class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-emerald-50/40 font-extrabold" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Bank *</label>
+                      <input type="text" id="opsRekBank" required oninput="if(activeOpsPvrPreviewIdx<0)renderOpsGelPvrSheet(-1)" placeholder="BCA / BNI / MANDIRI" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
+                    </div>
                   </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Atas Nama (A/N) *</label>
-                    <input type="text" id="opsRekName" required placeholder="Nama pemilik rekening..." class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-emerald-50/40 font-extrabold" />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Bank *</label>
-                    <input type="text" id="opsRekBank" required placeholder="BCA / BNI / MANDIRI" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold" />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Deskripsi PVR (Otomatis Tampil di Bawah PVR &amp; Excel)</label>
-                    <input type="text" id="opsTitle" oninput="syncOpsDeskripsiFromInput()" placeholder="Contoh: Pembelian ATK &amp; Perlengkapan Kantor HO periode Desember 2026" class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-white font-semibold" />
-                  </div>
-                  <div class="sm:col-span-2">
-                    <label class="block text-[11px] font-bold text-blue-800 mb-1">Header Kolom Keterangan PVR (Dapat Diubah / Diedit)</label>
-                    <input type="text" id="opsReimbursementHeaderInput" value="REIMBURSEMENT - TONY" oninput="syncOpsReimbursementHeaderFromInput()" placeholder="Contoh: REIMBURSEMENT - TONY" class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/40 font-extrabold uppercase text-slate-900" />
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">Deskripsi PVR (Tampil di Bawah PVR &amp; Excel)</label>
+                      <input type="text" id="opsTitle" oninput="syncOpsDeskripsiFromInput()" placeholder="Contoh: Pembelian ATK &amp; Perlengkapan Kantor..." class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-white font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-blue-800 mb-1">Header Kolom Keterangan PVR (Dapat Diubah)</label>
+                      <input type="text" id="opsReimbursementHeaderInput" value="REIMBURSEMENT - TONY" oninput="syncOpsReimbursementHeaderFromInput()" placeholder="Contoh: REIMBURSEMENT - TONY" class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/40 font-extrabold uppercase text-slate-900" />
+                    </div>
                   </div>
                 </div>
 
@@ -3840,9 +3884,12 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                 </div>
 
                 <input type="hidden" id="editingOpsId" value="" />
-                <div class="flex justify-end gap-2">
-                  <button type="button" onclick="resetOpsGelForm()" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Reset</button>
-                  <button type="submit" id="btnSubmitOpsGel" class="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold shadow">✓ Simpan &amp; Tampilkan di PVR</button>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200">
+                  <span id="opsFormStatusNote" class="text-[10.5px] font-bold text-slate-600">Setelah simpan, lembar PVR otomatis kosong &amp; siap untuk pengajuan berikutnya.</span>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="resetOpsGelForm(true)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">🆕 Kosongkan / Baru</button>
+                    <button type="submit" id="btnSubmitOpsGel" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow">✓ Simpan PVR Baru</button>
+                  </div>
                 </div>
               </form>
 
@@ -3877,7 +3924,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                   <div id="opsGelKopContainer" class="mb-3"></div>
                   <div class="text-center mb-4">
                     <div class="text-sm font-bold underline tracking-wide">PENGAJUAN PVR (PAYMENT VOUCHER REQUEST)</div>
-                    <div class="text-xs font-bold mt-1 flex items-center justify-center gap-1.5"><span>NO : <span id="opsDocNoDisplay" contenteditable="true" class="px-1">GEL/GA/GR-____/XI/2026</span></span><button type="button" onclick="applyNextDocSequence('OPS_PVR')" id="opsNextSeqBtn" class="no-print px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 text-[9.5px] font-extrabold">⚡ Next</button></div>
+                    <div class="text-xs font-bold mt-1 flex items-center justify-center gap-1.5"><span>NO : <span id="opsDocNoDisplay" contenteditable="true" oninput="onOpsSheetNoEdit()" class="px-1">GEL/GA/GR-____/XI/2026</span></span><button type="button" onclick="applyNextDocSequence('OPS_PVR')" id="opsNextSeqBtn" class="no-print px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 text-[9.5px] font-extrabold">⚡ Next</button></div>
                   </div>
                   <table class="w-full text-xs mb-3" style="border:none;">
                     <tr><td style="width:140px;padding:2px 0;font-weight:700;">Kepada</td><td style="padding:2px 0;font-weight:700;">: <span id="opsDocKepada" contenteditable="true" class="px-1">Finance PT GEL</span></td></tr>
@@ -3947,13 +3994,26 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
               <div class="px-5 py-4 bg-gradient-to-r from-amber-700 via-amber-600 to-yellow-600 text-white border-b border-amber-300/60 flex flex-wrap items-center justify-between gap-2">
                 <h2 id="ppcHeaderTitle" class="text-sm sm:text-base font-black text-white">PPC (Permintaan Pembayaran Cash) — GEL</h2>
                 <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="editCurrentPpcToForm()" id="btnEditCurrentPpc" class="px-2.5 py-1.5 rounded-xl bg-amber-200 hover:bg-amber-100 text-amber-950 text-[11px] font-black shadow-2xs" title="Muat PPC yang sedang tampil ke form untuk diedit">✏️ Edit PPC Ini</button>
                   <button type="button" onclick="loadSamplePpc()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-950 text-[11px] font-extrabold">+ Contoh PPC</button>
                   <button type="button" onclick="openMonthlyPpcExportModal()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-2xs" title="Tarik Excel PPC Bulanan (Sheet PPC 001.. + REKAPAN)">📊 Rekap PPC Bulanan (.XLSX)</button>
                   <button type="button" onclick="window.print()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-extrabold border border-white/30">🖨️ Print PPC</button>
                 </div>
               </div>
 
-              <form id="ppcForm" onsubmit="handleSavePpc(event)" class="p-4 sm:p-5 space-y-3.5">
+              <form id="ppcForm" novalidate onsubmit="handleSavePpc(event)" class="p-4 sm:p-5 space-y-3.5">
+                <input type="hidden" id="editingPpcId" value="" />
+                <div id="ppcCreateModeBanner" class="p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-blue-950 font-bold">
+                  <span class="min-w-0 flex-1">🆕 <b>Mode Buat PPC Baru (Kosong)</b> — Isi pengajuan cash lalu klik <b>Simpan PPC Baru</b>. Setelah simpan, isi form &amp; PPC otomatis kosong kembali.</span>
+                  <span class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[9.5px] font-black shrink-0">BUAT BARU</span>
+                </div>
+                <div id="ppcEditModeBanner" class="hidden p-2.5 rounded-xl bg-amber-100 border border-amber-400 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-950 font-bold">
+                  <span id="ppcEditModeBannerText" class="min-w-0 flex-1">✏️ Mode Edit PPC Tersimpan</span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="handleSavePpc(event)" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-extrabold shadow-xs">✓ Simpan Perubahan PPC</button>
+                    <button type="button" onclick="resetPpcForm(true)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 text-amber-950 border border-amber-300 text-[10.5px] font-extrabold">🆕 Buka Baru (Kosongkan)</button>
+                  </div>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal Pengajuan *</label>
@@ -4129,11 +4189,14 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                   <textarea id="ppcCatatan" rows="2" oninput="onPpcCatatanManualInput()" placeholder="Otomatis terisi rangkuman dari Keterangan pengajuan (bisa diedit manual)..." class="w-full p-2.5 text-xs border border-slate-300 rounded-xl bg-white font-medium"></textarea>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-                  <button type="button" onclick="resetPpcForm()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Reset</button>
-                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow">
-                    ✓ Simpan &amp; Tampilkan di PPC
-                  </button>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                  <span id="ppcFormStatusNote" class="text-[10.5px] font-bold text-slate-600">Mode Buat Baru: setelah disimpan, form &amp; lembar PPC otomatis kosong.</span>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="resetPpcForm(true)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">🆕 Kosongkan / Baru</button>
+                    <button type="submit" id="btnSubmitPpc" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow">
+                      ✓ Simpan PPC Baru
+                    </button>
+                  </div>
                 </div>
               </form>
 
@@ -4192,7 +4255,10 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                   <div id="ppcKopContainer" class="mb-3"></div>
                   <div class="text-center mb-4">
                     <div class="text-sm font-bold underline tracking-wide">PERMINTAAN PEMBAYARAN CASH</div>
-                    <div class="text-xs font-bold mt-1">NO : <span id="ppcDocNoDisplay" contenteditable="true" class="px-1">GEL/GA-III/PPC-782/XI/2026</span></div>
+                    <div class="text-xs font-bold mt-1 flex items-center justify-center gap-2">
+                      <span>NO : <span id="ppcDocNoDisplay" contenteditable="true" oninput="onPpcSheetNoEdit()" class="px-1">GEL/GA-III/PPC-782/XI/2026</span></span>
+                      <button type="button" onclick="applyNextDocSequence('PPC')" id="ppcSheetNextSeqBtn" title="Klik untuk memakai nomor urut PPC berikutnya" class="no-print px-2 py-0.5 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-950 text-[8.5pt] font-extrabold border border-amber-300">⚡ Next: -</button>
+                    </div>
                   </div>
                   <table class="w-full text-xs mb-3" style="border:none;">
                     <tr><td style="width:140px;padding:2px 0;font-weight:700;">Kepada</td><td style="padding:2px 0;font-weight:700;">: <span id="ppcDocKepada" contenteditable="true" class="px-1">Finance PT GEL</span></td></tr>
@@ -7698,18 +7764,69 @@ function initGaAccessGate() {
       }).join('');
     }
 
-    function exitEditSubmittedPvrBatchMode() {
+    function exitEditSubmittedPvrBatchMode(silent = false) {
       editingSubmittedPvrBatchKey = null;
       selectedPvrRecordIds.clear();
       pvrFilterBySelectionOnly = false;
       customPvrDeskripsiEdited = false;
       const pt = getElVal('pvrPtSelect', 'EPM');
-      const m = ROMAN_MONTHS[new Date().getMonth()];
-      const y = new Date().getFullYear();
       const nextPvr = computeNextDocSequenceInfo('PVR', pt, getElVal('pvrTglPengajuan', getTodayIso()));
       setElVal('pvrNoDoc', nextPvr.nextDoc);
+      setElVal('pvrReimbursementHeaderInput', 'REIMBURSEMENT - TONY');
+      setElText('docReimbursementHeader', 'REIMBURSEMENT - TONY');
+      refreshAllDocSequenceHints({ skipAutoFill: true });
       renderPvrPreview(false);
-      showToast('Kembali ke antrian PVR item baru (Belum Diajukan).', 'info');
+      if (!silent) showToast('Mode edit PVR ditutup. Lembar PVR kembali kosong siap untuk pengajuan baru.', 'info');
+    }
+
+    function saveEditedSubmittedPvrBatch() {
+      if (!editingSubmittedPvrBatchKey) {
+        applyPvrActionToActiveItems();
+        return;
+      }
+      const pt = getElVal('pvrPtSelect', 'EPM');
+      const vFilter = getElVal('pvrVendorFilter', 'ALL');
+      const sFilter = getElVal('pvrStatusFilter', 'UNPAID');
+      const dFilter = getElVal('pvrDivisiFilter', 'ALL');
+      const tglPengajuan = getElVal('pvrTglPengajuan', getTodayIso());
+      const curDocNo = getElVal('pvrNoDoc', '').trim().toUpperCase();
+      const activeDescText = (getEl('docDeskripsiText')?.textContent?.trim() || getElVal('pvrDeskripsiInput', '').trim());
+      const activeHeaderText = (getElVal('pvrReimbursementHeaderInput', '').trim() || getEl('docReimbursementHeader')?.textContent?.trim() || 'REIMBURSEMENT - TONY').toUpperCase();
+      const bankPreset = getElVal('pvrBankAccount', 'BNI_TONY');
+      const tujuanFromBank = bankPreset === 'BCA_TONY'
+        ? 'BCA PAK TONY'
+        : (bankPreset === 'CUSTOM_EMPLOYEE'
+            ? (getElVal('pvrCustomRekBank', '').trim() ? `Reimbursement Karyawan (${getElVal('pvrCustomRekBank', '').trim()})` : 'Reimbursement Karyawan')
+            : 'BNI PAK TONY');
+
+      let count = 0;
+      records.forEach(r => {
+        const inQueue = isRecordAvailableInPvrQueue(r, pt, vFilter, sFilter, dFilter);
+        const inScope = inQueue && selectedPvrRecordIds.has(r.id);
+        if (inScope) {
+          r.statusPengajuan = 'Sudah Diajukan';
+          r.pvrSubmittedDate = tglPengajuan;
+          r.tujuan = tujuanFromBank;
+          r.pvrReimbursementHeader = activeHeaderText;
+          if (activeDescText) r.pvrDeskripsi = activeDescText;
+          if (curDocNo) {
+            r.pvrDocNo = curDocNo;
+            if (r.statusBayar !== 'PAID') r.noGr = curDocNo;
+          }
+          r._updatedAt = Date.now();
+          count++;
+        }
+      });
+
+      if (!count) {
+        showToast('Pilih minimal 1 item untuk disimpan pada PVR ini.', 'warning');
+        return;
+      }
+      saveStorage();
+      renderRekapTable();
+      renderRabViews();
+      exitEditSubmittedPvrBatchMode(true);
+      showToast(`✓ Perubahan PVR (${count} item) berhasil disimpan! Lembar PVR kembali kosong siap untuk pengajuan baru.`, 'success');
     }
 
     function loadSubmittedPvrBatch(batchKey, autoDownloadPdf = false) {
@@ -7727,6 +7844,9 @@ function initGaAccessGate() {
       setElVal('pvrNoDoc', batch.docNo);
       setElVal('pvrTglPengajuan', batch.subDate);
       setElVal('pvrDueDate', addDaysIso(batch.subDate, 14));
+      const savedHeader = (batch.items.find(it => it && it.pvrReimbursementHeader)?.pvrReimbursementHeader || 'REIMBURSEMENT - TONY').toUpperCase();
+      setElVal('pvrReimbursementHeaderInput', savedHeader);
+      setElText('docReimbursementHeader', savedHeader);
 
       selectedPvrRecordIds.clear();
       batch.items.forEach(it => selectedPvrRecordIds.add(it.id));
@@ -8221,11 +8341,28 @@ function initGaAccessGate() {
       if (!sewaLvRecords.length) {
         sewaLvRecords = getDefaultSewa2026Records();
       }
+      const cleanYearPollutedGr = (val) => {
+        const s = String(val || '').trim();
+        const m = s.match(/GR-(\d+)/i);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (n >= 2024 && n <= 2035) return '';
+        }
+        return s;
+      };
       if (Array.isArray(records)) {
         records.forEach(r => {
-          if (r && r.pvrKeterangan) {
-            r.pvrKeterangan = sanitizePvrKeteranganText(r.pvrKeterangan);
-          }
+          if (!r) return;
+          if (r.pvrKeterangan) r.pvrKeterangan = sanitizePvrKeteranganText(r.pvrKeterangan);
+          if (r.pvrDocNo) r.pvrDocNo = cleanYearPollutedGr(r.pvrDocNo);
+          if (r.noGr) r.noGr = cleanYearPollutedGr(r.noGr);
+        });
+      }
+      if (Array.isArray(opsGelRecords)) {
+        opsGelRecords.forEach(op => {
+          if (!op) return;
+          if (op.pvrDocNo) op.pvrDocNo = cleanYearPollutedGr(op.pvrDocNo);
+          if (op.noGr) op.noGr = cleanYearPollutedGr(op.noGr);
         });
       }
       if (!fasilitasRecords.length) {
@@ -8440,7 +8577,12 @@ function initGaAccessGate() {
         setElVal('opsDueDate', addDaysIso(dIso, 14));
       }
       syncOpsRabPeriodFromDate();
-      if (!opsGelRecords.length) renderOpsGelPvrSheet(-1);
+      if (!getElVal('editingOpsId', '').trim() && activeOpsPvrPreviewIdx < 0) {
+        const nextInfo = computeNextDocSequenceInfo('PVR', getElVal('opsPt', 'GEL'), dIso);
+        setElVal('opsNoDoc', nextInfo.nextDoc);
+        refreshAllDocSequenceHints();
+        renderOpsGelPvrSheet(-1);
+      }
     }
     function onOpsDueDateInputChange() {
       opsDueDateManuallyEdited = true;
@@ -9314,6 +9456,25 @@ function initGaAccessGate() {
 
 
     // ==================== AUTO-SUGGEST NOMOR URUT PPC & PVR BERIKUTNYA ====================
+    function extractNumericSeqFromDoc(docStr, tagPrefix, allowBareDigits = false) {
+      const doc = String(docStr || '').trim();
+      if (!doc) return null;
+      const reTagged = new RegExp(tagPrefix + '[-\\s]*(\\d+)', 'i');
+      const m1 = doc.match(reTagged);
+      if (m1) {
+        const n = parseInt(m1[1], 10);
+        if (!isNaN(n) && n > 0) return { num: n, len: m1[1].length };
+      }
+      if (allowBareDigits) {
+        const mBare = doc.match(/^(\d{1,6})$/);
+        if (mBare) {
+          const n = parseInt(mBare[1], 10);
+          if (!isNaN(n) && n > 0) return { num: n, len: mBare[1].length };
+        }
+      }
+      return null;
+    }
+
     function computeNextDocSequenceInfo(kind, ptCode, isoDate) {
       const pt = String(ptCode || 'GEL').trim().toUpperCase();
       const dt = String(isoDate || getTodayIso()).slice(0, 10);
@@ -9322,106 +9483,132 @@ function initGaAccessGate() {
       const rYear = parts.length === 3 ? parts[0] : String(new Date().getFullYear());
 
       if (kind === 'PPC') {
+        // PPC berdiri sendiri (independen dari Operasional GA & Ticketing)
         let maxNum = 0;
         let lastDoc = '';
         let padLen = 3;
-        (Array.isArray(ppcRecords) ? ppcRecords : []).forEach(r => {
-          if (!r) return;
-          const rPt = String(r.pt || 'GEL').trim().toUpperCase();
-          if (rPt !== pt) return;
-          const doc = String(r.noDoc || '').trim();
-          const m = doc.match(/PPC[-\s]*(\d+)/i);
-          if (m) {
-            const num = parseInt(m[1], 10);
-            if (!isNaN(num) && num >= maxNum) {
-              maxNum = num;
-              lastDoc = doc;
-              padLen = Math.max(3, m[1].length);
-            }
+        const scanPpcDoc = (docStr, allowBare = false) => {
+          const parsed = extractNumericSeqFromDoc(docStr, 'PPC', allowBare);
+          if (parsed && parsed.num >= maxNum) {
+            maxNum = parsed.num;
+            lastDoc = String(docStr || '').trim();
+            padLen = Math.max(3, parsed.len);
           }
+        };
+        (Array.isArray(ppcRecords) ? ppcRecords : []).forEach(r => {
+          if (r) scanPpcDoc(r.noDoc, false);
         });
+        scanPpcDoc(getElVal('ppcNoDoc', ''), true);
+        scanPpcDoc(getEl('ppcDocNoDisplay')?.textContent || '', true);
+
         const nextNumStr = String(maxNum + 1).padStart(padLen, '0');
         const nextDoc = `${pt}/GA-III/PPC-${nextNumStr}/${rMonth}/${rYear}`;
         return { lastDoc, nextDoc, nextNumStr, hasHistory: maxNum > 0 };
       }
 
-      // PVR (gabungan nomor GR dari Ticketing & Operasional GA per PT)
+      // PVR (nomor GR bersama: sinkron antara Operasional GA & PVR Tiketing, START awal = 1630)
+      const PVR_START_BASE = 1630;
       let maxNum = 0;
       let lastDoc = '';
-      let padLen = 3;
-      const scanPvrDoc = (docStr) => {
-        const doc = String(docStr || '').trim();
-        const m = doc.match(/GR[-\s]*(\d+)/i);
-        if (m) {
-          const num = parseInt(m[1], 10);
-          if (!isNaN(num) && num >= maxNum) {
-            maxNum = num;
-            lastDoc = doc;
-            padLen = Math.max(3, m[1].length);
-          }
+      let padLen = 4;
+      const scanPvrDoc = (docStr, allowBare = false) => {
+        const parsed = extractNumericSeqFromDoc(docStr, 'GR', allowBare);
+        // Abaikan nomor GR sisa bug tahun (2024..2035) agar tidak melompat ke 2029
+        if (parsed && parsed.num >= PVR_START_BASE && !(parsed.num >= 2024 && parsed.num <= 2035) && parsed.num >= maxNum) {
+          maxNum = parsed.num;
+          lastDoc = String(docStr || '').trim();
+          padLen = Math.max(4, parsed.len);
         }
       };
       (Array.isArray(records) ? records : []).forEach(r => {
-        if (r && String(r.pt || 'GEL').trim().toUpperCase() === pt) {
-          scanPvrDoc(r.pvrDocNo);
-          scanPvrDoc(r.noGr);
+        if (r) {
+          scanPvrDoc(r.pvrDocNo, false);
+          scanPvrDoc(r.noGr, false);
         }
       });
       (Array.isArray(opsGelRecords) ? opsGelRecords : []).forEach(op => {
-        if (op && String(op.pt || 'GEL').trim().toUpperCase() === pt) {
-          scanPvrDoc(op.pvrDocNo);
-          scanPvrDoc(op.noGr);
+        if (op) {
+          scanPvrDoc(op.pvrDocNo, false);
+          scanPvrDoc(op.noGr, false);
         }
       });
-      const nextNumStr = String(maxNum + 1).padStart(padLen, '0');
+      scanPvrDoc(getElVal('opsNoDoc', ''), true);
+      scanPvrDoc(getEl('opsDocNoDisplay')?.textContent || '', true);
+      scanPvrDoc(getElVal('pvrNoDoc', ''), true);
+      scanPvrDoc(getEl('docPvrNo')?.textContent || '', true);
+
+      const nextNum = maxNum >= PVR_START_BASE ? (maxNum + 1) : PVR_START_BASE;
+      const nextNumStr = String(nextNum).padStart(padLen, '0');
       const nextDoc = `${pt}/GA/GR-${nextNumStr}/${rMonth}/${rYear}`;
-      return { lastDoc, nextDoc, nextNumStr, hasHistory: maxNum > 0 };
+      return { lastDoc, nextDoc, nextNumStr, hasHistory: maxNum >= PVR_START_BASE };
     }
 
-    function refreshAllDocSequenceHints() {
-      // 1. PPC
+    function refreshAllDocSequenceHints(options = {}) {
+      const skipAutoFill = Boolean(options && options.skipAutoFill);
+
+      // 1. PPC (Berdiri sendiri)
       const ppcPt = getElVal('ppcPt', 'GEL');
       const ppcDt = getElVal('ppcDate', getTodayIso());
       const ppcInfo = computeNextDocSequenceInfo('PPC', ppcPt, ppcDt);
       const ppcBtn = getEl('ppcNextSeqBtn');
+      const ppcSheetBtn = getEl('ppcSheetNextSeqBtn');
       const ppcHint = getEl('ppcSeqHintText');
       if (ppcBtn) ppcBtn.textContent = `⚡ Next: PPC-${ppcInfo.nextNumStr}`;
+      if (ppcSheetBtn) ppcSheetBtn.textContent = `⚡ Next: PPC-${ppcInfo.nextNumStr}`;
       if (ppcHint) {
         ppcHint.textContent = ppcInfo.hasHistory
-          ? `Terakhir (${ppcPt}): ${ppcInfo.lastDoc} → Berikutnya: ${ppcInfo.nextDoc}`
+          ? `Aktif/Terakhir: ${ppcInfo.lastDoc} → Berikutnya: ${ppcInfo.nextDoc}`
           : `Nomor awal (${ppcPt}): ${ppcInfo.nextDoc}`;
       }
-      const curPpcVal = getElVal('ppcNoDoc', '').trim();
-      if (!curPpcVal || /PPC-____/.test(curPpcVal)) {
-        setElVal('ppcNoDoc', ppcInfo.nextDoc);
+      if (!skipAutoFill && (typeof activePpcPreviewIdx === 'undefined' || activePpcPreviewIdx < 0)) {
+        const curPpcVal = getElVal('ppcNoDoc', '').trim();
+        if (!curPpcVal || /PPC-____/.test(curPpcVal)) {
+          setElVal('ppcNoDoc', ppcInfo.nextDoc);
+        }
       }
 
-      // 2. Ticketing PVR
+      // 2. Ticketing PVR (Sinkron GR dengan Operasional GA)
       const pvrPt = getElVal('pvrPtSelect', 'EPM');
       const pvrDt = getElVal('pvrTglPengajuan', getTodayIso());
       const pvrInfo = computeNextDocSequenceInfo('PVR', pvrPt, pvrDt);
       const pvrBtn = getEl('pvrNextSeqBtn');
+      const pvrSheetBtn = getEl('pvrSheetNextSeqBtn');
       const pvrHint = getEl('pvrSeqHintText');
       if (pvrBtn) pvrBtn.textContent = `⚡ Next: GR-${pvrInfo.nextNumStr}`;
+      if (pvrSheetBtn) pvrSheetBtn.textContent = `⚡ Next: GR-${pvrInfo.nextNumStr}`;
       if (pvrHint) {
         pvrHint.textContent = pvrInfo.hasHistory
-          ? `Terakhir (${pvrPt}): ${pvrInfo.lastDoc} → Berikutnya: ${pvrInfo.nextDoc}`
+          ? `Sinkron Ops GA & Tiketing (${pvrInfo.lastDoc}) → Berikutnya: ${pvrInfo.nextDoc}`
           : `Nomor awal (${pvrPt}): ${pvrInfo.nextDoc}`;
       }
-      const curPvrVal = getElVal('pvrNoDoc', '').trim();
-      if (!curPvrVal || /GR-____/.test(curPvrVal)) {
-        setElVal('pvrNoDoc', pvrInfo.nextDoc);
+      if (!skipAutoFill && !editingSubmittedPvrBatchKey) {
+        const curPvrVal = getElVal('pvrNoDoc', '').trim();
+        if (!curPvrVal || /GR-____/.test(curPvrVal)) {
+          setElVal('pvrNoDoc', pvrInfo.nextDoc);
+        }
       }
 
-      // 3. Operasional GA PVR
+      // 3. Operasional GA PVR (Sinkron GR dengan Ticketing)
       const opsPt = getElVal('opsPt', 'GEL');
       const opsDt = getElVal('opsDate', getTodayIso());
       const opsInfo = computeNextDocSequenceInfo('PVR', opsPt, opsDt);
       const opsBtn = getEl('opsNextSeqBtn');
+      const opsFormBtn = getEl('opsFormNextSeqBtn');
+      const opsHint = getEl('opsSeqHintText');
       if (opsBtn) opsBtn.textContent = `⚡ Next: GR-${opsInfo.nextNumStr}`;
-      const opsDisp = getEl('opsDocNoDisplay');
-      if (opsDisp && /GR-____/.test(opsDisp.textContent || '')) {
-        opsDisp.textContent = opsInfo.nextDoc;
+      if (opsFormBtn) opsFormBtn.textContent = `⚡ Next: GR-${opsInfo.nextNumStr}`;
+      if (opsHint) {
+        opsHint.textContent = opsInfo.hasHistory
+          ? `Sinkron Tiketing & Ops GA (${opsInfo.lastDoc}) → Berikutnya: ${opsInfo.nextDoc}`
+          : `Nomor awal (${opsPt}): ${opsInfo.nextDoc}`;
+      }
+      const isEditingOps = Boolean(getElVal('editingOpsId', '').trim());
+      if (!skipAutoFill && !isEditingOps && (typeof activeOpsPvrPreviewIdx === 'undefined' || activeOpsPvrPreviewIdx < 0)) {
+        const curOpsVal = getElVal('opsNoDoc', '').trim();
+        if (!curOpsVal || /GR-____/.test(curOpsVal)) {
+          setElVal('opsNoDoc', opsInfo.nextDoc);
+        }
+        setElText('opsDocNoDisplay', getElVal('opsNoDoc', '').trim() || opsInfo.nextDoc);
       }
     }
 
@@ -9438,6 +9625,7 @@ function initGaAccessGate() {
         showToast(`✓ Nomor PVR berikutnya diterapkan: ${info.nextDoc}`, 'success');
       } else if (kind === 'OPS_PVR') {
         const info = computeNextDocSequenceInfo('PVR', getElVal('opsPt', 'GEL'), getElVal('opsDate', getTodayIso()));
+        setElVal('opsNoDoc', info.nextDoc);
         setElText('opsDocNoDisplay', info.nextDoc);
         showToast(`✓ Nomor PVR Operasional berikutnya diterapkan: ${info.nextDoc}`, 'success');
       }
@@ -10372,6 +10560,44 @@ function initGaAccessGate() {
       return String(kategoriVal || '').trim() === 'Tagihan ATK & Perlengkapan';
     }
 
+    function syncTicketingReimbursementHeaderFromInput() {
+      const val = (getElVal('pvrReimbursementHeaderInput', '').trim() || 'REIMBURSEMENT - TONY').toUpperCase();
+      setElText('docReimbursementHeader', val);
+      const pt = getElVal('pvrPtSelect', 'EPM');
+      const vFilter = getElVal('pvrVendorFilter', 'ALL');
+      const sFilter = getElVal('pvrStatusFilter', 'UNPAID');
+      const dFilter = getElVal('pvrDivisiFilter', 'ALL');
+      let updated = false;
+      records.forEach(r => {
+        const inQueue = isRecordAvailableInPvrQueue(r, pt, vFilter, sFilter, dFilter);
+        const inScope = inQueue && (!pvrFilterBySelectionOnly || selectedPvrRecordIds.has(r.id));
+        if (inScope) {
+          r.pvrReimbursementHeader = val;
+          updated = true;
+        }
+      });
+      if (updated) saveStorage();
+    }
+
+    function syncTicketingReimbursementHeaderFromSheet() {
+      const txt = (getEl('docReimbursementHeader')?.textContent || '').trim().toUpperCase();
+      setElVal('pvrReimbursementHeaderInput', txt);
+      const pt = getElVal('pvrPtSelect', 'EPM');
+      const vFilter = getElVal('pvrVendorFilter', 'ALL');
+      const sFilter = getElVal('pvrStatusFilter', 'UNPAID');
+      const dFilter = getElVal('pvrDivisiFilter', 'ALL');
+      let updated = false;
+      records.forEach(r => {
+        const inQueue = isRecordAvailableInPvrQueue(r, pt, vFilter, sFilter, dFilter);
+        const inScope = inQueue && (!pvrFilterBySelectionOnly || selectedPvrRecordIds.has(r.id));
+        if (inScope) {
+          r.pvrReimbursementHeader = txt || 'REIMBURSEMENT - TONY';
+          updated = true;
+        }
+      });
+      if (updated) saveStorage();
+    }
+
     function syncOpsReimbursementHeaderFromInput() {
       const val = getElVal('opsReimbursementHeaderInput', '').trim() || 'REIMBURSEMENT - TONY';
       setElText('opsDocReimbursementHeader', val.toUpperCase());
@@ -10412,12 +10638,51 @@ function initGaAccessGate() {
 
     let activeOpsPvrPreviewIdx = -1;
 
+    function onOpsNoDocInput() {
+      const raw = getElVal('opsNoDoc', '').trim().toUpperCase();
+      if (raw) {
+        const pt = (getElVal('opsPt', 'GEL') || 'GEL').toUpperCase();
+        const dt = getElVal('opsDate', getTodayIso());
+        const parts = dt.split('-');
+        const rMonth = parts.length === 3 ? (ROMAN_MONTHS[parseInt(parts[1], 10) - 1] || ROMAN_MONTHS[new Date().getMonth()]) : ROMAN_MONTHS[new Date().getMonth()];
+        const rYear = parts.length === 3 ? parts[0] : String(new Date().getFullYear());
+        const displayVal = /^\d+$/.test(raw) ? `${pt}/GA/GR-${raw.padStart(4, '0')}/${rMonth}/${rYear}` : raw;
+        setElText('opsDocNoDisplay', displayVal);
+      }
+      refreshAllDocSequenceHints({ skipAutoFill: true });
+    }
+
+    function onOpsSheetNoEdit() {
+      const sheetVal = (getEl('opsDocNoDisplay')?.textContent || '').trim().toUpperCase();
+      if (sheetVal) setElVal('opsNoDoc', sheetVal);
+      refreshAllDocSequenceHints({ skipAutoFill: true });
+    }
+
+    function onTicketingPvrSheetNoEdit() {
+      const sheetVal = (getEl('docPvrNo')?.textContent || '').trim().toUpperCase();
+      if (sheetVal) setElVal('pvrNoDoc', sheetVal);
+      refreshAllDocSequenceHints({ skipAutoFill: true });
+    }
+
+    function onPpcSheetNoEdit() {
+      const sheetVal = (getEl('ppcDocNoDisplay')?.textContent || '').trim().toUpperCase();
+      if (sheetVal) setElVal('ppcNoDoc', sheetVal);
+      refreshAllDocSequenceHints({ skipAutoFill: true });
+    }
+
     function onOpsPtChange() {
       const selPt = getElVal('opsPt', 'GEL') || 'GEL';
       setElText('opsGaHeaderTitle', `Operasional GA — Multi-PT (${selPt})`);
       populateOpsRabDropdown();
-      activeOpsPvrPreviewIdx = -1;
-      renderOpsGelPvrSheet(-1);
+      if (!getElVal('editingOpsId', '').trim()) {
+        const nextInfo = computeNextDocSequenceInfo('PVR', selPt, getElVal('opsDate', getTodayIso()));
+        setElVal('opsNoDoc', nextInfo.nextDoc);
+        activeOpsPvrPreviewIdx = -1;
+        refreshAllDocSequenceHints();
+        renderOpsGelPvrSheet(-1);
+      } else {
+        refreshAllDocSequenceHints();
+      }
     }
 
     function renderOpsGelTable() {
@@ -10466,7 +10731,12 @@ function initGaAccessGate() {
         </tr>
       `;
       }).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada pengajuan Operasional GA.</td></tr>`;
-      renderOpsGelPvrSheet(opsGelRecords.length ? 0 : -1);
+      if (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx]) {
+        renderOpsGelPvrSheet(activeOpsPvrPreviewIdx);
+      } else {
+        activeOpsPvrPreviewIdx = -1;
+        renderOpsGelPvrSheet(-1);
+      }
     }
 
     function openEditOpsGelStatusModal(idx) {
@@ -10597,18 +10867,23 @@ function initGaAccessGate() {
         const fMonth = fParts.length === 3 ? ROMAN_MONTHS[parseInt(fParts[1], 10) - 1] : m;
         const fYear = fParts.length === 3 ? fParts[0] : y;
         const nextOpsPvr = computeNextDocSequenceInfo('PVR', activePtForKop, fDt);
-        setElText('opsDocNoDisplay', nextOpsPvr.nextDoc);
-        setElText('opsDocFrom', getElVal('opsApplicant', '').trim() || 'Eliza Putri Nadya');
+        const draftNoDoc = getElVal('opsNoDoc', '').trim().toUpperCase() || nextOpsPvr.nextDoc;
+        if (!getElVal('opsNoDoc', '').trim()) setElVal('opsNoDoc', draftNoDoc);
+        setElText('opsDocNoDisplay', draftNoDoc);
+        setElText('opsDocFrom', getElVal('opsApplicant', '').trim() || '-');
         const fDueDt = getElVal('opsDueDate', '') || addDaysIso(fDt, 14);
         if (!getElVal('opsDueDate')) setElVal('opsDueDate', fDueDt);
         setElText('opsDocDate', formatDateIndo(fDt));
         setElText('opsDocDueDate', formatDateIndo(fDueDt));
+        const dRekNo = getElVal('opsRekNo', '').trim() || '-';
+        const dRekName = (getElVal('opsRekName', '').trim() || '-').toUpperCase();
+        const dRekBank = (getElVal('opsRekBank', '').trim() || '-').toUpperCase();
         body.innerHTML = `
           <tr>
             <td class="text-center">1</td>
-            <td>Pengajuan Operasional / ATK ${escapeHtml(ptInfo.fullName)}</td>
-            <td class="text-center">1</td>
-            ${isAtkDefault ? `<td class="text-center">Paket</td>` : ''}
+            <td class="text-slate-400 italic">Belum ada item (isi form di sebelah kiri)...</td>
+            <td class="text-center">-</td>
+            ${isAtkDefault ? `<td class="text-center">-</td>` : ''}
             <td class="text-right">Rp -</td>
             <td class="text-right font-bold">Rp -</td>
           </tr>
@@ -10616,7 +10891,7 @@ function initGaAccessGate() {
           <tr>
             <td colspan="${isAtkDefault ? 3 : 2}" rowspan="3" class="align-top p-2">
               <div class="font-bold underline mb-1">KETERANGAN :</div>
-              <div class="font-bold">REKENING : - A/N - BANK -</div>
+              <div class="font-bold">REKENING : ${escapeHtml(dRekNo)}<br/>A/N ${escapeHtml(dRekName)}<br/>${escapeHtml(dRekBank)}</div>
             </td>
             <td colspan="2" class="text-right font-bold text-[10px]">PPN 11%</td>
             <td class="text-right">Rp -</td>
@@ -10761,21 +11036,28 @@ function initGaAccessGate() {
       if (!opsGelRecords.length) renderOpsGelPvrSheet(-1);
     }
 
-    function resetOpsGelForm() {
+    function resetOpsGelForm(notifyManual = false) {
+      const keepPt = getElVal('opsPt', 'GEL') || 'GEL';
       getEl('opsGelForm')?.reset();
+      setElVal('opsPt', keepPt);
       const todayIso = getTodayIso();
       opsDueDateManuallyEdited = false;
       setElVal('opsDate', todayIso);
       setElVal('opsDueDate', addDaysIso(todayIso, 14));
+      const nextInfo = computeNextDocSequenceInfo('PVR', keepPt, todayIso);
+      setElVal('opsNoDoc', nextInfo.nextDoc);
       setElVal('opsReimbursementHeaderInput', 'REIMBURSEMENT - TONY');
       setElVal('editingOpsId', '');
+      const createBanner = getEl('opsCreateModeBanner');
+      if (createBanner) createBanner.classList.remove('hidden');
       const banner = getEl('opsEditModeBanner');
       if (banner) banner.classList.add('hidden');
       const submitBtn = getEl('btnSubmitOpsGel');
       if (submitBtn) {
-        submitBtn.textContent = '✓ Simpan & Tampilkan di PVR';
-        submitBtn.className = 'px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold shadow';
+        submitBtn.textContent = '✓ Simpan PVR Baru';
+        submitBtn.className = 'px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow';
       }
+      setElText('opsFormStatusNote', 'Mode Buat Baru: setelah disimpan, form & lembar PVR otomatis kosong.');
       const tbody = getEl('opsInputItemsBody');
       if (tbody) tbody.innerHTML = '';
       opsDraftSignatures = { maker: '', reviewer: '', approver: '' };
@@ -10783,6 +11065,10 @@ function initGaAccessGate() {
       addOpsInputRow();
       onOpsKategoriChange();
       refreshAllDocSequenceHints();
+      renderOpsGelPvrSheet(-1);
+      if (notifyManual) {
+        showToast('🆕 Form & lembar PVR dikosongkan — siap untuk membuat pengajuan PVR baru.', 'info');
+      }
     }
 
     function editCurrentOpsGelPvr() {
@@ -10806,12 +11092,15 @@ function initGaAccessGate() {
       }
       activeOpsPvrPreviewIdx = idx;
       setElVal('editingOpsId', r.id);
-      setElVal('opsPt', (r.pt || 'GEL').toUpperCase());
+      const editPt = (r.pt || 'GEL').toUpperCase();
+      setElVal('opsPt', editPt);
       const dt = (r.date || getTodayIso()).slice(0, 10);
       const due = (r.dueDate || addDaysIso(dt, 14)).slice(0, 10);
       opsDueDateManuallyEdited = true;
       setElVal('opsDate', dt);
       setElVal('opsDueDate', due);
+      const existingDocNo = (r.noGr && r.noGr.trim()) ? r.noGr.trim() : ((r.pvrDocNo && r.pvrDocNo.trim()) ? r.pvrDocNo.trim() : computeNextDocSequenceInfo('PVR', editPt, dt).nextDoc);
+      setElVal('opsNoDoc', existingDocNo);
       setElVal('opsKategori', r.kategori || 'Tagihan ATK & Perlengkapan');
       if (getEl('opsRabYear')) setElVal('opsRabYear', String(r.rabYear || getYearFromIsoDate(dt)));
       if (getEl('opsRabMonth')) setElVal('opsRabMonth', String(r.rabMonth || getMonthNameFromIsoDate(dt)).toUpperCase());
@@ -10848,9 +11137,12 @@ function initGaAccessGate() {
       onOpsKategoriChange();
       renderOpsGelPvrSheet(idx);
 
+      const createBanner = getEl('opsCreateModeBanner');
+      if (createBanner) createBanner.classList.add('hidden');
       const banner = getEl('opsEditModeBanner');
       const bannerTxt = getEl('opsEditModeBannerText');
       if (banner) banner.classList.remove('hidden');
+      setElText('opsFormStatusNote', 'Mode Edit: klik Simpan Perubahan PVR, lalu form & PVR otomatis kosong kembali.');
       if (bannerTxt) {
         const docLabel = (r.noGr && r.noGr.trim()) ? r.noGr.trim() : (r.pvrDocNo || r.id);
         bannerTxt.textContent = `✏️ Mode Edit PVR (${r.statusPengajuan || 'Sudah Diajukan'} • ${r.statusBayar || 'UNPAID'}) — ${docLabel}`;
@@ -10865,7 +11157,15 @@ function initGaAccessGate() {
     }
 
     function handleSaveOpsGel(e) {
-      e.preventDefault();
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      const applicantVal = getElVal('opsApplicant', '').trim();
+      const rekNoVal = getElVal('opsRekNo', '').trim();
+      const rekNameVal = getElVal('opsRekName', '').trim();
+      const rekBankVal = getElVal('opsRekBank', '').trim();
+      if (!applicantVal || !rekNoVal || !rekNameVal || !rekBankVal) {
+        showToast('Lengkapi Nama Pengaju, No. Rekening, Atas Nama (A/N), dan Nama Bank terlebih dahulu.', 'warning');
+        return;
+      }
       const tbody = getEl('opsInputItemsBody');
       const items = [];
       let total = 0;
@@ -10885,8 +11185,15 @@ function initGaAccessGate() {
       const editId = getElVal('editingOpsId', '').trim();
       const existingIdx = editId ? opsGelRecords.findIndex(x => x && x.id === editId) : -1;
       const existingRec = existingIdx >= 0 ? opsGelRecords[existingIdx] : null;
-      const sheetDocNo = (getEl('opsDocNoDisplay')?.textContent?.trim() || '').toUpperCase();
-      const fallbackDocNo = `${getElVal('opsPt', 'GEL')}/GA/GR-____/${ROMAN_MONTHS[new Date().getMonth()]}/${new Date().getFullYear()}`.toUpperCase();
+      const rawInputDocNo = getElVal('opsNoDoc', '').trim().toUpperCase();
+      const savePtCode = (getElVal('opsPt', 'GEL') || 'GEL').toUpperCase();
+      const saveDtIso = getElVal('opsDate', getTodayIso());
+      const saveDtParts = saveDtIso.split('-');
+      const saveRMonth = saveDtParts.length === 3 ? (ROMAN_MONTHS[parseInt(saveDtParts[1], 10) - 1] || ROMAN_MONTHS[new Date().getMonth()]) : ROMAN_MONTHS[new Date().getMonth()];
+      const saveRYear = saveDtParts.length === 3 ? saveDtParts[0] : String(new Date().getFullYear());
+      const inputDocNo = /^\d+$/.test(rawInputDocNo) ? `${savePtCode}/GA/GR-${rawInputDocNo.padStart(4, '0')}/${saveRMonth}/${saveRYear}` : rawInputDocNo;
+      const sheetDocNo = inputDocNo || (getEl('opsDocNoDisplay')?.textContent?.trim() || '').toUpperCase();
+      const fallbackDocNo = computeNextDocSequenceInfo('PVR', getElVal('opsPt', 'GEL'), getElVal('opsDate', getTodayIso())).nextDoc;
 
       const payload = {
         id: existingRec ? existingRec.id : ('OPS-' + Date.now()),
@@ -10932,17 +11239,14 @@ function initGaAccessGate() {
 
       recordBankAccountToBook(getElVal('opsRekNo', ''), getElVal('opsRekName', ''), getElVal('opsRekBank', ''), true);
       saveStorage();
-      const targetPreviewIdx = existingIdx >= 0 ? existingIdx : 0;
       resetOpsGelForm();
       renderOpsGelTable();
-      activeOpsPvrPreviewIdx = targetPreviewIdx;
-      renderOpsGelPvrSheet(targetPreviewIdx);
       renderRabViews();
       populateOpsRabDropdown();
       showToast(
         existingIdx >= 0
-          ? '✓ Perubahan PVR Operasional berhasil disimpan!'
-          : 'Pengajuan Operasional & Data Rekening tersimpan!',
+          ? `✓ Perubahan PVR (${payload.pvrDocNo}) berhasil disimpan! Isi PVR otomatis dikosongkan & kembali ke Mode Buat Baru.`
+          : `✓ PVR Baru (${payload.pvrDocNo}) berhasil disimpan! Isi PVR otomatis dikosongkan & siap untuk buka baru.`,
         'success'
       );
     }
@@ -11212,16 +11516,10 @@ function initGaAccessGate() {
       const selPt = getElVal('ppcPt', 'GEL') || 'GEL';
       setElText('ppcHeaderTitle', `PPC (Permintaan Pembayaran Cash) — ${selPt}`);
       const fDt = getElVal('ppcDate', getTodayIso());
-      const parts = fDt.split('-');
-      const rMonth = parts.length === 3 ? ROMAN_MONTHS[parseInt(parts[1], 10) - 1] : ROMAN_MONTHS[new Date().getMonth()];
-      const rYear = parts.length === 3 ? parts[0] : new Date().getFullYear();
-      const curNo = getElVal('ppcNoDoc', '').trim();
-      if (!curNo || /^[A-Z0-9-]+\/GA-III\/PPC-/.test(curNo)) {
-        const nextPpc = computeNextDocSequenceInfo('PPC', selPt, dt);
-        setElVal('ppcNoDoc', nextPpc.nextDoc);
-      }
-      refreshAllDocSequenceHints();
+      const nextPpc = computeNextDocSequenceInfo('PPC', selPt, fDt);
+      setElVal('ppcNoDoc', nextPpc.nextDoc);
       activePpcPreviewIdx = -1;
+      refreshAllDocSequenceHints();
       renderPpcDraftPreview();
     }
 
@@ -11314,18 +11612,87 @@ function initGaAccessGate() {
       renderPpcDraftPreview();
     }
 
-    function resetPpcForm() {
+    function editCurrentPpcToForm() {
+      if (activePpcPreviewIdx >= 0 && ppcRecords[activePpcPreviewIdx]) {
+        editPpcRecordToForm(activePpcPreviewIdx);
+      } else {
+        showToast('Klik "Buka PPC" pada salah satu riwayat PPC di bawah terlebih dahulu untuk diedit.', 'info');
+      }
+    }
+
+    function editPpcRecordToForm(idx) {
+      const r = ppcRecords[idx];
+      if (!r) return;
+      activePpcPreviewIdx = idx;
+      setElVal('editingPpcId', r.id);
+      const editPt = (r.pt || 'GEL').toUpperCase();
+      setElVal('ppcPt', editPt);
+      setElText('ppcHeaderTitle', `PPC (Permintaan Pembayaran Cash) — ${editPt}`);
+      setElVal('ppcDate', (r.date || getTodayIso()).slice(0, 10));
+      setElVal('ppcDueDate', (r.dueDate || r.date || getTodayIso()).slice(0, 10));
+      setElVal('ppcNoDoc', r.noDoc || '');
+      setElVal('ppcApplicant', r.applicant || '');
+      setElVal('ppcRekNo', r.rekNo || '');
+      setElVal('ppcRekName', r.rekName || '');
+      setElVal('ppcRekBank', r.rekBank || '');
+      setElVal('ppcAdminFee', String(Number(r.adminFee || 0)));
+      setElVal('ppcPpn11', String(Number(r.ppn11 || 0)));
+      setElVal('ppcPph21', String(Number(r.pph21 || 0)));
+      setElVal('ppcPph15', String(Number(r.pph15 || 0)));
+      setElVal('ppcPph23', String(Number(r.pph23 || 0)));
+      setElVal('ppcPph22', String(Number(r.pph22 || 0)));
+      setElVal('ppcCatatan', r.catatan || '');
+      ppcCatatanManuallyEdited = Boolean(r.catatan);
+      setElVal('ppcMaker', r.maker || r.applicant || '');
+      setElVal('ppcReviewer', r.reviewer || 'Eunike');
+      setElVal('ppcApprover', r.approver || 'Tony');
+      ppcDraftSignatures = {
+        maker: r.makerSign || '',
+        reviewer: r.reviewerSign || '',
+        approver: r.approverSign || ''
+      };
+      const tbody = getEl('ppcInputItemsBody');
+      if (tbody) {
+        tbody.innerHTML = '';
+        const list = Array.isArray(r.items) && r.items.length ? r.items : [{ desc: r.catatan || '', qty: 1, price: Number(r.subtotal || r.total || 0) }];
+        list.forEach(it => addPpcInputRow(it));
+      }
+      renderPpcSheet(idx);
+      const createBanner = getEl('ppcCreateModeBanner');
+      if (createBanner) createBanner.classList.add('hidden');
+      const editBanner = getEl('ppcEditModeBanner');
+      if (editBanner) editBanner.classList.remove('hidden');
+      setElText('ppcEditModeBannerText', `✏️ Mode Edit PPC (${r.noDoc || '-'}) — Ubah data lalu klik Simpan Perubahan PPC.`);
+      const btnSub = getEl('btnSubmitPpc');
+      if (btnSub) {
+        btnSub.textContent = '✓ Simpan Perubahan PPC';
+        btnSub.className = 'px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow';
+      }
+      setElText('ppcFormStatusNote', 'Mode Edit PPC: klik Simpan Perubahan PPC, lalu form & lembar PPC otomatis kosong.');
+      getEl('ppcForm')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast(`✏️ Mode Edit PPC ${r.noDoc || ''} aktif.`, 'info');
+    }
+
+    function resetPpcForm(notifyManual = false) {
       const tbody = getEl('ppcInputItemsBody');
       if (tbody) tbody.innerHTML = '';
+      setElVal('editingPpcId', '');
       const today = getTodayIso();
       setElVal('ppcDate', today);
       setElVal('ppcDueDate', today);
       const selPt = getElVal('ppcPt', 'GEL') || 'GEL';
-      const parts = today.split('-');
-      const rMonth = parts.length === 3 ? ROMAN_MONTHS[parseInt(parts[1], 10) - 1] : ROMAN_MONTHS[new Date().getMonth()];
-      const rYear = parts.length === 3 ? parts[0] : new Date().getFullYear();
       const nextPpc = computeNextDocSequenceInfo('PPC', selPt, today);
       setElVal('ppcNoDoc', nextPpc.nextDoc);
+      const createBanner = getEl('ppcCreateModeBanner');
+      if (createBanner) createBanner.classList.remove('hidden');
+      const editBanner = getEl('ppcEditModeBanner');
+      if (editBanner) editBanner.classList.add('hidden');
+      const btnSub = getEl('btnSubmitPpc');
+      if (btnSub) {
+        btnSub.textContent = '✓ Simpan PPC Baru';
+        btnSub.className = 'px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow';
+      }
+      setElText('ppcFormStatusNote', 'Mode Buat Baru: setelah disimpan, form & lembar PPC otomatis kosong.');
       refreshAllDocSequenceHints();
       setElVal('ppcAdminFee', '0');
       setElVal('ppcPpn11', '0');
@@ -11339,10 +11706,21 @@ function initGaAccessGate() {
       activePpcPreviewIdx = -1;
       addPpcInputRow();
       renderPpcDraftPreview();
+      if (notifyManual) {
+        showToast('🆕 Form & lembar PPC dikosongkan — siap untuk membuat pengajuan PPC baru.', 'info');
+      }
     }
 
     function handleSavePpc(e) {
-      e.preventDefault();
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      const applicant = getElVal('ppcApplicant', '').trim();
+      const rekNo = getElVal('ppcRekNo', '').trim();
+      const rekName = getElVal('ppcRekName', '').trim().toUpperCase();
+      const rekBank = getElVal('ppcRekBank', '').trim().toUpperCase();
+      if (!applicant || !rekNo || !rekName || !rekBank) {
+        showToast('Lengkapi Nama Pengaju, No. Rekening, Atas Nama (A/N), dan Nama Bank PPC terlebih dahulu.', 'warning');
+        return;
+      }
       const tbody = getEl('ppcInputItemsBody');
       const items = [];
       let subtotal = 0;
@@ -11372,26 +11750,32 @@ function initGaAccessGate() {
         getElVal('ppcPph22', 0)
       );
       const pt = (getElVal('ppcPt', 'GEL') || 'GEL').toUpperCase();
-      const applicant = getElVal('ppcApplicant', '').trim();
       const dt = getElVal('ppcDate', getTodayIso());
       const dueDt = getElVal('ppcDueDate', dt);
       const parts = dt.split('-');
       const rMonth = parts.length === 3 ? ROMAN_MONTHS[parseInt(parts[1], 10) - 1] : ROMAN_MONTHS[new Date().getMonth()];
       const rYear = parts.length === 3 ? parts[0] : new Date().getFullYear();
-      const noDoc = getElVal('ppcNoDoc', '').trim() || `${pt}/GA-III/PPC-____/${rMonth}/${rYear}`;
+      const rawNoDoc = getElVal('ppcNoDoc', '').trim().toUpperCase();
+      const noDoc = /^\d+$/.test(rawNoDoc)
+        ? `${pt}/GA-III/PPC-${rawNoDoc.padStart(3, '0')}/${rMonth}/${rYear}`
+        : (rawNoDoc || computeNextDocSequenceInfo('PPC', pt, dt).nextDoc);
 
-      recordBankAccountToBook(getElVal('ppcRekNo', ''), getElVal('ppcRekName', ''), getElVal('ppcRekBank', ''), true);
-      ppcRecords.unshift({
-        id: 'PPC-' + Date.now(),
+      const editPpcId = getElVal('editingPpcId', '').trim();
+      const existingPpcIdx = editPpcId ? ppcRecords.findIndex(x => x && x.id === editPpcId) : -1;
+      const existingPpcRec = existingPpcIdx >= 0 ? ppcRecords[existingPpcIdx] : null;
+
+      recordBankAccountToBook(rekNo, rekName, rekBank, true);
+      const ppcPayload = {
+        id: existingPpcRec ? existingPpcRec.id : ('PPC-' + Date.now()),
         pt,
         noDoc,
         date: dt,
         dueDate: dueDt,
         applicant,
         dept: 'General Affair',
-        rekNo: getElVal('ppcRekNo', '').trim(),
-        rekName: getElVal('ppcRekName', '').trim().toUpperCase(),
-        rekBank: getElVal('ppcRekBank', '').trim().toUpperCase(),
+        rekNo,
+        rekName,
+        rekBank,
         adminFee: totals.adm,
         ppn11: totals.ppn,
         pph21: totals.p21,
@@ -11405,14 +11789,20 @@ function initGaAccessGate() {
         maker: getElVal('ppcMaker', applicant).trim() || applicant,
         reviewer: getElVal('ppcReviewer', 'Eunike').trim() || 'Eunike',
         approver: getElVal('ppcApprover', 'Tony').trim() || 'Tony',
-        makerSign: ppcDraftSignatures.maker || '',
-        reviewerSign: ppcDraftSignatures.reviewer || '',
-        approverSign: ppcDraftSignatures.approver || '',
-        statusBayar: 'UNPAID',
-        paidDate: '',
+        makerSign: ppcDraftSignatures.maker || (existingPpcRec?.makerSign || ''),
+        reviewerSign: ppcDraftSignatures.reviewer || (existingPpcRec?.reviewerSign || ''),
+        approverSign: ppcDraftSignatures.approver || (existingPpcRec?.approverSign || ''),
+        statusBayar: existingPpcRec?.statusBayar || 'UNPAID',
+        paidDate: existingPpcRec?.paidDate || '',
         adminNote: totals.adm > 0 ? `Biaya Admin Transfer Beda Bank: ${formatRupiah(totals.adm)}` : '',
         _updatedAt: Date.now()
-      });
+      };
+
+      if (existingPpcIdx >= 0) {
+        ppcRecords[existingPpcIdx] = ppcPayload;
+      } else {
+        ppcRecords.unshift(ppcPayload);
+      }
 
       if (/^\d{4}-\d{2}-\d{2}$/.test(dt)) {
         initPpcPeriodFilters();
@@ -11420,10 +11810,15 @@ function initGaAccessGate() {
         setElVal('ppcFilterMonth', dt.slice(5, 7));
       }
       saveStorage();
-      resetPpcForm();
-      activePpcPreviewIdx = 0;
+      activePpcPreviewIdx = -1;
+      resetPpcForm(false);
       renderPpcTable();
-      showToast(`PPC ${pt} berhasil disimpan & ditampilkan di lembar A4!`, 'success');
+      showToast(
+        existingPpcIdx >= 0
+          ? `✓ Perubahan PPC (${noDoc}) berhasil disimpan! Isi PPC otomatis dikosongkan & kembali ke Mode Buat Baru.`
+          : `✓ PPC Baru (${noDoc}) berhasil disimpan! Isi PPC otomatis dikosongkan & siap untuk buka baru.`,
+        'success'
+      );
     }
 
     function loadSamplePpc() {
@@ -11930,13 +12325,11 @@ function initGaAccessGate() {
         `;
       }).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada pengajuan PPC pada bulan &amp; tahun yang dipilih.</td></tr>`;
 
-      if (indexedFiltered.length) {
-        const matchActive = indexedFiltered.find(x => x.origIdx === activePpcPreviewIdx);
-        const idxToShow = matchActive ? matchActive.origIdx : indexedFiltered[0].origIdx;
-        activePpcPreviewIdx = idxToShow;
-        renderPpcSheet(idxToShow);
+      if (activePpcPreviewIdx >= 0 && indexedFiltered.some(x => x.origIdx === activePpcPreviewIdx)) {
+        renderPpcSheet(activePpcPreviewIdx);
       } else {
         activePpcPreviewIdx = -1;
+        refreshAllDocSequenceHints();
         renderPpcDraftPreview();
       }
     }
@@ -12080,24 +12473,26 @@ function initGaAccessGate() {
 
       saveStorage();
       closeUniversalModal();
-      activePpcPreviewIdx = idx;
+      activePpcPreviewIdx = -1;
+      resetPpcForm(false);
       renderPpcTable();
       showToast(
         r.statusBayar === 'PAID'
-          ? `PPC ${r.pt} diperbarui: PAID (Tgl Bayar: ${formatDateShort(r.paidDate)})`
-          : `PPC ${r.pt} berhasil diperbarui!`,
+          ? `✓ Perubahan PPC (${r.noDoc}) disimpan (PAID: ${formatDateShort(r.paidDate)})! Lembar PPC dikosongkan kembali.`
+          : `✓ Perubahan PPC (${r.noDoc}) berhasil disimpan! Lembar PPC otomatis dikosongkan kembali.`,
         'success'
       );
     }
 
     function renderPpcDraftPreview() {
+      if (typeof refreshAllDocSequenceHints === 'function') refreshAllDocSequenceHints({ skipAutoFill: true });
       const pt = (getElVal('ppcPt', 'GEL') || 'GEL').toUpperCase();
       const dt = getElVal('ppcDate', getTodayIso());
       const dueDt = getElVal('ppcDueDate', dt);
-      const applicant = getElVal('ppcApplicant', '').trim() || 'Charles Billy Sirait';
-      const rekNo = getElVal('ppcRekNo', '').trim() || '2087-989-214';
-      const rekName = (getElVal('ppcRekName', '').trim() || 'MATTHER SIMON').toUpperCase();
-      const rekBank = (getElVal('ppcRekBank', '').trim() || 'BANK NEGARA INDONESIA').toUpperCase();
+      const applicant = getElVal('ppcApplicant', '').trim() || '-';
+      const rekNo = getElVal('ppcRekNo', '').trim() || '-';
+      const rekName = (getElVal('ppcRekName', '').trim() || '-').toUpperCase();
+      const rekBank = (getElVal('ppcRekBank', '').trim() || '-').toUpperCase();
       const catatan = getElVal('ppcCatatan', '').trim() || '-';
       const maker = getElVal('ppcMaker', '').trim() || applicant;
       const reviewer = getElVal('ppcReviewer', '').trim() || 'Eunike';
@@ -12165,6 +12560,7 @@ function initGaAccessGate() {
     }
 
     function renderPpcSheet(recordIdx = 0) {
+      if (typeof refreshAllDocSequenceHints === 'function') refreshAllDocSequenceHints({ skipAutoFill: true });
       const rec = ppcRecords[recordIdx];
       if (!rec) { renderPpcDraftPreview(); return; }
       renderPpcSheetObject(rec);
@@ -18432,7 +18828,8 @@ function initGaAccessGate() {
       }
       requestAnimationFrame(() => {
         if (tabName === 'rekap') renderRekapTable();
-        if (tabName === 'pvr') { renderPvrPreview(false); requestAnimationFrame(fitPvrSheetsToViewport); }
+        if (tabName === 'pvr') { renderPvrPreview(false); if (typeof refreshAllDocSequenceHints === 'function') safeModRun(refreshAllDocSequenceHints);
+            requestAnimationFrame(fitPvrSheetsToViewport); }
         if (tabName === 'ktp') renderKtpTable();
       });
     }
@@ -19562,9 +19959,12 @@ function initGaAccessGate() {
       const selBox = getEl('pvrSelectableItemsBox');
       if (selBox) {
         const editBannerHtml = editingSubmittedPvrBatchKey
-          ? `<div class="p-2 rounded-xl bg-blue-100/90 border border-blue-300 flex items-center justify-between gap-2 text-[10.5px] text-blue-950 font-bold">
-               <span>✏️ Mode Edit PVR Diajukan — centang item baru (<b>Belum Diajukan</b>) di bawah jika ingin menambahkan ke PVR ini.</span>
-               <button type="button" onclick="exitEditSubmittedPvrBatchMode()" class="px-2 py-0.5 rounded bg-white border border-blue-400 text-blue-900 font-extrabold shrink-0 hover:bg-blue-50">Selesai Edit</button>
+          ? `<div class="p-2.5 rounded-xl bg-blue-100/90 border border-blue-400 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-blue-950 font-bold">
+               <span class="min-w-0 flex-1">✏️ Mode Edit PVR Diajukan — ubah data / centang item baru di bawah, lalu klik <b>Simpan Perubahan PVR</b>.</span>
+               <div class="flex items-center gap-1.5 shrink-0">
+                 <button type="button" onclick="saveEditedSubmittedPvrBatch()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-extrabold shadow-xs">✓ Simpan Perubahan PVR</button>
+                 <button type="button" onclick="exitEditSubmittedPvrBatchMode(true)" class="px-2 py-1 rounded-lg bg-white border border-blue-400 text-blue-900 font-extrabold hover:bg-blue-50">✕ Batal</button>
+               </div>
              </div>`
           : '';
         selBox.innerHTML = editBannerHtml + (ptItems.map(r => {
@@ -19989,10 +20389,12 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         if (inScope) {
           const curDocNo = (newNoGr || getElVal('pvrNoDoc', '').trim()).toUpperCase();
           const activeDescText = (getEl('docDeskripsiText')?.textContent?.trim() || getElVal('pvrDeskripsiInput', '').trim());
+          const activeHeaderText = (getElVal('pvrReimbursementHeaderInput', '').trim() || getEl('docReimbursementHeader')?.textContent?.trim() || 'REIMBURSEMENT - TONY').toUpperCase();
           r.statusPengajuan = newKetPengajuan;
           r.statusBayar = newStatusBayar;
           r.pvrSubmittedDate = tglPengajuan;
           r.tujuan = tujuanFromBank;
+          r.pvrReimbursementHeader = activeHeaderText;
           if (activeDescText) r.pvrDeskripsi = activeDescText;
           if (curDocNo) {
             r.pvrDocNo = curDocNo;
@@ -20023,13 +20425,18 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         return;
       }
       if (newNoGr) setElVal('pvrNoDoc', newNoGr);
-      if (newKetPengajuan === 'Sudah Diajukan' && !editingSubmittedPvrBatchKey) {
+      if (newKetPengajuan === 'Sudah Diajukan') {
+        editingSubmittedPvrBatchKey = null;
+        selectedPvrRecordIds.clear();
         pvrFilterBySelectionOnly = false;
         customPvrDeskripsiEdited = false;
+        const nextAfterSubmit = computeNextDocSequenceInfo('PVR', pt, tglPengajuan);
+        setElVal('pvrNoDoc', nextAfterSubmit.nextDoc);
       }
       saveStorage();
       renderRekapTable();
       renderRabViews();
+      refreshAllDocSequenceHints({ skipAutoFill: true });
       renderPvrPreview(false);
       showToast(`${count} item PVR diperbarui (${newKetPengajuan} • ${newStatusBayar}${newNoGr ? ' • GR: ' + newNoGr : ''}).`, 'success');
     }
