@@ -2997,7 +2997,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                       </select>
                     </div>
                     <div class="sm:col-span-3">
-                      <select id="pvrRabYear" onchange="populatePvrRabDropdown()" title="Tahun RAB" class="w-full h-8 px-2 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950"></select>
+                      <select id="pvrRabYear" onchange="populatePvrRabDropdown()" title="Tahun RAB" class="w-full h-8 px-2 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950"><option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option></select>
                     </div>
                     <div class="sm:col-span-5 flex items-center justify-end">
                       <button type="button" onclick="syncSelectedPvrBudgetsToItems()" class="w-full h-8 px-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[10.5px] font-extrabold shadow-2xs">
@@ -3752,7 +3752,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                         </select>
                       </div>
                       <div class="sm:col-span-2">
-                        <select id="opsRabYear" onchange="populateOpsRabDropdown()" title="Tahun RAB" class="w-full h-9 px-2 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950"></select>
+                        <select id="opsRabYear" onchange="populateOpsRabDropdown()" title="Tahun RAB" class="w-full h-9 px-2 text-xs border border-amber-300 rounded-xl bg-white font-extrabold text-amber-950"><option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option></select>
                       </div>
                       <div class="sm:col-span-7">
                         <select id="opsRabBudgetId" onchange="onOpsRabBudgetChange()" class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-white font-bold text-slate-900">
@@ -9532,15 +9532,11 @@ function initGaAccessGate() {
           scanPvrDoc(op.noGr, false);
         }
       });
-      scanPvrDoc(getElVal('opsNoDoc', ''), true);
-      scanPvrDoc(getEl('opsDocNoDisplay')?.textContent || '', true);
-      scanPvrDoc(getElVal('pvrNoDoc', ''), true);
-      scanPvrDoc(getEl('docPvrNo')?.textContent || '', true);
 
       const nextNum = maxNum >= PVR_START_BASE ? (maxNum + 1) : PVR_START_BASE;
       const nextNumStr = String(nextNum).padStart(padLen, '0');
       const nextDoc = `${pt}/GA/GR-${nextNumStr}/${rMonth}/${rYear}`;
-      return { lastDoc, nextDoc, nextNumStr, hasHistory: maxNum >= PVR_START_BASE };
+      return { lastDoc, lastNum: maxNum, nextNum, nextDoc, nextNumStr, hasHistory: maxNum >= PVR_START_BASE };
     }
 
     function refreshAllDocSequenceHints(options = {}) {
@@ -9583,9 +9579,11 @@ function initGaAccessGate() {
       }
       if (!skipAutoFill && !editingSubmittedPvrBatchKey) {
         const curPvrVal = getElVal('pvrNoDoc', '').trim();
-        if (!curPvrVal || /GR-____/.test(curPvrVal)) {
+        const curPvrParsed = extractNumericSeqFromDoc(curPvrVal, 'GR', true);
+        if (!curPvrVal || /GR-____/.test(curPvrVal) || (curPvrParsed && curPvrParsed.num <= pvrInfo.lastNum)) {
           setElVal('pvrNoDoc', pvrInfo.nextDoc);
         }
+        setElText('docPvrNo', getElVal('pvrNoDoc', '').trim() || pvrInfo.nextDoc);
       }
 
       // 3. Operasional GA PVR (Sinkron GR dengan Ticketing)
@@ -9605,7 +9603,8 @@ function initGaAccessGate() {
       const isEditingOps = Boolean(getElVal('editingOpsId', '').trim());
       if (!skipAutoFill && !isEditingOps && (typeof activeOpsPvrPreviewIdx === 'undefined' || activeOpsPvrPreviewIdx < 0)) {
         const curOpsVal = getElVal('opsNoDoc', '').trim();
-        if (!curOpsVal || /GR-____/.test(curOpsVal)) {
+        const curOpsParsed = extractNumericSeqFromDoc(curOpsVal, 'GR', true);
+        if (!curOpsVal || /GR-____/.test(curOpsVal) || (curOpsParsed && curOpsParsed.num <= opsInfo.lastNum)) {
           setElVal('opsNoDoc', opsInfo.nextDoc);
         }
         setElText('opsDocNoDisplay', getElVal('opsNoDoc', '').trim() || opsInfo.nextDoc);
@@ -9741,6 +9740,21 @@ function initGaAccessGate() {
       }
     }
 
+    function ensureRabYearSelectOptions(elId, preferredYear = '2026') {
+      const sel = getEl(elId);
+      if (!sel) return preferredYear;
+      const baseYears = ['2025', '2026', '2027', '2028', '2029', '2030'];
+      if (preferredYear && !baseYears.includes(String(preferredYear))) baseYears.push(String(preferredYear));
+      baseYears.sort();
+      if (!sel.options || sel.options.length === 0) {
+        sel.innerHTML = baseYears.map(y => `<option value="${y}">${y}</option>`).join('');
+      }
+      if (!sel.value) {
+        sel.value = baseYears.includes(String(preferredYear)) ? String(preferredYear) : '2026';
+      }
+      return sel.value || preferredYear || '2026';
+    }
+
     function populateOpsRabDropdown() {
       const ids = ['opsRabBudgetId', 'opsRabBudgetId2'];
       const placeholders = [
@@ -9749,7 +9763,7 @@ function initGaAccessGate() {
       ];
       const pt = normalizeRabPtCode(getElVal('opsPt', 'GEL'));
       const fallbackIso = getElVal('opsDate', getTodayIso());
-      const yr = getElVal('opsRabYear', getYearFromIsoDate(fallbackIso)) || '2026';
+      const yr = ensureRabYearSelectOptions('opsRabYear', getYearFromIsoDate(fallbackIso) || '2026');
       const mo = (getElVal('opsRabMonth', getMonthNameFromIsoDate(fallbackIso)) || 'NOVEMBER').toUpperCase();
 
       const matches = rabRecords.filter(r =>
@@ -9796,7 +9810,7 @@ function initGaAccessGate() {
       ];
       const pt = normalizeRabPtCode(getElVal('pvrPtSelect', 'EPM'));
       const fallbackIso = getElVal('pvrTglPengajuan', getTodayIso());
-      const yr = getElVal('pvrRabYear', getYearFromIsoDate(fallbackIso)) || '2026';
+      const yr = ensureRabYearSelectOptions('pvrRabYear', getYearFromIsoDate(fallbackIso) || '2026');
       const mo = (getElVal('pvrRabMonth', getMonthNameFromIsoDate(fallbackIso)) || 'NOVEMBER').toUpperCase();
 
       const matches = rabRecords.filter(r =>
@@ -18828,7 +18842,7 @@ function initGaAccessGate() {
       }
       requestAnimationFrame(() => {
         if (tabName === 'rekap') renderRekapTable();
-        if (tabName === 'pvr') { renderPvrPreview(false); if (typeof refreshAllDocSequenceHints === 'function') safeModRun(refreshAllDocSequenceHints);
+        if (tabName === 'pvr') { if (typeof refreshAllDocSequenceHints === 'function') safeModRun(refreshAllDocSequenceHints); renderPvrPreview(false);
             requestAnimationFrame(fitPvrSheetsToViewport); }
         if (tabName === 'ktp') renderKtpTable();
       });
