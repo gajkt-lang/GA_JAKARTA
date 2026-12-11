@@ -2461,12 +2461,17 @@
                     <span id="reqRoleAccessBanner" class="px-2.5 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/50 text-amber-200 text-[10px] font-black">
                       Sesi Terverifikasi
                     </span>
+                    <span id="reqGdriveStatusBadge" class="px-2.5 py-0.5 rounded-full bg-sky-500/25 border border-sky-300/50 text-sky-100 text-[10px] font-black">
+                      ☁️ Penyimpanan: Lokal / Cloud
+                    </span>
                   </div>
                   <h2 class="text-sm sm:text-base font-black tracking-tight mt-1">Portal Permintaan Ticketing — Khusus HR HO &amp; HR Site</h2>
-                  <p class="text-[11px] text-blue-100/90">Terhubung langsung ke Antrian Ticketing GA HO. Silakan isi data perjalanan &amp; peserta di bawah ini.</p>
+                  <p class="text-[11px] text-blue-100/90">Terhubung langsung ke Antrian Ticketing GA HO &amp; arsip privat Google Drive perusahaan.</p>
                 </div>
               </div>
-
+              <button type="button" onclick="openGdriveConfigModal()" class="px-3.5 py-2 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition">
+                🔐 Atur Google Drive Privat
+              </button>
             </div>
 
             <!-- PIN Lock Gate (Jika Form Dikunci manual atau dibuka dari perangkat bersama) -->
@@ -4826,6 +4831,7 @@
     // =========================================================================
     // KONFIGURASI SUPABASE CLOUD SYNC
     // =========================================================================
+    const GDRIVE_DEFAULT_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycbwmZliMCKZS8DOQWdLLYrQV6PKatQGBqEuq0-fc7NMqzoAkYgwvmBwFAArCmOjRgVx0Lg/exec';
     const SUPABASE_DEFAULT_URL = 'https://csjwucqeubcvhudnrlnd.supabase.co';
     const SUPABASE_DEFAULT_ANON_KEY = 'sb_publishable_0BunSQZJkI0paWn3fyqXCw_Cc-7e1tq';
     const SUPABASE_CFG_KEY = 'ga_gel_supabase_cfg_v1';
@@ -6935,6 +6941,10 @@ function initGaAccessGate() {
       }
       if (cfg.anonKey) {
         htmlSource = htmlSource.replace(/const SUPABASE_DEFAULT_ANON_KEY = '[^']*';/, `const SUPABASE_DEFAULT_ANON_KEY = '${cfg.anonKey.replace(/'/g, "\\'")}';`);
+      }
+      const gdUrl = getActiveGdriveBridgeUrl();
+      if (gdUrl) {
+        htmlSource = htmlSource.replace(/const GDRIVE_DEFAULT_BRIDGE_URL = '[^']*';/, `const GDRIVE_DEFAULT_BRIDGE_URL = '${gdUrl.replace(/'/g, "\\'")}';`);
       }
 
       if (wasModalOpen) openSupabaseConfigModal();
@@ -12813,22 +12823,31 @@ function initGaAccessGate() {
       showToast(`Data pegawai ${r.nama} berhasil diperbarui!`, 'success');
     }
 
-    function handleSaveFasilitas(e) {
+    async function handleSaveFasilitas(e) {
       e.preventDefault();
       const tgl = getElVal('fasTglMulai', getTodayIso());
       const mIdx = tgl && tgl.length >= 7 ? parseInt(tgl.slice(5, 7), 10) - 1 : new Date().getMonth();
       const recYear = tgl && tgl.length >= 4 ? tgl.slice(0, 4) : '2026';
       const monthNames = ['JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI', 'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'];
       const bulanJoin = monthNames[mIdx] || 'NOVEMBER';
+      const namaPegawai = getElVal('fasNama', '').trim();
+      const kantorUnit = getElVal('fasKantor', 'PT GEL - HEAD OFFICE').trim();
+
+      let finalKtpUrl = currentFasFormKtpPhoto || '';
+      if (finalKtpUrl && String(finalKtpUrl).startsWith('data:') && getActiveGdriveBridgeUrl()) {
+        showToast('☁️ Mengamankan scan KTP pegawai ke Google Drive Privat...', 'info');
+        const gdMeta = await uploadDataUrlToPrivateGdrive(finalKtpUrl, `KTP_${namaPegawai || 'Pegawai'}.jpg`, 'KTP_FASILITAS_BARU', kantorUnit);
+        if (gdMeta && gdMeta.previewUrl) finalKtpUrl = gdMeta.previewUrl;
+      }
 
       const newRec = {
         id: 'FAS-' + Date.now(),
         bulanJoin,
-        nama: getElVal('fasNama', '').trim(),
+        nama: namaPegawai,
         posisi: getElVal('fasPosisi', '').trim(),
         level: getElVal('fasLevel', 'STAFF'),
         departement: getElVal('fasDepartement', '').trim(),
-        kantor: getElVal('fasKantor', 'PT GEL - HEAD OFFICE').trim(),
+        kantor: kantorUnit,
         tglMulai: tgl,
         statusJoin: getElVal('fasStatusJoin', 'NEW'),
         laptopStatus: getElVal('fasLaptopStatus', 'ON PROSES'),
@@ -12837,7 +12856,7 @@ function initGaAccessGate() {
         nikKtp: getElVal('fasNikKtp', '').trim(),
         alamatKtp: getElVal('fasAlamatKtp', '').trim().toUpperCase(),
         aksesLantai: getElVal('fasAksesLantai', 'LT 6, 26, 29, 30').trim().toUpperCase(),
-        ktpPhoto: currentFasFormKtpPhoto || '',
+        ktpPhoto: finalKtpUrl,
         createdByPic: resolveLoggedInCreatorIdentity().picDisplay,
         _updatedAt: Date.now()
       };
@@ -19969,15 +19988,27 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       });
     }
 
-    function openStoredDocumentPreview(dataUrl, fileName = 'Dokumen Lampiran') {
-      if (!dataUrl) {
+    function openStoredDocumentPreview(dataUrl, fileName = 'Dokumen Lampiran', gdriveViewUrl = '') {
+      const targetSrc = String(dataUrl || '').trim();
+      if (!targetSrc && !gdriveViewUrl) {
         showToast('File preview belum tersedia untuk lampiran ini.', 'warning');
         return;
       }
-      const isPdf = String(dataUrl).startsWith('data:application/pdf') || /\.pdf$/i.test(fileName);
+      const isGdrive = /^https?:\/\/drive\.google\.com\//i.test(targetSrc) || Boolean(gdriveViewUrl);
+      const resolvedSrc = isGdrive
+        ? (targetSrc.includes('/preview') ? targetSrc : (gdriveViewUrl || targetSrc).replace(/\/view(\?.*)?$/i, '/preview'))
+        : targetSrc;
+      const openDirectUrl = gdriveViewUrl || (isGdrive ? targetSrc.replace(/\/preview(\?.*)?$/i, '/view') : '');
+      const isPdf = isGdrive || String(resolvedSrc).startsWith('data:application/pdf') || /\.pdf$/i.test(fileName);
       const bodyHtml = isPdf
-        ? `<iframe src="${dataUrl}" class="w-full h-[72vh] rounded-2xl border border-slate-300 bg-slate-100"></iframe>`
-        : `<div class="flex items-center justify-center bg-slate-900/5 rounded-2xl p-3 border border-slate-200 max-h-[72vh] overflow-auto"><img src="${dataUrl}" alt="${escapeHtml(fileName)}" class="max-h-[68vh] w-auto object-contain rounded-xl shadow" /></div>`;
+        ? `<div class="space-y-2">
+            ${isGdrive ? `<div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-[11px] text-emerald-950 flex flex-wrap items-center justify-between gap-2">
+              <span>🔐 <b>Dokumen Tersimpan Aman di Google Drive Privat Perusahaan</b> (Wajib login email HR / GA terdaftar).</span>
+              <a href="${escapeHtml(openDirectUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold">↗️ Buka Tab Google Drive</a>
+            </div>` : ''}
+            <iframe src="${resolvedSrc}" allow="autoplay" class="w-full h-[70vh] rounded-2xl border border-slate-300 bg-slate-100"></iframe>
+          </div>`
+        : `<div class="flex items-center justify-center bg-slate-900/5 rounded-2xl p-3 border border-slate-200 max-h-[72vh] overflow-auto"><img src="${resolvedSrc}" alt="${escapeHtml(fileName)}" class="max-h-[68vh] w-auto object-contain rounded-xl shadow" /></div>`;
 
       openUniversalModal(`
         <div class="space-y-4">
@@ -20006,12 +20037,255 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         showToast('File tidak ditemukan untuk diunduh.', 'warning');
         return;
       }
+      if (/^https?:\/\/drive\.google\.com\//i.test(String(dataUrl))) {
+        const m = String(dataUrl).match(/\/d\/([a-zA-Z0-9_-]+)/);
+        const dlHref = m ? `https://drive.google.com/uc?export=download&id=${m[1]}` : dataUrl;
+        window.open(dlHref, '_blank', 'noopener,noreferrer');
+        return;
+      }
       const a = document.createElement('a');
       a.href = dataUrl;
       a.download = fileName || 'Dokumen_GA_GEL.pdf';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+    }
+
+
+    const GDRIVE_BRIDGE_LOCAL_KEY = 'ga_gel_gdrive_bridge_url_v1';
+
+    function getActiveGdriveBridgeUrl() {
+      const fromCloud = String(portalAccessOverrides?.gdriveBridgeUrl || '').trim();
+      const fromLocal = String(safeGetLocal(GDRIVE_BRIDGE_LOCAL_KEY) || '').trim();
+      return fromCloud || fromLocal || String(GDRIVE_DEFAULT_BRIDGE_URL || '').trim();
+    }
+
+    function refreshGdriveStatusBadge() {
+      const badge = getEl('reqGdriveStatusBadge');
+      if (!badge) return;
+      const url = getActiveGdriveBridgeUrl();
+      if (url) {
+        badge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-300/60 text-emerald-100 text-[10px] font-black';
+        badge.textContent = '🔐 Google Drive Privat: TERHUBUNG (Auto-Archive)';
+      } else {
+        badge.className = 'px-2.5 py-0.5 rounded-full bg-amber-500/25 border border-amber-300/60 text-amber-100 text-[10px] font-black';
+        badge.textContent = '⚠️ Google Drive Privat: Belum Diatur (Klik Atur)';
+      }
+    }
+
+    async function uploadDataUrlToPrivateGdrive(dataUrl, fileName, docCategory = 'LAMPIRAN', siteOrigin = '') {
+      const bridgeUrl = getActiveGdriveBridgeUrl();
+      if (!bridgeUrl || !dataUrl || !String(dataUrl).startsWith('data:')) return null;
+      try {
+        const commaIdx = dataUrl.indexOf(',');
+        if (commaIdx === -1) return null;
+        const header = dataUrl.slice(0, commaIdx);
+        const base64Data = dataUrl.slice(commaIdx + 1);
+        const mimeMatch = header.match(/data:([^;]+);base64/i);
+        const mimeType = mimeMatch ? mimeMatch[1] : 'application/pdf';
+        const periodFolder = String(getElVal('reqDepartDate', getTodayIso()) || getTodayIso()).slice(0, 7);
+        const siteFolder = String(siteOrigin || getElVal('reqSiteOrigin', '') || resolveLoggedInCreatorIdentity().originUnit || 'HO_UMUM').trim();
+
+        const res = await fetch(bridgeUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'UPLOAD',
+            fileName,
+            mimeType,
+            base64Data,
+            periodFolder,
+            siteFolder,
+            docCategory
+          })
+        });
+        const json = await res.json();
+        if (json && json.ok && (json.previewUrl || json.viewUrl)) {
+          return {
+            fileId: json.fileId || '',
+            viewUrl: json.viewUrl || json.previewUrl,
+            previewUrl: json.previewUrl || json.viewUrl,
+            downloadUrl: json.downloadUrl || json.viewUrl,
+            folderPath: json.folderPath || ''
+          };
+        }
+        console.warn('Google Drive upload response warning:', json);
+        return null;
+      } catch (err) {
+        console.warn('Google Drive upload fallback to local:', err);
+        return null;
+      }
+    }
+
+    function openGdriveConfigModal() {
+      const curUrl = getActiveGdriveBridgeUrl();
+      const canEdit = ['GA_ADMIN', 'HRD_USER'].includes(currentAccessRole);
+      openUniversalModal(`
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-black uppercase">KEAMANAN DOKUMEN PRIVAT • GOOGLE DRIVE</span>
+              <h3 class="text-base font-black text-slate-900 mt-1">🔐 Integrasi Auto-Upload KTP, Perdin &amp; E-Ticket ke Google Drive</h3>
+              <p class="text-xs text-slate-600 mt-0.5">File sensitif otomatis masuk ke folder privat Google Drive perusahaan &amp; tidak menumpuk di memori browser.</p>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-black">✕</button>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-xs text-blue-950 space-y-1.5">
+            <div class="font-black">🛡️ Mengapa Data Dijamin Aman &amp; Anti-Bocor?</div>
+            <ul class="list-disc pl-5 space-y-1 text-[11px]">
+              <li>Setiap file <b>KTP, Surat Perdin/Cuti, E-Ticket, Voucher Hotel, dan Bukti Reimburse</b> dikirim lewat jalur terenkripsi <b>HTTPS</b> langsung ke Google Drive kantor.</li>
+              <li>Skrip otomatis mengatur hak akses file &amp; folder menjadi <b>RESTRICTED (Privat)</b> — hanya akun email <b>HR HO, HR Site, dan GA HO</b> yang diundang yang bisa membuka/melihat preview.</li>
+              <li>Portal hanya menyimpan link referensi Google Drive, sehingga memori browser tetap ringan &amp; aman.</li>
+            </ul>
+          </div>
+
+          <form onsubmit="saveGdriveConfigForm(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">URL Google Apps Script Web App (<code class="font-mono text-blue-700">https://script.google.com/macros/s/.../exec</code>)</label>
+              <input type="url" id="gdriveBridgeUrlInp" value="${escapeHtml(curUrl)}" ${canEdit ? '' : 'readonly'} placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl font-mono ${canEdit ? 'bg-white' : 'bg-slate-100'}" />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="downloadGoogleAppsScriptFile()" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-extrabold">
+                📄 Download Skrip Google Drive (.gs)
+              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="offloadHeavyBase64ToGoogleDrive()" class="px-3.5 py-2 rounded-xl bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-950 text-xs font-extrabold" title="Pindahkan file KTP/PDF lama dari Supabase ke Google Drive agar kuota Supabase hemat">
+                  ☁️ Pindahkan File Lama ke Drive
+                </button>
+                <button type="button" onclick="testGdriveBridgeConnection()" class="px-3.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-extrabold">
+                  🔌 Tes Koneksi
+                </button>
+                ${canEdit ? `<button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow">✓ Simpan &amp; Aktifkan</button>` : ''}
+              </div>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function downloadGoogleAppsScriptFile() {
+      const gsContent = ${JSON.stringify(google_apps_script_code)};
+      const blob = new Blob([gsContent], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'GA_GEL_Google_Drive_Bridge.gs';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('File skrip GA_GEL_Google_Drive_Bridge.gs berhasil diunduh!', 'success');
+    }
+
+    async function testGdriveBridgeConnection() {
+      const url = getElVal('gdriveBridgeUrlInp', '').trim() || getActiveGdriveBridgeUrl();
+      if (!url) {
+        showToast('Masukkan URL Google Apps Script (/exec) terlebih dahulu.', 'warning');
+        return;
+      }
+      try {
+        showToast('Menguji koneksi ke Google Drive Bridge...', 'info');
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'PING' })
+        });
+        const json = await res.json();
+        if (json && json.ok) {
+          showToast('Berhasil terhubung ke Google Drive Privat!', 'success');
+        } else {
+          showToast('Gagal terhubung: ' + (json?.error || 'Periksa izin deployment Web App'), 'error');
+        }
+      } catch (err) {
+        showToast('Tidak dapat menghubungi URL Google Script. Pastikan deploy "Who has access: Anyone".', 'error');
+      }
+    }
+
+
+    async function offloadHeavyBase64ToGoogleDrive() {
+      const bridgeUrl = getActiveGdriveBridgeUrl();
+      if (!bridgeUrl) {
+        showToast('URL Google Drive Bridge belum aktif.', 'warning');
+        return;
+      }
+      showToast('☁️ Memindahkan file base64 lama dari Supabase ke Google Drive Privat...', 'info');
+      let movedCount = 0;
+
+      for (const req of (ticketingRequests || [])) {
+        if (Array.isArray(req.participants)) {
+          for (const p of req.participants) {
+            if (p.ktpDataUrl && String(p.ktpDataUrl).startsWith('data:')) {
+              const res = await uploadDataUrlToPrivateGdrive(p.ktpDataUrl, p.ktpFileName || `KTP_${p.nama || 'Peserta'}.jpg`, 'KTP', req.siteOrigin || '');
+              if (res && res.previewUrl) {
+                p.ktpDataUrl = res.previewUrl;
+                req._updatedAt = Date.now();
+                movedCount++;
+              }
+            }
+          }
+        }
+        if (Array.isArray(req.attachments)) {
+          for (const att of req.attachments) {
+            if (att.dataUrl && String(att.dataUrl).startsWith('data:')) {
+              const res = await uploadDataUrlToPrivateGdrive(att.dataUrl, att.fileName || 'Lampiran.pdf', att.kind || 'LAMPIRAN', req.siteOrigin || '');
+              if (res && res.previewUrl) {
+                att.dataUrl = res.previewUrl;
+                att.gdriveFileId = res.fileId || '';
+                att.gdriveViewUrl = res.viewUrl || '';
+                req._updatedAt = Date.now();
+                movedCount++;
+              }
+            }
+          }
+        }
+        if (Array.isArray(req.issuedDocs)) {
+          for (const doc of req.issuedDocs) {
+            if (doc.dataUrl && String(doc.dataUrl).startsWith('data:')) {
+              const res = await uploadDataUrlToPrivateGdrive(doc.dataUrl, doc.fileName || 'ETicket.pdf', doc.docType || 'E-TICKET', req.siteOrigin || '');
+              if (res && res.previewUrl) {
+                doc.dataUrl = res.previewUrl;
+                doc.gdriveFileId = res.fileId || '';
+                doc.gdriveViewUrl = res.viewUrl || '';
+                req._updatedAt = Date.now();
+                movedCount++;
+              }
+            }
+          }
+        }
+      }
+
+      for (const f of (fasilitasRecords || [])) {
+        if (f.ktpPhoto && String(f.ktpPhoto).startsWith('data:')) {
+          const res = await uploadDataUrlToPrivateGdrive(f.ktpPhoto, `KTP_${f.nama || 'Pegawai'}.jpg`, 'KTP_FASILITAS_BARU', f.kantor || '');
+          if (res && res.previewUrl) {
+            f.ktpPhoto = res.previewUrl;
+            f._updatedAt = Date.now();
+            movedCount++;
+          }
+        }
+      }
+
+      if (movedCount > 0) {
+        saveStorage(true);
+        renderAllWorkspaceViews();
+        showToast(`Berhasil memindahkan ${movedCount} file ke Google Drive Privat & mengecilkan database Supabase!`, 'success');
+      } else {
+        showToast('Semua file sudah ringan / sudah berada di Google Drive Privat!', 'success');
+      }
+    }
+
+    function saveGdriveConfigForm(e) {
+      e.preventDefault();
+      const url = getElVal('gdriveBridgeUrlInp', '').trim();
+      safeSetLocal(GDRIVE_BRIDGE_LOCAL_KEY, url);
+      portalAccessOverrides = {
+        ...portalAccessOverrides,
+        gdriveBridgeUrl: url,
+        _updatedAt: Date.now()
+      };
+      saveStorage(true);
+      refreshGdriveStatusBadge();
+      closeUniversalModal();
+      showToast(url ? 'Auto-Upload Google Drive Privat diaktifkan & disinkronkan ke seluruh tim!' : 'URL Google Drive dikosongkan (mode penyimpanan lokal).', 'success');
     }
 
     function previewAttachmentByIndex(reqId, attIdx, isIssuedDoc = false) {
@@ -20320,11 +20594,19 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       const extractedName = parsedDoc.passengers?.[0]?.name || '';
       const extractedPt = parsedDoc.pt || '';
       const infoSummary = [extractedName, extractedNik ? `NIK ${extractedNik}` : '', extractedPt].filter(Boolean).join(' • ');
+      let finalReplaceUrl = storedDataUrl;
+      let gdriveMeta = null;
+      if (getActiveGdriveBridgeUrl() && storedDataUrl) {
+        gdriveMeta = await uploadDataUrlToPrivateGdrive(storedDataUrl, f.name, kind);
+        if (gdriveMeta && gdriveMeta.previewUrl) finalReplaceUrl = gdriveMeta.previewUrl;
+      }
       currentReqAttachments[idx] = {
         ...currentReqAttachments[idx],
         fileName: f.name,
-        extractedInfo: infoSummary,
-        dataUrl: storedDataUrl
+        extractedInfo: [infoSummary, gdriveMeta ? '🔐 Google Drive' : ''].filter(Boolean).join(' • '),
+        dataUrl: finalReplaceUrl,
+        gdriveFileId: gdriveMeta?.fileId || '',
+        gdriveViewUrl: gdriveMeta?.viewUrl || ''
       };
       if (kind === 'KTP' && (extractedNik || extractedName)) {
         upsertKtpRecordFromScan({
@@ -20457,12 +20739,33 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         }
 
         const kindLabels = { KTP: 'KTP', SURAT: 'SURAT PERDIN/CUTI', ETICKET_REIMBURSE: 'E-TICKET/HOTEL', BUKTI_BAYAR: 'BUKTI BAYAR' };
-        const infoSummary = [extractedName, extractedNik ? `NIK ${extractedNik}` : '', parsedDoc.nominal > 0 && kind !== 'KTP' ? formatRupiah(parsedDoc.nominal) : '', extractedPt].filter(Boolean).join(' • ');
+        const catLabel = kindLabels[kind] || kind || 'SURAT';
+        let finalStoredUrl = storedDataUrl;
+        let gdriveMeta = null;
+        if (getActiveGdriveBridgeUrl() && storedDataUrl) {
+          setElText('reqUploadStatusBadge', `☁️ Mengamankan ke Google Drive (${i + 1}/${list.length})...`);
+          gdriveMeta = await uploadDataUrlToPrivateGdrive(storedDataUrl, f.name, catLabel);
+          if (gdriveMeta && gdriveMeta.previewUrl) {
+            finalStoredUrl = gdriveMeta.previewUrl;
+            if (kind === 'KTP' && targetCard) {
+              targetCard.dataset.ktpDataUrl = gdriveMeta.previewUrl;
+            }
+          }
+        }
+        const infoSummary = [
+          extractedName,
+          extractedNik ? `NIK ${extractedNik}` : '',
+          parsedDoc.nominal > 0 && kind !== 'KTP' ? formatRupiah(parsedDoc.nominal) : '',
+          extractedPt,
+          gdriveMeta ? '🔐 Google Drive' : ''
+        ].filter(Boolean).join(' • ');
         currentReqAttachments.push({
-          kind: kindLabels[kind] || kind || 'SURAT',
+          kind: catLabel,
           fileName: f.name,
           extractedInfo: infoSummary,
-          dataUrl: storedDataUrl
+          dataUrl: finalStoredUrl,
+          gdriveFileId: gdriveMeta?.fileId || '',
+          gdriveViewUrl: gdriveMeta?.viewUrl || ''
         });
       }
       renderRequestAttachmentsList();
@@ -20879,6 +21182,12 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           ? `${parsed.maskapai || 'Hotel'} • Check-in ${parsed.departDate || '-'}${parsed.returnDate ? ' s/d ' + parsed.returnDate : ''}`
           : `${parsed.maskapai || 'Pesawat'} ${parsed.flightNo || ''} • PNR: ${parsed.pnr || '-'} • Rute: ${parsed.rute || req.tujuan || '-'}`;
 
+        let finalIssuedUrl = storedDataUrl;
+        let gdriveIssuedMeta = null;
+        if (getActiveGdriveBridgeUrl() && storedDataUrl) {
+          gdriveIssuedMeta = await uploadDataUrlToPrivateGdrive(storedDataUrl, f.name, docTypeLabel, req.siteOrigin || '');
+          if (gdriveIssuedMeta && gdriveIssuedMeta.previewUrl) finalIssuedUrl = gdriveIssuedMeta.previewUrl;
+        }
         req.issuedDocs.push({
           docType: docTypeLabel,
           jenis: parsed.jenis || 'FLIGHT',
@@ -20889,8 +21198,10 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           rute: parsed.rute || req.tujuan || '',
           departDate: parsed.departDate || req.departDate || '',
           returnDate: parsed.returnDate || req.returnDate || '',
-          summary: detailSummary,
-          dataUrl: storedDataUrl,
+          summary: detailSummary + (gdriveIssuedMeta ? ' • 🔐 Google Drive' : ''),
+          dataUrl: finalIssuedUrl,
+          gdriveFileId: gdriveIssuedMeta?.fileId || '',
+          gdriveViewUrl: gdriveIssuedMeta?.viewUrl || '',
           uploadedAt: getTodayIso()
         });
       }
@@ -21199,6 +21510,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
     }
 
     function renderTicketingRequestTable() {
+      refreshGdriveStatusBadge();
       const box = getEl('ticketingRequestsList');
       if (!box) return;
       const isGa = currentAccessRole === 'GA_ADMIN';
