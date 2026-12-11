@@ -1765,7 +1765,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
   </div>
 
   <!-- Toast Notification -->
-  <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+  <div id="toastContainer" style="position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:99999;" class="no-print flex flex-col items-center gap-2 max-w-md w-full px-4 pointer-events-none"></div>
 
   <!-- Main Shell: Left Sidebar + Right Workspace -->
   <div class="relative z-10 min-h-screen flex">
@@ -3121,12 +3121,12 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                           <td colspan="2" class="text-right font-bold text-[8.5pt]">BIAYA ADMIN</td>
                           <td class="text-right" contenteditable="true" id="taxAdmin" onblur="recalcPvrSheetTotals()">Rp -</td>
                         </tr>
-                        <tr><td colspan="2" class="text-right font-bold text-[8.5pt]">PPN 11%</td><td class="text-right" contenteditable="true" id="taxPpn" onblur="recalcPvrSheetTotals()">Rp -</td></tr>
-                        <tr><td colspan="2" class="text-right font-bold text-[8.5pt]">PPH 4 AYAT 2 (10%)</td><td class="text-right" contenteditable="true" id="taxPph4" onblur="recalcPvrSheetTotals()">Rp -</td></tr>
-                        <tr><td colspan="2" class="text-right font-bold text-[8.5pt]">PPH 21 (2.5%)</td><td class="text-right" contenteditable="true" id="taxPph21" onblur="recalcPvrSheetTotals()">Rp -</td></tr>
-                        <tr><td colspan="2" class="text-right font-bold text-[8.5pt]">PPH 15 (1.5%)</td><td class="text-right" contenteditable="true" id="taxPph15" onblur="recalcPvrSheetTotals()">Rp -</td></tr>
-                        <tr><td colspan="2" class="text-right font-bold text-[8.5pt]">PPH 23 (2%)</td><td class="text-right" contenteditable="true" id="taxPph23" onblur="recalcPvrSheetTotals()">Rp -</td></tr>
-                        <tr><td colspan="2" class="text-right font-bold text-[8.5pt]">PPH 22 (1.5%)</td><td class="text-right" contenteditable="true" id="taxPph22" onblur="recalcPvrSheetTotals()">Rp -</td></tr>
+                        <tr><td colspan="2" contenteditable="true" onblur="recalcPvrSheetTotalsFromLabel(this, 'taxPpn')" class="text-right font-bold text-[8.5pt]">PPN 11%</td><td class="text-right" contenteditable="true" id="taxPpn" onblur="recalcPvrSheetTotals()">Rp -</td></tr>
+                        <tr><td colspan="2" contenteditable="true" onblur="recalcPvrSheetTotalsFromLabel(this, 'taxPph4')" class="text-right font-bold text-[8.5pt]">PPH 4 AYAT 2 (10%)</td><td class="text-right" contenteditable="true" id="taxPph4" onblur="recalcPvrSheetTotals()">Rp -</td></tr>
+                        <tr><td colspan="2" contenteditable="true" onblur="recalcPvrSheetTotalsFromLabel(this, 'taxPph21')" class="text-right font-bold text-[8.5pt]">PPH 21 (2.5%)</td><td class="text-right" contenteditable="true" id="taxPph21" onblur="recalcPvrSheetTotals()">Rp -</td></tr>
+                        <tr><td colspan="2" contenteditable="true" onblur="recalcPvrSheetTotalsFromLabel(this, 'taxPph15')" class="text-right font-bold text-[8.5pt]">PPH 15 (1.5%)</td><td class="text-right" contenteditable="true" id="taxPph15" onblur="recalcPvrSheetTotals()">Rp -</td></tr>
+                        <tr><td colspan="2" contenteditable="true" onblur="recalcPvrSheetTotalsFromLabel(this, 'taxPph23')" class="text-right font-bold text-[8.5pt]">PPH 23 (2%)</td><td class="text-right" contenteditable="true" id="taxPph23" onblur="recalcPvrSheetTotals()">Rp -</td></tr>
+                        <tr><td colspan="2" contenteditable="true" onblur="recalcPvrSheetTotalsFromLabel(this, 'taxPph22')" class="text-right font-bold text-[8.5pt]">PPH 22 (1.5%)</td><td class="text-right" contenteditable="true" id="taxPph22" onblur="recalcPvrSheetTotals()">Rp -</td></tr>
                         <tr><td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td class="text-right font-bold" id="docGrandTotal">Rp 0</td></tr>
                       </tbody>
                     </table>
@@ -3759,13 +3759,10 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                           <option value="">-- Mata Budget 1 (Utama) --</option>
                         </select>
                       </div>
-                      <div class="sm:col-span-8">
+                      <div class="sm:col-span-12">
                         <select id="opsRabBudgetId2" onchange="onOpsRabBudgetChange()" class="w-full h-9 px-3 text-xs border border-amber-300 rounded-xl bg-white font-bold text-slate-900">
-                          <option value="">-- Mata Budget 2 (Opsional / Jika Split 2 Pos RAB) --</option>
+                          <option value="">-- Mata Budget 2 (Opsional — Otomatis Terbaca Dari RAB) --</option>
                         </select>
-                      </div>
-                      <div class="sm:col-span-4">
-                        <input type="number" id="opsRabBudgetAmt2" min="0" oninput="onOpsRabBudgetChange()" placeholder="Nominal Budget 2 (Rp)" title="Isi nominal porsi Budget 2 jika menggunakan 2 Mata Budget RAB (sisa otomatis masuk Budget 1)" class="w-full h-9 px-2.5 text-xs border border-amber-300 rounded-xl bg-white font-bold text-right text-amber-950" />
                       </div>
                     </div>
                   </div>
@@ -3888,9 +3885,10 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                   <span id="opsFormStatusNote" class="text-[10.5px] font-bold text-slate-600">Setelah simpan, lembar PVR otomatis kosong &amp; siap untuk pengajuan berikutnya.</span>
                   <div class="flex items-center gap-2">
                     <button type="button" onclick="resetOpsGelForm(true)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">🆕 Kosongkan / Baru</button>
-                    <button type="submit" id="btnSubmitOpsGel" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow">✓ Simpan PVR Baru</button>
+                    <button type="button" onclick="handleSaveOpsGel(event)" id="btnSubmitOpsGel" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow">✓ Simpan PVR Baru</button>
                   </div>
                 </div>
+                <div id="opsActionFeedbackBanner" class="hidden p-3 rounded-xl border text-xs font-extrabold flex items-center justify-between gap-2 shadow-xs"></div>
               </form>
 
               <div class="px-4 sm:px-5 pb-5 space-y-2.5">
@@ -5854,6 +5852,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     let customPtEntities = {};
     let savedBankAccounts = [];
     let opsGelRecords = [];
+    var opsDraftTaxState = { ppnLabel: 'PPN 11%', ppnAmt: 0, pphLabel: 'PPH 23 (2%)', pphAmt: 0 };
     let ppcRecords = [];
     let stnkRecords = [];
     let sewaLvRecords = [];
@@ -9943,48 +9942,46 @@ function initGaAccessGate() {
       if (!has1 && !has2) {
         badge.textContent = 'Pilih hingga 2 mata budget RAB';
         setElText('opsDocBudgetDesc', '-');
+        if (activeOpsPvrPreviewIdx < 0) renderOpsGelPvrSheet(-1);
         return;
       }
 
-      const draftTotal = Array.from(document.querySelectorAll('#opsInputItemsBody tr')).reduce((acc, tr) => {
+      const draftSub = Array.from(document.querySelectorAll('#opsInputItemsBody tr')).reduce((acc, tr) => {
         const q = Number(tr.querySelector('.ops-item-qty')?.value || 0);
         const p = Number(tr.querySelector('.ops-item-price')?.value || 0);
         return acc + (q * p);
       }, 0);
+      const draftTotal = Math.max(0, draftSub + Number(opsDraftTaxState.ppnAmt || 0) - Number(opsDraftTaxState.pphAmt || 0));
 
-      const rawAmt2 = Number(getElVal('opsRabBudgetAmt2', 0) || 0);
       const amt2 = (has1 && has2)
-        ? (rawAmt2 > 0 ? Math.min(draftTotal || rawAmt2, rawAmt2) : Math.round(draftTotal / 2))
+        ? Math.round(draftTotal / 2)
         : (has2 ? draftTotal : 0);
       const amt1 = has1 ? Math.max(0, draftTotal - amt2) : 0;
 
-      const idParts = [];
       const descParts = [];
       const badgeParts = [];
 
       if (has1) {
         const pagu1 = Number(opt1.dataset.pagu || 0);
         const sisa1 = Number(opt1.dataset.sisa || 0);
-        idParts.push(sel1.value);
-        if (opt1.dataset.label) descParts.push(`• ${sel1.value}: ${opt1.dataset.label}${has2 && amt1 > 0 ? ' (' + formatRupiah(amt1) + ')' : ''}`);
+        if (opt1.dataset.label) descParts.push(`• ${sel1.value}: ${opt1.dataset.label}`);
         badgeParts.push(draftTotal > 0
-          ? `B1 Sisa: ${formatRupiah(sisa1)} → ${formatRupiah(sisa1 - amt1)}`
+          ? `B1 Pagu: ${formatRupiah(pagu1)} | Sisa: ${formatRupiah(sisa1)} → ${formatRupiah(sisa1 - amt1)}`
           : `B1 Pagu: ${formatRupiah(pagu1)} | Sisa: ${formatRupiah(sisa1)}`);
       }
       if (has2) {
         const pagu2 = Number(opt2.dataset.pagu || 0);
         const sisa2 = Number(opt2.dataset.sisa || 0);
-        idParts.push(sel2.value);
-        if (opt2.dataset.label) descParts.push(`• ${sel2.value}: ${opt2.dataset.label}${has1 && amt2 > 0 ? ' (' + formatRupiah(amt2) + ')' : ''}`);
+        if (opt2.dataset.label) descParts.push(`• ${sel2.value}: ${opt2.dataset.label}`);
         badgeParts.push(draftTotal > 0
-          ? `B2 Sisa: ${formatRupiah(sisa2)} → ${formatRupiah(sisa2 - amt2)}`
+          ? `B2 Pagu: ${formatRupiah(pagu2)} | Sisa: ${formatRupiah(sisa2)} → ${formatRupiah(sisa2 - amt2)}`
           : `B2 Pagu: ${formatRupiah(pagu2)} | Sisa: ${formatRupiah(sisa2)}`);
       }
 
       badge.textContent = badgeParts.join('  ||  ');
       const descEl = getEl('opsDocBudgetDesc');
       if (descEl) descEl.innerHTML = descParts.length ? descParts.map(d => escapeHtml(d)).join('<br/>') : '-';
-      if (!opsGelRecords.length) renderOpsGelPvrSheet(-1);
+      if (activeOpsPvrPreviewIdx < 0) renderOpsGelPvrSheet(-1);
     }
 
     let deferredViewsTimer = null;
@@ -10892,26 +10889,67 @@ function initGaAccessGate() {
         const dRekNo = getElVal('opsRekNo', '').trim() || '-';
         const dRekName = (getElVal('opsRekName', '').trim() || '-').toUpperCase();
         const dRekBank = (getElVal('opsRekBank', '').trim() || '-').toUpperCase();
+
+        const liveDraftItems = [];
+        let liveDraftSub = 0;
+        const draftTbody = getEl('opsInputItemsBody');
+        if (draftTbody) {
+          Array.from(draftTbody.children).forEach(tr => {
+            const name = tr.querySelector('.ops-item-name')?.value?.trim() || '';
+            const qty = Number(tr.querySelector('.ops-item-qty')?.value || 0);
+            const unit = tr.querySelector('.ops-item-unit')?.value?.trim() || 'Pcs';
+            const price = Number(tr.querySelector('.ops-item-price')?.value || 0);
+            if (name || price > 0) {
+              const sub = qty * price;
+              liveDraftSub += sub;
+              liveDraftItems.push({ name: name || '-', qty: qty || 1, unit, price, subtotal: sub });
+            }
+          });
+        }
+        const dPpnLabel = opsDraftTaxState.ppnLabel || 'PPN 11%';
+        const dPphLabel = opsDraftTaxState.pphLabel || 'PPH 23 (2%)';
+        const dPpnAmt = Number(opsDraftTaxState.ppnAmt || 0);
+        const dPphAmt = Number(opsDraftTaxState.pphAmt || 0);
+        const dGrandTotal = Math.max(0, liveDraftSub + dPpnAmt - dPphAmt);
+
+        const draftRowsHtml = liveDraftItems.length
+          ? liveDraftItems.map((it, idx) => `
+              <tr>
+                <td class="text-center">${idx + 1}</td>
+                <td>${escapeHtml(it.name)}</td>
+                <td class="text-center">${formatNumber(it.qty)}</td>
+                ${isAtkDefault ? `<td class="text-center">${escapeHtml(it.unit)}</td>` : ''}
+                <td class="text-right">${formatRupiahPvr(it.price)}</td>
+                <td class="text-right font-bold">${formatRupiahPvr(it.subtotal)}</td>
+              </tr>
+            `).join('')
+          : `
+              <tr>
+                <td class="text-center">1</td>
+                <td class="text-slate-400 italic">Belum ada item (isi form di sebelah kiri)...</td>
+                <td class="text-center">-</td>
+                ${isAtkDefault ? `<td class="text-center">-</td>` : ''}
+                <td class="text-right">Rp -</td>
+                <td class="text-right font-bold">Rp -</td>
+              </tr>
+            `;
+
         body.innerHTML = `
-          <tr>
-            <td class="text-center">1</td>
-            <td class="text-slate-400 italic">Belum ada item (isi form di sebelah kiri)...</td>
-            <td class="text-center">-</td>
-            ${isAtkDefault ? `<td class="text-center">-</td>` : ''}
-            <td class="text-right">Rp -</td>
-            <td class="text-right font-bold">Rp -</td>
-          </tr>
-          <tr><td colspan="${isAtkDefault ? 5 : 4}" class="text-center font-bold">SUBTOTAL</td><td class="text-right font-bold">Rp -</td></tr>
+          ${draftRowsHtml}
+          <tr><td colspan="${isAtkDefault ? 5 : 4}" class="text-center font-bold">SUBTOTAL</td><td id="opsDocSubtotalCell" data-val="${liveDraftSub}" class="text-right font-bold">${formatRupiahPvr(liveDraftSub)}</td></tr>
           <tr>
             <td colspan="${isAtkDefault ? 3 : 2}" rowspan="3" class="align-top p-2">
               <div class="font-bold underline mb-1">KETERANGAN :</div>
               <div class="font-bold">REKENING : ${escapeHtml(dRekNo)}<br/>A/N ${escapeHtml(dRekName)}<br/>${escapeHtml(dRekBank)}</div>
             </td>
-            <td colspan="2" class="text-right font-bold text-[10px]">PPN 11%</td>
-            <td class="text-right">Rp -</td>
+            <td colspan="2" id="opsDocPpnLabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" title="Klik untuk edit teks/persen PPN" class="text-right font-bold text-[10px]">${escapeHtml(dPpnLabel)}</td>
+            <td id="opsDocPpnAmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" title="Klik untuk edit nominal PPN" class="text-right">${formatRupiahPvr(dPpnAmt)}</td>
           </tr>
-          <tr><td colspan="2" class="text-right font-bold text-[10px]">PPH 23 (2%)</td><td class="text-right">Rp -</td></tr>
-          <tr><td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td class="text-right font-bold">Rp -</td></tr>
+          <tr>
+            <td colspan="2" id="opsDocPphLabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" title="Klik untuk edit teks/persen PPH" class="text-right font-bold text-[10px]">${escapeHtml(dPphLabel)}</td>
+            <td id="opsDocPphAmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" title="Klik untuk edit nominal PPH" class="text-right">${formatRupiahPvr(dPphAmt)}</td>
+          </tr>
+          <tr><td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td id="opsDocGrandTotalCell" class="text-right font-bold">${formatRupiahPvr(dGrandTotal)}</td></tr>
           <tr><td colspan="${isAtkDefault ? 6 : 5}" class="p-2"><span class="font-bold underline">DESKRIPSI :</span> <span id="opsDocDeskripsiText" contenteditable="true" onblur="syncOpsDeskripsiFromSheet()">${escapeHtml(getElVal('opsTitle', '').trim() || '-')}</span></td></tr>
         `;
         const curOpsBid1 = getElVal('opsRabBudgetId', '').trim();
@@ -10933,6 +10971,7 @@ function initGaAccessGate() {
           }
           descEl.innerHTML = linesDesc.length ? linesDesc.map(d => escapeHtml(d)).join('<br/>') : '-';
         }
+        applyPvrDensityClass(getEl('opsGelPvrSheet'), Math.max(1, liveDraftItems.length));
         requestAnimationFrame(fitPvrSheetsToViewport);
         return;
       }
@@ -10973,6 +11012,13 @@ function initGaAccessGate() {
         ? activeRec.items
         : [{ name: activeRec.title || activeRec.kategori, qty: 1, unit: 'Paket', price: activeRec.total, subtotal: activeRec.total }];
 
+      const savedSub = Number(activeRec.subtotal != null ? activeRec.subtotal : items.reduce((s, it) => s + Number(it.subtotal || 0), 0));
+      const savedPpnLabel = activeRec.ppnLabel || 'PPN 11%';
+      const savedPphLabel = activeRec.pphLabel || 'PPH 23 (2%)';
+      const savedPpnAmt = Number(activeRec.ppnAmt || 0);
+      const savedPphAmt = Number(activeRec.pphAmt || 0);
+      const savedGrandTotal = Number(activeRec.total != null ? activeRec.total : Math.max(0, savedSub + savedPpnAmt - savedPphAmt));
+
       const itemRowsHtml = items.map((it, idx) => `
         <tr>
           <td class="text-center">${idx + 1}</td>
@@ -10987,7 +11033,7 @@ function initGaAccessGate() {
       body.innerHTML = `
         <tr><td></td><td colspan="${isAtk ? 5 : 4}" class="font-bold uppercase">${escapeHtml(activeRec.kategori || 'OPERASIONAL GA')}</td></tr>
         ${itemRowsHtml}
-        <tr><td colspan="${isAtk ? 5 : 4}" class="text-center font-bold">SUBTOTAL</td><td class="text-right font-bold">${formatRupiahPvr(activeRec.total)}</td></tr>
+        <tr><td colspan="${isAtk ? 5 : 4}" class="text-center font-bold">SUBTOTAL</td><td id="opsDocSubtotalCell" data-val="${savedSub}" class="text-right font-bold">${formatRupiahPvr(savedSub)}</td></tr>
         <tr>
           <td colspan="${isAtk ? 3 : 2}" rowspan="3" class="align-top p-2">
             <div class="font-bold underline mb-1">KETERANGAN :</div>
@@ -10997,15 +11043,72 @@ function initGaAccessGate() {
               ${escapeHtml(activeRec.rekBank || '-')}
             </div>
           </td>
-          <td colspan="2" class="text-right font-bold text-[10px]">PPN 11%</td>
-          <td class="text-right">Rp -</td>
+          <td colspan="2" id="opsDocPpnLabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" title="Klik untuk edit teks/persen PPN" class="text-right font-bold text-[10px]">${escapeHtml(savedPpnLabel)}</td>
+          <td id="opsDocPpnAmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" title="Klik untuk edit nominal PPN" class="text-right">${formatRupiahPvr(savedPpnAmt)}</td>
         </tr>
-        <tr><td colspan="2" class="text-right font-bold text-[10px]">PPH 23 (2%)</td><td class="text-right">Rp -</td></tr>
-        <tr><td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td class="text-right font-bold">${formatRupiahPvr(activeRec.total)}</td></tr>
+        <tr>
+          <td colspan="2" id="opsDocPphLabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" title="Klik untuk edit teks/persen PPH" class="text-right font-bold text-[10px]">${escapeHtml(savedPphLabel)}</td>
+          <td id="opsDocPphAmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" title="Klik untuk edit nominal PPH" class="text-right">${formatRupiahPvr(savedPphAmt)}</td>
+        </tr>
+        <tr><td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td id="opsDocGrandTotalCell" class="text-right font-bold">${formatRupiahPvr(savedGrandTotal)}</td></tr>
         <tr><td colspan="${isAtk ? 6 : 5}" class="p-2"><span class="font-bold underline">DESKRIPSI :</span> <span id="opsDocDeskripsiText" contenteditable="true" onblur="syncOpsDeskripsiFromSheet()">${escapeHtml(activeRec.title || activeRec.kategori || '-')}</span></td></tr>
       `;
       applyPvrDensityClass(getEl('opsGelPvrSheet'), items.length);
       requestAnimationFrame(fitPvrSheetsToViewport);
+    }
+
+    opsDraftTaxState = opsDraftTaxState || { ppnLabel: 'PPN 11%', ppnAmt: 0, pphLabel: 'PPH 23 (2%)', pphAmt: 0 };
+
+    function parsePercentFromTaxLabel(lbl) {
+      const m = String(lbl || '').match(/(\d+(?:[.,]\d+)?)\s*%/);
+      if (!m) return null;
+      const num = parseFloat(m[1].replace(',', '.'));
+      return isNaN(num) ? null : num;
+    }
+
+    function recalcOpsPvrSheetTotals(fromLabelEdit = false) {
+      const subEl = getEl('opsDocSubtotalCell');
+      const sub = subEl ? (Number(subEl.dataset.val) || parseRupiahCell(subEl.textContent)) : 0;
+      const ppnLabelEl = getEl('opsDocPpnLabelCell');
+      const pphLabelEl = getEl('opsDocPphLabelCell');
+      const ppnAmtEl = getEl('opsDocPpnAmtCell');
+      const pphAmtEl = getEl('opsDocPphAmtCell');
+      const ppnLabel = (ppnLabelEl?.textContent || 'PPN 11%').trim();
+      const pphLabel = (pphLabelEl?.textContent || 'PPH 23 (2%)').trim();
+
+      let ppnAmt = parseRupiahCell(ppnAmtEl?.textContent);
+      let pphAmt = parseRupiahCell(pphAmtEl?.textContent);
+
+      if (fromLabelEdit) {
+        const ppnPct = parsePercentFromTaxLabel(ppnLabel);
+        if (ppnPct !== null) ppnAmt = Math.round(sub * (ppnPct / 100));
+        const pphPct = parsePercentFromTaxLabel(pphLabel);
+        if (pphPct !== null) pphAmt = Math.round(sub * (pphPct / 100));
+      }
+
+      if (ppnAmtEl) ppnAmtEl.textContent = formatRupiahPvr(ppnAmt);
+      if (pphAmtEl) pphAmtEl.textContent = formatRupiahPvr(pphAmt);
+
+      const grandTotal = Math.max(0, sub + ppnAmt - pphAmt);
+      setElText('opsDocGrandTotalCell', formatRupiahPvr(grandTotal));
+      setElText('opsDraftTotalLabel', `Total: ${formatRupiah(grandTotal)}`);
+
+      if (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx]) {
+        const rec = opsGelRecords[activeOpsPvrPreviewIdx];
+        rec.ppnLabel = ppnLabel;
+        rec.ppnAmt = ppnAmt;
+        rec.pphLabel = pphLabel;
+        rec.pphAmt = pphAmt;
+        rec.subtotal = sub;
+        rec.total = grandTotal;
+        rec._updatedAt = Date.now();
+        saveStorage(true);
+        renderOpsGelTable();
+        renderRabViews();
+      } else {
+        opsDraftTaxState = { ppnLabel, ppnAmt, pphLabel, pphAmt };
+        onOpsRabBudgetChange();
+      }
     }
 
     function addOpsInputRow(def = {}) {
@@ -11016,9 +11119,9 @@ function initGaAccessGate() {
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td class="py-1.5 px-2 text-center font-bold text-slate-500 ops-row-num">${idx}</td>
-        <td class="py-1.5 px-2"><input type="text" value="${escapeHtml(def.name || '')}" placeholder="${isAtk ? 'Nama item barang ATK...' : 'Uraian pengajuan...'}" class="ops-item-name w-full h-8 px-2 text-xs border border-slate-300 rounded-lg" /></td>
+        <td class="py-1.5 px-2"><input type="text" value="${escapeHtml(def.name || '')}" oninput="recalcOpsDraftRows()" placeholder="${isAtk ? 'Nama item barang ATK...' : 'Uraian pengajuan...'}" class="ops-item-name w-full h-8 px-2 text-xs border border-slate-300 rounded-lg" /></td>
         <td class="py-1.5 px-2"><input type="number" value="${def.qty || 1}" min="1" oninput="recalcOpsDraftRows()" class="ops-item-qty w-full h-8 px-2 text-xs border border-slate-300 rounded-lg text-center font-bold" /></td>
-        <td class="py-1.5 px-2 ops-td-unit ${isAtk ? '' : 'hidden'}"><input type="text" value="${escapeHtml(def.unit || 'Pcs')}" class="ops-item-unit w-full h-8 px-2 text-xs border border-slate-300 rounded-lg text-center" /></td>
+        <td class="py-1.5 px-2 ops-td-unit ${isAtk ? '' : 'hidden'}"><input type="text" value="${escapeHtml(def.unit || 'Pcs')}" oninput="recalcOpsDraftRows()" class="ops-item-unit w-full h-8 px-2 text-xs border border-slate-300 rounded-lg text-center" /></td>
         <td class="py-1.5 px-2"><input type="number" value="${def.price || 0}" min="0" oninput="recalcOpsDraftRows()" class="ops-item-price w-full h-8 px-2 text-xs border border-slate-300 rounded-lg text-right font-bold" /></td>
         <td class="py-1.5 px-2 text-right font-extrabold text-slate-900 ops-item-sub">Rp 0</td>
         <td class="py-1.5 px-2 text-center"><button type="button" onclick="this.closest('tr').remove(); recalcOpsDraftRows();" class="text-rose-600 font-bold">✕</button></td>
@@ -11034,20 +11137,21 @@ function initGaAccessGate() {
     function recalcOpsDraftRows() {
       const tbody = getEl('opsInputItemsBody');
       if (!tbody) return;
-      let total = 0;
+      let subTotal = 0;
       Array.from(tbody.children).forEach((tr, i) => {
         const num = tr.querySelector('.ops-row-num');
         if (num) num.textContent = i + 1;
         const qty = Number(tr.querySelector('.ops-item-qty')?.value || 0);
         const price = Number(tr.querySelector('.ops-item-price')?.value || 0);
         const sub = qty * price;
-        total += sub;
+        subTotal += sub;
         const subEl = tr.querySelector('.ops-item-sub');
         if (subEl) subEl.textContent = formatRupiah(sub);
       });
-      setElText('opsDraftTotalLabel', `Total: ${formatRupiah(total)}`);
+      const grandTotal = Math.max(0, subTotal + Number(opsDraftTaxState.ppnAmt || 0) - Number(opsDraftTaxState.pphAmt || 0));
+      setElText('opsDraftTotalLabel', `Total: ${formatRupiah(grandTotal)}`);
       onOpsRabBudgetChange();
-      if (!opsGelRecords.length) renderOpsGelPvrSheet(-1);
+      if (activeOpsPvrPreviewIdx < 0) renderOpsGelPvrSheet(-1);
     }
 
     function resetOpsGelForm(notifyManual = false) {
@@ -11062,6 +11166,7 @@ function initGaAccessGate() {
       setElVal('opsNoDoc', nextInfo.nextDoc);
       setElVal('opsReimbursementHeaderInput', 'REIMBURSEMENT - TONY');
       setElVal('editingOpsId', '');
+      opsDraftTaxState = { ppnLabel: 'PPN 11%', ppnAmt: 0, pphLabel: 'PPH 23 (2%)', pphAmt: 0 };
       const createBanner = getEl('opsCreateModeBanner');
       if (createBanner) createBanner.classList.remove('hidden');
       const banner = getEl('opsEditModeBanner');
@@ -11121,7 +11226,12 @@ function initGaAccessGate() {
       populateOpsRabDropdown();
       if (r.rabBudgetId && getEl('opsRabBudgetId')) setElVal('opsRabBudgetId', r.rabBudgetId);
       if (r.rabBudgetId2 && getEl('opsRabBudgetId2')) setElVal('opsRabBudgetId2', r.rabBudgetId2);
-      setElVal('opsRabBudgetAmt2', Number(r.rabBudgetAmt2 || 0) || '');
+      opsDraftTaxState = {
+        ppnLabel: r.ppnLabel || 'PPN 11%',
+        ppnAmt: Number(r.ppnAmt || 0),
+        pphLabel: r.pphLabel || 'PPH 23 (2%)',
+        pphAmt: Number(r.pphAmt || 0)
+      };
       onOpsRabBudgetChange();
 
       setElVal('opsApplicant', r.applicant || '');
@@ -11170,101 +11280,152 @@ function initGaAccessGate() {
       showToast(`Mode Edit PVR aktif untuk ${r.applicant || 'Operasional GA'} (${r.statusPengajuan || 'Sudah Diajukan'}). Silakan ubah lalu klik Simpan Perubahan PVR.`, 'info');
     }
 
-    function handleSaveOpsGel(e) {
-      if (e && typeof e.preventDefault === 'function') e.preventDefault();
-      const applicantVal = getElVal('opsApplicant', '').trim();
-      const rekNoVal = getElVal('opsRekNo', '').trim();
-      const rekNameVal = getElVal('opsRekName', '').trim();
-      const rekBankVal = getElVal('opsRekBank', '').trim();
-      if (!applicantVal || !rekNoVal || !rekNameVal || !rekBankVal) {
-        showToast('Lengkapi Nama Pengaju, No. Rekening, Atas Nama (A/N), dan Nama Bank terlebih dahulu.', 'warning');
-        return;
-      }
-      const tbody = getEl('opsInputItemsBody');
-      const items = [];
-      let total = 0;
-      if (tbody) {
-        Array.from(tbody.children).forEach(tr => {
-          const name = tr.querySelector('.ops-item-name')?.value?.trim();
-          const qty = Number(tr.querySelector('.ops-item-qty')?.value || 1);
-          const unit = tr.querySelector('.ops-item-unit')?.value?.trim() || 'Pcs';
-          const price = Number(tr.querySelector('.ops-item-price')?.value || 0);
-          if (name) {
-            const subtotal = qty * price;
-            total += subtotal;
-            items.push({ name, qty, unit, price, subtotal });
-          }
-        });
-      }
-      const editId = getElVal('editingOpsId', '').trim();
-      const existingIdx = editId ? opsGelRecords.findIndex(x => x && x.id === editId) : -1;
-      const existingRec = existingIdx >= 0 ? opsGelRecords[existingIdx] : null;
-      const rawInputDocNo = getElVal('opsNoDoc', '').trim().toUpperCase();
-      const savePtCode = (getElVal('opsPt', 'GEL') || 'GEL').toUpperCase();
-      const saveDtIso = getElVal('opsDate', getTodayIso());
-      const saveDtParts = saveDtIso.split('-');
-      const saveRMonth = saveDtParts.length === 3 ? (ROMAN_MONTHS[parseInt(saveDtParts[1], 10) - 1] || ROMAN_MONTHS[new Date().getMonth()]) : ROMAN_MONTHS[new Date().getMonth()];
-      const saveRYear = saveDtParts.length === 3 ? saveDtParts[0] : String(new Date().getFullYear());
-      const inputDocNo = /^\d+$/.test(rawInputDocNo) ? `${savePtCode}/GA/GR-${rawInputDocNo.padStart(4, '0')}/${saveRMonth}/${saveRYear}` : rawInputDocNo;
-      const sheetDocNo = inputDocNo || (getEl('opsDocNoDisplay')?.textContent?.trim() || '').toUpperCase();
-      const fallbackDocNo = computeNextDocSequenceInfo('PVR', getElVal('opsPt', 'GEL'), getElVal('opsDate', getTodayIso())).nextDoc;
-
-      const payload = {
-        id: existingRec ? existingRec.id : ('OPS-' + Date.now()),
-        pt: getElVal('opsPt', 'GEL'),
-        rabBudgetId: getElVal('opsRabBudgetId', '').trim(),
-        rabBudgetLabel: (getEl('opsRabBudgetId')?.selectedOptions?.[0]?.dataset?.label || '').trim(),
-        rabBudgetId2: getElVal('opsRabBudgetId2', '').trim(),
-        rabBudgetLabel2: (getEl('opsRabBudgetId2')?.selectedOptions?.[0]?.dataset?.label || '').trim(),
-        rabBudgetAmt2: Number(getElVal('opsRabBudgetAmt2', 0) || 0),
-        rabYear: getElVal('opsRabYear', getYearFromIsoDate(getElVal('opsDate', getTodayIso()))),
-        rabMonth: getElVal('opsRabMonth', getMonthNameFromIsoDate(getElVal('opsDate', getTodayIso()))),
-        date: getElVal('opsDate', getTodayIso()),
-        dueDate: getElVal('opsDueDate', addDaysIso(getElVal('opsDate', getTodayIso()), 14)),
-        kategori: getElVal('opsKategori', 'Tagihan ATK & Perlengkapan'),
-        applicant: getElVal('opsApplicant', '').trim(),
-        invoice: getElVal('opsInvoice', '').trim(),
-        rekNo: getElVal('opsRekNo', '').trim(),
-        rekName: getElVal('opsRekName', '').trim(),
-        rekBank: getElVal('opsRekBank', '').trim(),
-        title: getElVal('opsTitle', '').trim(),
-        reimbursementHeader: (getElVal('opsReimbursementHeaderInput', '').trim() || getEl('opsDocReimbursementHeader')?.textContent?.trim() || 'REIMBURSEMENT - TONY').toUpperCase(),
-        items,
-        total,
-        maker: getElVal('opsSignMaker', 'Eliza Putri Nadya').trim() || 'Eliza Putri Nadya',
-        reviewer: getElVal('opsSignReviewer', 'Eunike Priskila').trim() || 'Eunike Priskila',
-        approver: getElVal('opsSignApprover', 'Tony').trim() || 'Tony',
-        makerSign: opsDraftSignatures.maker || (existingRec?.makerSign || ''),
-        reviewerSign: opsDraftSignatures.reviewer || (existingRec?.reviewerSign || ''),
-        approverSign: opsDraftSignatures.approver || (existingRec?.approverSign || ''),
-        statusPengajuan: existingRec?.statusPengajuan || 'Sudah Diajukan',
-        statusBayar: existingRec?.statusBayar || 'UNPAID',
-        paidDate: existingRec?.paidDate || '',
-        pvrDocNo: sheetDocNo || existingRec?.pvrDocNo || fallbackDocNo,
-        noGr: existingRec?.noGr ? (sheetDocNo && !/GR-____/.test(sheetDocNo) ? sheetDocNo : existingRec.noGr) : (sheetDocNo && !/GR-____/.test(sheetDocNo) ? sheetDocNo : ''),
-        _updatedAt: Date.now()
+    function showOpsActionFeedback(msg, type = 'success') {
+      const box = getEl('opsActionFeedbackBanner');
+      if (!box) return;
+      const styles = {
+        success: 'bg-emerald-100 border-emerald-400 text-emerald-950',
+        warning: 'bg-amber-100 border-amber-400 text-amber-950',
+        error: 'bg-rose-100 border-rose-400 text-rose-950'
       };
-
-      if (existingIdx >= 0) {
-        opsGelRecords[existingIdx] = payload;
-      } else {
-        opsGelRecords.unshift(payload);
-      }
-
-      recordBankAccountToBook(getElVal('opsRekNo', ''), getElVal('opsRekName', ''), getElVal('opsRekBank', ''), true);
-      saveStorage();
-      resetOpsGelForm();
-      renderOpsGelTable();
-      renderRabViews();
-      populateOpsRabDropdown();
-      showToast(
-        existingIdx >= 0
-          ? `✓ Perubahan PVR (${payload.pvrDocNo}) berhasil disimpan! Isi PVR otomatis dikosongkan & kembali ke Mode Buat Baru.`
-          : `✓ PVR Baru (${payload.pvrDocNo}) berhasil disimpan! Isi PVR otomatis dikosongkan & siap untuk buka baru.`,
-        'success'
-      );
+      box.className = `p-3 rounded-xl border text-xs font-extrabold flex items-center justify-between gap-2 shadow-xs ${styles[type] || styles.success}`;
+      box.innerHTML = `<span>${escapeHtml(msg)}</span><button type="button" onclick="this.parentElement.classList.add('hidden')" class="px-2 py-0.5 rounded bg-white/80 text-[10px] font-black">✕</button>`;
+      box.classList.remove('hidden');
     }
 
+    function handleSaveOpsGel(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      try {
+        const applicantVal = getElVal('opsApplicant', '').trim();
+        const rekNoVal = getElVal('opsRekNo', '').trim();
+        const rekNameVal = getElVal('opsRekName', '').trim();
+        const rekBankVal = getElVal('opsRekBank', '').trim();
+        const missingFields = [];
+        if (!applicantVal) missingFields.push('Nama Yang Mengajukan');
+        if (!rekNoVal) missingFields.push('No. Rekening Tujuan');
+        if (!rekNameVal) missingFields.push('Atas Nama (A/N)');
+        if (!rekBankVal) missingFields.push('Nama Bank');
+        if (missingFields.length) {
+          const warnMsg = `⚠️ Belum tersimpan — Lengkapi kolom wajib: ${missingFields.join(', ')}.`;
+          showOpsActionFeedback(warnMsg, 'warning');
+          showToast(warnMsg, 'warning');
+          return false;
+        }
+
+        const tbody = getEl('opsInputItemsBody');
+        const items = [];
+        let subtotalItems = 0;
+        const fallbackItemTitle = getElVal('opsTitle', '').trim() || getElVal('opsKategori', 'Pengajuan Operasional GA');
+        if (tbody) {
+          Array.from(tbody.children).forEach(tr => {
+            const rawName = tr.querySelector('.ops-item-name')?.value?.trim() || '';
+            const qty = Number(tr.querySelector('.ops-item-qty')?.value || 1);
+            const unit = tr.querySelector('.ops-item-unit')?.value?.trim() || 'Pcs';
+            const price = Number(tr.querySelector('.ops-item-price')?.value || 0);
+            if (rawName || price > 0) {
+              const name = rawName || fallbackItemTitle;
+              const subtotal = (qty || 1) * price;
+              subtotalItems += subtotal;
+              items.push({ name, qty: qty || 1, unit, price, subtotal });
+            }
+          });
+        }
+        if (!items.length) {
+          const warnItemMsg = '⚠️ Belum tersimpan — Isi minimal 1 Uraian Pengajuan / Keterangan & Harga pada tabel rincian.';
+          showOpsActionFeedback(warnItemMsg, 'warning');
+          showToast(warnItemMsg, 'warning');
+          return false;
+        }
+
+        const ppnLabel = (getEl('opsDocPpnLabelCell')?.textContent || opsDraftTaxState.ppnLabel || 'PPN 11%').trim();
+        const pphLabel = (getEl('opsDocPphLabelCell')?.textContent || opsDraftTaxState.pphLabel || 'PPH 23 (2%)').trim();
+        const ppnAmt = Number(opsDraftTaxState.ppnAmt || 0);
+        const pphAmt = Number(opsDraftTaxState.pphAmt || 0);
+        const total = Math.max(0, subtotalItems + ppnAmt - pphAmt);
+
+        const editId = getElVal('editingOpsId', '').trim();
+        if (!Array.isArray(opsGelRecords)) opsGelRecords = [];
+        const existingIdx = editId ? opsGelRecords.findIndex(x => x && x.id === editId) : -1;
+        const existingRec = existingIdx >= 0 ? opsGelRecords[existingIdx] : null;
+        const rawInputDocNo = getElVal('opsNoDoc', '').trim().toUpperCase();
+        const savePtCode = (getElVal('opsPt', 'GEL') || 'GEL').toUpperCase();
+        const saveDtIso = getElVal('opsDate', getTodayIso());
+        const saveDtParts = saveDtIso.split('-');
+        const saveRMonth = saveDtParts.length === 3 ? (ROMAN_MONTHS[parseInt(saveDtParts[1], 10) - 1] || ROMAN_MONTHS[new Date().getMonth()]) : ROMAN_MONTHS[new Date().getMonth()];
+        const saveRYear = saveDtParts.length === 3 ? saveDtParts[0] : String(new Date().getFullYear());
+        const inputDocNo = /^\d+$/.test(rawInputDocNo) ? `${savePtCode}/GA/GR-${rawInputDocNo.padStart(4, '0')}/${saveRMonth}/${saveRYear}` : rawInputDocNo;
+        const sheetDocNo = inputDocNo || (getEl('opsDocNoDisplay')?.textContent?.trim() || '').toUpperCase();
+        const fallbackDocNo = computeNextDocSequenceInfo('PVR', getElVal('opsPt', 'GEL'), getElVal('opsDate', getTodayIso())).nextDoc;
+
+        const payload = {
+          id: existingRec ? existingRec.id : ('OPS-' + Date.now()),
+          pt: getElVal('opsPt', 'GEL'),
+          rabBudgetId: getElVal('opsRabBudgetId', '').trim(),
+          rabBudgetLabel: (getEl('opsRabBudgetId')?.selectedOptions?.[0]?.dataset?.label || '').trim(),
+          rabBudgetId2: getElVal('opsRabBudgetId2', '').trim(),
+          rabBudgetLabel2: (getEl('opsRabBudgetId2')?.selectedOptions?.[0]?.dataset?.label || '').trim(),
+          rabBudgetAmt2: 0,
+          rabYear: getElVal('opsRabYear', getYearFromIsoDate(getElVal('opsDate', getTodayIso()))),
+          rabMonth: getElVal('opsRabMonth', getMonthNameFromIsoDate(getElVal('opsDate', getTodayIso()))),
+          date: getElVal('opsDate', getTodayIso()),
+          dueDate: getElVal('opsDueDate', addDaysIso(getElVal('opsDate', getTodayIso()), 14)),
+          kategori: getElVal('opsKategori', 'Tagihan ATK & Perlengkapan'),
+          applicant: applicantVal,
+          invoice: getElVal('opsInvoice', '').trim(),
+          rekNo: rekNoVal,
+          rekName: rekNameVal,
+          rekBank: rekBankVal,
+          title: getElVal('opsTitle', '').trim(),
+          reimbursementHeader: (getElVal('opsReimbursementHeaderInput', '').trim() || getEl('opsDocReimbursementHeader')?.textContent?.trim() || 'REIMBURSEMENT - TONY').toUpperCase(),
+          items,
+          subtotal: subtotalItems,
+          ppnLabel,
+          ppnAmt,
+          pphLabel,
+          pphAmt,
+          total,
+          maker: getElVal('opsSignMaker', 'Eliza Putri Nadya').trim() || 'Eliza Putri Nadya',
+          reviewer: getElVal('opsSignReviewer', 'Eunike Priskila').trim() || 'Eunike Priskila',
+          approver: getElVal('opsSignApprover', 'Tony').trim() || 'Tony',
+          makerSign: opsDraftSignatures.maker || (existingRec?.makerSign || ''),
+          reviewerSign: opsDraftSignatures.reviewer || (existingRec?.reviewerSign || ''),
+          approverSign: opsDraftSignatures.approver || (existingRec?.approverSign || ''),
+          statusPengajuan: existingRec?.statusPengajuan || 'Sudah Diajukan',
+          statusBayar: existingRec?.statusBayar || 'UNPAID',
+          paidDate: existingRec?.paidDate || '',
+          pvrDocNo: sheetDocNo || existingRec?.pvrDocNo || fallbackDocNo,
+          noGr: existingRec?.noGr ? (sheetDocNo && !/GR-____/.test(sheetDocNo) ? sheetDocNo : existingRec.noGr) : (sheetDocNo && !/GR-____/.test(sheetDocNo) ? sheetDocNo : ''),
+          _updatedAt: Date.now()
+        };
+
+        if (existingIdx >= 0) {
+          opsGelRecords[existingIdx] = payload;
+        } else {
+          opsGelRecords.unshift(payload);
+        }
+
+        try { recordBankAccountToBook(rekNoVal, rekNameVal, rekBankVal, true); } catch (err) {}
+        try { saveStorage(true); } catch (err) {}
+        try { renderOpsGelTable(); } catch (err) {}
+        try { renderRabViews(); } catch (err) {}
+        try { populateOpsRabDropdown(); } catch (err) {}
+        try { resetOpsGelForm(false); } catch (err) {}
+        try { refreshAllDocSequenceHints(); } catch (err) {}
+
+        const okMsg = existingIdx >= 0
+          ? `✅ PERUBAHAN PVR (${payload.pvrDocNo} • ${formatRupiah(payload.total)}) SUDAH TERSIMPAN & TERUPDATE DI TABEL BAWAH!`
+          : `✅ PVR BARU (${payload.pvrDocNo} • ${formatRupiah(payload.total)}) SUDAH TERSIMPAN & TERUPDATE DI TABEL BAWAH!`;
+        showOpsActionFeedback(okMsg, 'success');
+        showToast(okMsg, 'success');
+        getEl('opsGelTableBody')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (err) {
+        console.error('handleSaveOpsGel error:', err);
+        const errMsg = `❌ Gagal menyimpan PVR: ${err && err.message ? err.message : err}`;
+        showOpsActionFeedback(errMsg, 'error');
+        showToast(errMsg, 'error');
+      }
+      return false;
+    }
     function loadSampleOpsGel() {
       opsGelRecords.unshift({
         id: 'OPS-SMP-' + Date.now(),
@@ -20337,6 +20498,19 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
 
     function parseRupiahCell(txt) {
       return Number(String(txt || '').replace(/[^\d]/g, '')) || 0;
+    }
+
+    function recalcPvrSheetTotalsFromLabel(labelEl, targetId) {
+      let sub = 0;
+      document.querySelectorAll('#docPvrLinesBody .pvr-line-amount').forEach(el => {
+        const v = parseRupiahCell(el.textContent) || Number(el.dataset.val) || 0;
+        sub += v;
+      });
+      const pct = parsePercentFromTaxLabel(labelEl?.textContent);
+      if (pct !== null && getEl(targetId)) {
+        getEl(targetId).textContent = formatRupiahPvr(Math.round(sub * (pct / 100)));
+      }
+      recalcPvrSheetTotals();
     }
 
     function recalcPvrSheetTotals() {
