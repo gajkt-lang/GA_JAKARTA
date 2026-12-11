@@ -2514,7 +2514,7 @@
                   <!-- Baris 1: Jenis Layanan, Kebutuhan, Tujuan, PIC & Tanggal Rencana -->
                   <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                     <div class="text-[11px] font-black uppercase tracking-wider text-slate-700">1. Jenis Layanan, Kebutuhan, Tujuan &amp; PIC</div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">Jenis Layanan / Transportasi *</label>
                         <select id="reqJenisLayanan" onchange="onReqJenisLayananChange()" required class="w-full h-10 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/50 font-black text-blue-950">
@@ -2525,13 +2525,25 @@
                           <option value="FLIGHT_HOTEL">✈️+🏨 Paket Pesawat + Hotel</option>
                         </select>
                       </div>
+                      <div id="reqFlightTimePrefCol">
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Request Waktu Penerbangan *</label>
+                        <select id="reqFlightTimePref" class="w-full h-10 px-3 text-xs border border-indigo-300 rounded-xl bg-indigo-50/60 font-extrabold text-indigo-950">
+                          <option value="Fleksibel (Bebas)">🕐 Fleksibel (Semua Jam)</option>
+                          <option value="Subuh (00:00 - 05:59)">🌅 Subuh (00:00 - 05:59)</option>
+                          <option value="Pagi (06:00 - 11:59)">☀️ Pagi (06:00 - 11:59)</option>
+                          <option value="Siang (12:00 - 14:59)">🌤️ Siang (12:00 - 14:59)</option>
+                          <option value="Sore (15:00 - 17:59)">🌇 Sore (15:00 - 17:59)</option>
+                          <option value="Malam (18:00 - 23:59)">🌙 Malam (18:00 - 23:59)</option>
+                        </select>
+                      </div>
                       <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">Kebutuhan *</label>
                         <select id="reqKebutuhan" onchange="onReqKebutuhanChange()" required class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold text-blue-900">
                           <option value="Cuti Roster">Cuti Roster</option>
-                          <option value="Cuti Periode">Cuti Periode</option>
                           <option value="Perdin">Perdin (Perjalanan Dinas)</option>
+                          <option value="Cuti Khusus">Cuti Khusus</option>
                           <option value="Resign">Resign (Pemulangan Karyawan)</option>
+                          <option value="Lain-lain">Lain-lain</option>
                         </select>
                       </div>
                     </div>
@@ -2543,18 +2555,18 @@
                       <div class="text-[10.5px] font-black text-teal-950 uppercase">🏨 Detail Permintaan Akomodasi Hotel</div>
                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
-                          <label class="block text-[10.5px] font-bold text-teal-900 mb-1">Preferensi Nama Hotel / Area *</label>
+                          <label class="block text-[10px] font-bold text-teal-900 mb-1">Preferensi Nama Hotel / Area *</label>
                           <input type="text" id="reqHotelName" placeholder="Contoh: Hotel Santika / BW Luxury / Dekat Kantor" class="w-full h-9 px-3 text-xs border border-teal-300 rounded-xl bg-white font-bold" />
                         </div>
                         <div>
-                          <label class="block text-[10.5px] font-bold text-teal-900 mb-1">Jumlah Kamar &amp; Tipe *</label>
+                          <label class="block text-[10px] font-bold text-teal-900 mb-1">Jumlah Kamar &amp; Tipe *</label>
                           <input type="text" id="reqHotelRoomSpec" placeholder="Contoh: 1 Kamar Twin / 2 Kamar Superior" class="w-full h-9 px-3 text-xs border border-teal-300 rounded-xl bg-white font-bold" />
                         </div>
                       </div>
                     </div>
                     <div id="reqPerdinDetailBox" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-1">
-                      <label class="block text-[11px] font-black text-amber-950">Keterangan / Tujuan Aktivitas Perjalanan Dinas (Wajib untuk Perdin) *</label>
-                      <input type="text" id="reqPerdinDetail" placeholder="Contoh: Audit stok & operasional site Jambi, meeting koordinasi vendor, survey lapangan..." class="w-full h-10 px-3 text-xs border border-amber-400 rounded-xl bg-white font-semibold text-slate-900" />
+                      <label id="lblReqPerdinDetail" class="block text-[11px] font-black text-amber-950">Keterangan / Detail Kebutuhan (Wajib diisi) *</label>
+                      <input type="text" id="reqPerdinDetail" placeholder="Tuliskan detail tujuan Perdin, alasan Cuti Khusus (misal: menikah/kedukaan), atau keterangan Lain-lain..." class="w-full h-10 px-3 text-xs border border-amber-400 rounded-xl bg-white font-semibold text-slate-900" />
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
@@ -2610,8 +2622,8 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <label class="p-3 rounded-xl border-2 border-dashed border-blue-400 bg-white hover:bg-blue-50/60 cursor-pointer flex items-center justify-between gap-2 transition">
                         <div class="min-w-0">
-                          <div class="text-xs font-extrabold text-blue-950">🪪 Upload KTP (Bisa 3 KTP)</div>
-                          <div class="text-[10px] text-slate-500 truncate">Auto-baca NIK &amp; Nama KTP</div>
+                          <div class="text-xs font-extrabold text-blue-950">🪪 Upload / Ganti KTP</div>
+                          <div class="text-[10px] text-slate-500 truncate">Bisa upload ulang jika salah</div>
                         </div>
                         <span class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10.5px] font-bold shrink-0">Pilih File</span>
                         <input type="file" id="reqKtpFilesInput" accept="application/pdf,.pdf,image/*" multiple onchange="handleRequestAttachmentsUpload('KTP', this.files)" class="hidden" />
@@ -2619,8 +2631,8 @@
 
                       <label class="p-3 rounded-xl border-2 border-dashed border-emerald-400 bg-white hover:bg-emerald-50/60 cursor-pointer flex items-center justify-between gap-2 transition">
                         <div class="min-w-0">
-                          <div class="text-xs font-extrabold text-emerald-950">📄 Upload Surat Perdin / Cuti</div>
-                          <div class="text-[10px] text-slate-500 truncate">Perdin, Cuti Roster/Periode, Resign</div>
+                          <div class="text-xs font-extrabold text-emerald-950">📄 Upload / Ganti Surat Perdin</div>
+                          <div class="text-[10px] text-slate-500 truncate">Perdin, Cuti Roster/Khusus, Resign</div>
                         </div>
                         <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10.5px] font-bold shrink-0">Pilih File</span>
                         <input type="file" id="reqDocFilesInput" accept="application/pdf,.pdf,image/*" multiple onchange="handleRequestAttachmentsUpload('SURAT', this.files)" class="hidden" />
@@ -2630,10 +2642,66 @@
                     <div id="reqAttachmentsPreviewList" class="space-y-1.5"></div>
                   </div>
 
-                  <!-- Baris 4: Catatan Refund / Reschedule (Terhubung HRD Site, HRD HO & GA HO) -->
+                  <!-- Baris 4: Pengajuan Reimbursement Tiket / Hotel yang Sudah Dibeli Karyawan (Opsional) -->
+                  <div class="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-300 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span class="text-[11px] font-black uppercase tracking-wider text-emerald-950">4. Reimbursement Tiket / Hotel Dibeli Sendiri oleh Karyawan</span>
+                        <p class="text-[10.5px] text-emerald-800">Centang jika tiket/hotel sudah dibayar karyawan sendiri &amp; butuh pengembalian dana (reimburse) via GA HO.</p>
+                      </div>
+                      <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-emerald-400 cursor-pointer shadow-xs">
+                        <input type="checkbox" id="reqIsReimburseCheck" onchange="onReqReimburseToggle()" class="w-4 h-4 accent-emerald-600" />
+                        <span class="text-[11px] font-black text-emerald-950">Ya, Pengajuan Reimburse</span>
+                      </label>
+                    </div>
+
+                    <div id="reqReimburseDetailBox" class="hidden space-y-3 pt-2 border-t border-emerald-200">
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label class="block text-[10.5px] font-bold text-emerald-950 mb-1">Nama Bank Penerima *</label>
+                          <input type="text" id="reqReimbBankName" placeholder="Contoh: BCA / BNI / Mandiri / BRI" class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-white font-extrabold uppercase" />
+                        </div>
+                        <div>
+                          <label class="block text-[10.5px] font-bold text-emerald-950 mb-1">Nomor Rekening Karyawan *</label>
+                          <input type="text" id="reqReimbRekNo" placeholder="Contoh: 1234567890" class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-white font-mono font-black text-blue-900" />
+                        </div>
+                        <div>
+                          <label class="block text-[10.5px] font-bold text-emerald-950 mb-1">Nama Pemilik Rekening (A/N) *</label>
+                          <input type="text" id="reqReimbRekName" placeholder="Nama lengkap sesuai buku tabungan..." class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-white font-extrabold uppercase" />
+                        </div>
+                        <div>
+                          <label class="block text-[10.5px] font-bold text-emerald-950 mb-1">Total Nominal Reimbursement (Rp) *</label>
+                          <input type="number" id="reqReimbNominal" min="0" step="1" placeholder="Contoh: 1850000" class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-white font-mono font-black text-emerald-900" />
+                        </div>
+                      </div>
+
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <label class="p-3 rounded-xl border-2 border-dashed border-indigo-400 bg-white hover:bg-indigo-50/60 cursor-pointer flex items-center justify-between gap-2 transition">
+                          <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-indigo-950">🎫 Upload E-Ticket / Voucher Hotel</div>
+                            <div class="text-[10px] text-slate-500 truncate">PDF/Foto tiket yang sudah dibeli</div>
+                          </div>
+                          <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[10.5px] font-bold shrink-0">Pilih File</span>
+                          <input type="file" id="reqReimbTicketFilesInput" accept="application/pdf,.pdf,image/*" multiple onchange="handleRequestAttachmentsUpload('ETICKET_REIMBURSE', this.files)" class="hidden" />
+                        </label>
+
+                        <label class="p-3 rounded-xl border-2 border-dashed border-teal-500 bg-white hover:bg-teal-50/60 cursor-pointer flex items-center justify-between gap-2 transition">
+                          <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-teal-950">🧾 Upload Bukti Transaksi / Bayar</div>
+                            <div class="text-[10px] text-slate-500 truncate">Struk transfer / mutasi / receipt bayar</div>
+                          </div>
+                          <span class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-[10.5px] font-bold shrink-0">Pilih File</span>
+                          <input type="file" id="reqReimbProofFilesInput" accept="application/pdf,.pdf,image/*" multiple onchange="handleRequestAttachmentsUpload('BUKTI_BAYAR', this.files)" class="hidden" />
+                        </label>
+                      </div>
+                      <p class="text-[10.5px] text-emerald-900 font-semibold">💡 Pastikan juga melampirkan <b>KTP</b> dan <b>Surat Perdin/Cuti</b> pada kolom Upload Lampiran di atas agar berkas reimburse lengkap.</p>
+                    </div>
+                  </div>
+
+                  <!-- Baris 5: Catatan Refund / Reschedule (Terhubung HRD Site, HRD HO & GA HO) -->
                   <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-200 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
-                      <span class="text-[11px] font-black uppercase tracking-wider text-rose-950">4. Catatan Refund / Perubahan Jadwal (Opsional)</span>
+                      <span class="text-[11px] font-black uppercase tracking-wider text-rose-950">5. Catatan Refund / Perubahan Jadwal (Opsional)</span>
                       <span class="text-[10px] font-bold text-rose-700">Terhubung ke GA HO &amp; HRD Site</span>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
@@ -2672,14 +2740,37 @@
                     <h3 class="text-sm font-black text-slate-900">📋 Daftar Permintaan Tiketing Masuk (GA HO)</h3>
                     <p class="text-[11px] text-slate-500">Klik <b>"Proses ke Form Tiket &amp; PVR"</b> untuk langsung mengisi Form Pemesanan &amp; PVR per PT.</p>
                   </div>
-                  <div class="flex items-center gap-2">
-                    <select id="filterReqStatus" onchange="renderTicketingRequestTable()" class="h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <select id="filterReqMonth" onchange="renderTicketingRequestTable()" class="h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold">
+                      <option value="ALL">Semua Bulan</option>
+                      <option value="01">Januari</option>
+                      <option value="02">Februari</option>
+                      <option value="03">Maret</option>
+                      <option value="04">April</option>
+                      <option value="05">Mei</option>
+                      <option value="06">Juni</option>
+                      <option value="07">Juli</option>
+                      <option value="08">Agustus</option>
+                      <option value="09">September</option>
+                      <option value="10">Oktober</option>
+                      <option value="11">November</option>
+                      <option value="12">Desember</option>
+                    </select>
+                    <select id="filterReqYear" onchange="renderTicketingRequestTable()" class="h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold">
+                      <option value="ALL">Semua Tahun (2025-2080)</option>
+                      <option value="2025">2025</option><option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option><option value="2031">2031</option><option value="2032">2032</option><option value="2033">2033</option><option value="2034">2034</option><option value="2035">2035</option><option value="2036">2036</option><option value="2037">2037</option><option value="2038">2038</option><option value="2039">2039</option><option value="2040">2040</option><option value="2041">2041</option><option value="2042">2042</option><option value="2043">2043</option><option value="2044">2044</option><option value="2045">2045</option><option value="2046">2046</option><option value="2047">2047</option><option value="2048">2048</option><option value="2049">2049</option><option value="2050">2050</option><option value="2051">2051</option><option value="2052">2052</option><option value="2053">2053</option><option value="2054">2054</option><option value="2055">2055</option><option value="2056">2056</option><option value="2057">2057</option><option value="2058">2058</option><option value="2059">2059</option><option value="2060">2060</option><option value="2061">2061</option><option value="2062">2062</option><option value="2063">2063</option><option value="2064">2064</option><option value="2065">2065</option><option value="2066">2066</option><option value="2067">2067</option><option value="2068">2068</option><option value="2069">2069</option><option value="2070">2070</option><option value="2071">2071</option><option value="2072">2072</option><option value="2073">2073</option><option value="2074">2074</option><option value="2075">2075</option><option value="2076">2076</option><option value="2077">2077</option><option value="2078">2078</option><option value="2079">2079</option><option value="2080">2080</option>
+                    </select>
+                    <select id="filterReqStatus" onchange="renderTicketingRequestTable()" class="h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-bold">
                       <option value="ALL">Semua Status</option>
                       <option value="MENUNGGU ISSUED">⏳ Menunggu Proses</option>
                       <option value="SEDANG DIPESAN">🔄 Proses (Sedang Dipesan)</option>
                       <option value="SELESAI ISSUED">✓ Done (Sudah Dipesan)</option>
+                      <option value="REIMBURSE">💳 Reimburse Karyawan</option>
                       <option value="REFUND">💸 Ada Catatan Refund</option>
                     </select>
+                    <button type="button" onclick="exportHrTicketingRequestsExcel()" class="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 shrink-0" title="Download rekap permintaan tiket & reimburse ke Excel (.xlsx)">
+                      📊 Tarik Excel
+                    </button>
                   </div>
                 </div>
 
@@ -4422,9 +4513,14 @@
                   </select>
                   <input type="text" id="fasSearchInput" oninput="renderFasilitasViews()" placeholder="🔍 Cari nama, posisi, departemen..." class="h-9 px-3 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs w-56" />
                 </div>
-                <button type="button" id="fasSendKaBtn" id="fasSendAllToKaBtn" onclick="sendMonthlyNewHiresToKartuAkses()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow ga-only-fas-ket">
-                  🪪 Buat Surat Kartu Akses Bulan Ini (RAB &amp; Auto-Kirim ke Kartu Akses)
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="exportFasilitasExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow flex items-center gap-1.5" title="Tarik data fasilitas karyawan baru ke Excel (.xlsx)">
+                    📊 Tarik Data Excel
+                  </button>
+                  <button type="button" id="fasSendKaBtn" onclick="sendMonthlyNewHiresToKartuAkses()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow ga-only-fas-ket">
+                    🪪 Buat Surat Kartu Akses Bulan Ini (RAB &amp; Auto-Kirim ke Kartu Akses)
+                  </button>
+                </div>
               </div>
 
               <!-- Tabel FORM PERMINTAAN FASILITAS PEGAWAI BARU (Tanpa ATK + Kolom Keterangan sebelum Aksi) -->
@@ -4835,17 +4931,67 @@
       return String(a.id || '').localeCompare(String(b.id || ''));
     }
 
+    function sanitizePvrKeteranganText(rawText) {
+      let s = String(rawText || '').trim();
+      // Hapus awalan nomor baris nyasar seperti "1. ", "2. ", "1. [PESAWAT] ", "2. [HOTEL] "
+      s = s.replace(/^\d+\.\s*(?:\[(?:PESAWAT|HOTEL|KERETA|TAKSI|BUSWAY)\]\s*)?/i, '').trim();
+      return s;
+    }
+
+    function getRecordPrimaryPersonGroupKey(r) {
+      const names = extractAllPersonNamesFromRecord(r);
+      if (names.length > 0) {
+        return names.map(n => n.toLowerCase().trim()).join(' | ');
+      }
+      return String(r?.nama || '').replace(/\*[^*]+\*/g, '').replace(/\b(MR|MRS|MS|SDR|SDRI|BPK|IBU)\.?\s+/gi, '').trim().toLowerCase() || String(r?.id || '');
+    }
+
+    function sortPvrRecordsGroupedByPerson(items) {
+      if (!Array.isArray(items) || items.length <= 1) return Array.isArray(items) ? [...items] : [];
+      // Urutkan kronologis terlebih dahulu agar kemunculan pertama tiap orang sesuai tanggal paling awal
+      const chrono = [...items].sort(comparePvrRecordsByDate);
+      const groupOrder = [];
+      const groupMap = new Map();
+
+      chrono.forEach(item => {
+        const key = getRecordPrimaryPersonGroupKey(item);
+        if (!groupMap.has(key)) {
+          groupMap.set(key, []);
+          groupOrder.push(key);
+        }
+        groupMap.get(key).push(item);
+      });
+
+      // Gabungkan kembali semua pemesanan orang yang sama secara berurutan (misal: Mr. Angken tgl 10-11 & 11-12 menjadi No. 2 & 3 berurutan, baru orang berikutnya No. 4)
+      const grouped = [];
+      groupOrder.forEach(key => {
+        const personItems = groupMap.get(key) || [];
+        personItems.sort(comparePvrRecordsByDate);
+        grouped.push(...personItems);
+      });
+      return grouped;
+    }
+
+
     function extractAllPersonNamesFromRecord(r) {
       const names = [];
       const pushClean = (raw) => {
         const cleaned = toTitleCaseName(
           String(raw || '')
             .replace(/\*[^*]+\*/g, '')
-            .replace(/\b(MR|MRS|MS|SDR|SDRI|BPK|IBU)\.?\s+/gi, '')
+            .replace(/\b(MR|MRS|MS|TN|NY|SDR|SDRI|BPK|IBU)\.?\s+/gi, '')
+            .replace(/[^A-Za-z\s'.-]/g, ' ')
             .replace(/\s+/g, ' ')
             .trim()
         );
-        if (cleaned && !names.some(x => x.toLowerCase() === cleaned.toLowerCase())) {
+        if (!cleaned) return;
+        const normNew = cleaned.toLowerCase().replace(/[^a-z]/g, '');
+        if (!normNew) return;
+        const exists = names.some(x => {
+          const normOld = x.toLowerCase().replace(/[^a-z]/g, '');
+          return normOld === normNew || (normOld.length >= 6 && normNew.length >= 6 && (normOld.includes(normNew) || normNew.includes(normOld)));
+        });
+        if (!exists) {
           names.push(cleaned);
         }
       };
@@ -4854,6 +5000,12 @@
       }
       if (!names.length && r.nama) {
         String(r.nama).split(/[,;&]+/).forEach(part => pushClean(part));
+      }
+      if (!names.length && r.pvrKeterangan) {
+        const anMatch = String(r.pvrKeterangan).match(/a\/n\s+([\s\S]+?)(?=\s+(?:Garuda|Batik|Super|Citilink|Lion|Sriwijaya|Pelita|Wings|NAM|TransNusa|Singapore|Scoot|AirAsia|Malaysia|Hotel|Whiz|Santika|Swiss|Aston|Harris|Mercure|Novotel|Ibis|Citadines|BW|The\s+Alts|Favehotel|Aryaduta|Grand|Premiere|KAI|Bluebird|Grab|GoCar|tanggal|rute|\n|$))/i);
+        if (anMatch) {
+          anMatch[1].split(/[,;&]+/).forEach(part => pushClean(part));
+        }
       }
       return names;
     }
@@ -4891,10 +5043,18 @@
       else if (hasFlight) jenisText = 'tiket pesawat';
 
       const allNames = [];
-      sorted.forEach(r => {
+      const groupedForDesc = sortPvrRecordsGroupedByPerson(sorted);
+      groupedForDesc.forEach(r => {
         extractAllPersonNamesFromRecord(r).forEach(nm => {
-          if (!allNames.some(x => x.toLowerCase() === nm.toLowerCase())) {
+          const normNm = nm.toLowerCase().replace(/[^a-z]/g, '');
+          const alreadyIdx = allNames.findIndex(x => {
+            const normX = x.toLowerCase().replace(/[^a-z]/g, '');
+            return normX === normNm || (normX.length >= 6 && normNm.length >= 6 && (normX.includes(normNm) || normNm.includes(normX)));
+          });
+          if (alreadyIdx < 0) {
             allNames.push(nm);
+          } else if (nm.length > allNames[alreadyIdx].length) {
+            allNames[alreadyIdx] = nm;
           }
         });
       });
@@ -7100,6 +7260,13 @@ function initGaAccessGate() {
       }
       if (!sewaLvRecords.length) {
         sewaLvRecords = getDefaultSewa2026Records();
+      }
+      if (Array.isArray(records)) {
+        records.forEach(r => {
+          if (r && r.pvrKeterangan) {
+            r.pvrKeterangan = sanitizePvrKeteranganText(r.pvrKeterangan);
+          }
+        });
       }
       if (!fasilitasRecords.length) {
         fasilitasRecords = JSON.parse(JSON.stringify(DEFAULT_IMPORTED_FASILITAS));
@@ -15231,6 +15398,7 @@ function initGaAccessGate() {
       };
 
       if (editingRecordId) {
+        item.pvrKeterangan = sanitizePvrKeteranganText(item.pvrKeterangan);
         const idx = records.findIndex(r => r.id === editingRecordId);
         if (idx >= 0) records[idx] = item;
         editingRecordId = null;
@@ -15240,7 +15408,9 @@ function initGaAccessGate() {
         const rawKet = String(item.pvrKeterangan || '');
         const splitKetMatch = rawKet.match(/^1\.\s*\[(?:PESAWAT|HOTEL)\]\s*([\s\S]*?)\n\n2\.\s*\[(?:PESAWAT|HOTEL)\]\s*([\s\S]*)$/);
         if (splitKetMatch) {
-          item.pvrKeterangan = splitKetMatch[1].trim();
+          item.pvrKeterangan = sanitizePvrKeteranganText(splitKetMatch[1]);
+        } else {
+          item.pvrKeterangan = sanitizePvrKeteranganText(rawKet);
         }
         if (activeProcessingRequestId) {
           item.linkedRequestId = activeProcessingRequestId;
@@ -15859,7 +16029,8 @@ function initGaAccessGate() {
       }
 
       if (parsed.vendor === 'Tiket.com') {
-        const orderMatch = combined.match(/ORDER\s*ID\s*[:#\-]?\s*#?\s*(\d{7,15})\b/i);
+        const orderMatch = combined.match(/(?:ORDER\s*ID|ID\s*ORDER|NO\.?\s*ORDER|NO\.?\s*PESANAN)\s*[:#\-]?\s*#?\s*(\d{7,15})\b/i)
+          || combined.match(/\b(1\d{8,12})\b/);
         if (orderMatch) {
           parsed.invoice = orderMatch[1];
           parsed.receiptCode = orderMatch[1];
@@ -15871,7 +16042,8 @@ function initGaAccessGate() {
           const fallbackInv = combined.match(/\b(1\d{8,11})\b/);
           if (fallbackInv) parsed.invoice = fallbackInv[1];
         }
-        const rec19LabelMatch = combined.match(/(?:NUMBER|NOMOR|RECEIPT)\s*[:#\-]?\s*#?\s*(\d{19})\b/i) || combined.match(/#?\b(\d{19})\b/);
+        const rec19LabelMatch = combined.match(/(?:NUMBER|NOMOR|RECEIPT(?:\s*NO|\s*NUMBER)?)\s*[:#\-]?\s*#?\s*(\d{19})\b/i)
+          || combined.match(/#?\b(\d{19})\b/);
         if (rec19LabelMatch) parsed.receiptCode = rec19LabelMatch[1];
       }
 
@@ -15915,7 +16087,7 @@ function initGaAccessGate() {
         }
       }
 
-      const receiptPayMatch = combined.match(/(?:PAYMENT\s*AMOUNT|JUMLAH\s*PEMBAYARAN|TOTAL\s*PAYMENT|TOTAL\s*PEMBAYARAN|AMOUNT\s*PAID|TOTAL\s*BAYAR)\s*[:\-]?\s*(?:RP\.?|IDR)?\s*([\d]{1,3}(?:[.,]\d{3})+)/i);
+      const receiptPayMatch = combined.match(/(?:PAYMENT\s*AMOUNT|JUMLAH\s*PEMBAYARAN|TOTAL\s*PAYMENT|TOTAL\s*PEMBAYARAN|AMOUNT\s*PAID|TOTAL\s*BAYAR|GRAND\s*TOTAL|TOTAL\s*HARGA)\s*[:\-]?\s*(?:RP\.?|IDR)?\s*([\d]{1,3}(?:[.,]\d{3})+)/i);
       if (receiptPayMatch) {
         parsed.nominal = Number(receiptPayMatch[1].replace(/[^\d]/g, '')) || 0;
       } else {
@@ -17793,14 +17965,15 @@ function initGaAccessGate() {
       if (!getElVal('pvrSignReviewer')) setElVal('pvrSignReviewer', 'Eunike Priskila');
       if (!getElVal('pvrSignApprover')) setElVal('pvrSignApprover', 'Tony');
 
-      const ptItems = records
-        .filter(r => isRecordAvailableInPvrQueue(r, pt, vFilter, sFilter, dFilter))
-        .sort(comparePvrRecordsByDate);
+      const ptItems = sortPvrRecordsGroupedByPerson(
+        records.filter(r => isRecordAvailableInPvrQueue(r, pt, vFilter, sFilter, dFilter))
+      );
 
-      const activeItems = (pvrFilterBySelectionOnly
-        ? ptItems.filter(r => selectedPvrRecordIds.has(r.id))
-        : ptItems
-      ).sort(comparePvrRecordsByDate);
+      const activeItems = sortPvrRecordsGroupedByPerson(
+        pvrFilterBySelectionOnly
+          ? ptItems.filter(r => selectedPvrRecordIds.has(r.id))
+          : ptItems
+      );
 
       setElText('pvrActiveItemCount', activeItems.length);
       const selBox = getEl('pvrSelectableItemsBox');
@@ -17851,8 +18024,8 @@ function initGaAccessGate() {
           return `
           <tr data-rec-id="${escapeHtml(r.id)}" data-total="${lineTotal}">
             <td class="text-center">${idx + 1}</td>
-            <td contenteditable="true" class="whitespace-pre-line">${escapeHtml(r.pvrKeterangan || `${r.invoice} - Biaya ${r.jenis} a/n ${r.nama} (${r.rute})
-Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? ' (' + r.perdinDetail + ')' : '') : r.keperluan}`)}${r.rabBudgetId ? `
+            <td contenteditable="true" class="whitespace-pre-line">${escapeHtml(sanitizePvrKeteranganText(r.pvrKeterangan || `${r.invoice} - Biaya ${r.jenis} a/n ${r.nama} (${r.rute})
+Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? ' (' + r.perdinDetail + ')' : '') : r.keperluan}`))}${r.rabBudgetId ? `
 [Mata Budget RAB: ${escapeHtml(r.rabBudgetId)}${r.rabBudgetLabel ? ' - ' + escapeHtml(r.rabBudgetLabel) : ''}]` : ''}</td>
             <td class="text-center pvr-line-qty" contenteditable="true" oninput="onPvrLineCellInput(this, 'qty')" onblur="onPvrLineQtyOrPriceBlur(this, 'qty')">${qty}</td>
             <td class="text-right pvr-line-price" contenteditable="true" oninput="onPvrLineCellInput(this, 'price')" onblur="onPvrLineQtyOrPriceBlur(this, 'price')">${formatRupiahPvr(unitPrice)}</td>
@@ -17938,13 +18111,14 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       const vFilter = getElVal('pvrVendorFilter', 'ALL');
       const sFilter = getElVal('pvrStatusFilter', 'UNPAID');
       const dFilter = getElVal('pvrDivisiFilter', 'ALL');
-      const ptItems = records
-        .filter(r => isRecordAvailableInPvrQueue(r, pt, vFilter, sFilter, dFilter))
-        .sort(comparePvrRecordsByDate);
-      return (pvrFilterBySelectionOnly
-        ? ptItems.filter(r => selectedPvrRecordIds.has(r.id))
-        : ptItems
-      ).sort(comparePvrRecordsByDate);
+      const ptItems = sortPvrRecordsGroupedByPerson(
+        records.filter(r => isRecordAvailableInPvrQueue(r, pt, vFilter, sFilter, dFilter))
+      );
+      return sortPvrRecordsGroupedByPerson(
+        pvrFilterBySelectionOnly
+          ? ptItems.filter(r => selectedPvrRecordIds.has(r.id))
+          : ptItems
+      );
     }
 
     function syncPvrMetaInputs(activeItemsOverride = null) {
@@ -18889,10 +19063,10 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       });
 
       Object.values(tickGroups).forEach(g => {
-        const sorted = [...g.items].sort(comparePvrRecordsByDate);
+        const sorted = sortPvrRecordsGroupedByPerson(g.items);
         const lines = sorted.map(it => {
           const { qty, unitPrice, adjustment, lineTotal } = computeRecordPvrBreakdown(it);
-          const ket = (it.pvrKeterangan || `${it.invoice} - Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
+          const ket = sanitizePvrKeteranganText(it.pvrKeterangan || `${it.invoice} - Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
 Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ? ' (' + it.perdinDetail + ')' : '') : it.keperluan}`) +
             (it.rabBudgetId ? `\n[Mata Budget RAB: ${it.rabBudgetId}${it.rabBudgetLabel ? ' - ' + it.rabBudgetLabel : ''}]` : '');
           return { keterangan: ket, qty, unitPrice, adjustment, lineTotal };
@@ -19537,14 +19711,14 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       for (const ptRaw of ptList) {
         const pt = String(ptRaw || 'GEL').toUpperCase();
         const isSingleCurrentPt = ptList.length === 1 && pt === String(getElVal('pvrPtSelect', pt)).toUpperCase();
-        const items = records.filter(r =>
+        const items = sortPvrRecordsGroupedByPerson(records.filter(r =>
           r.pt === pt &&
           (pvrFilterBySelectionOnly ? selectedPvrRecordIds.has(r.id) : r.statusBayar !== 'PAID')
-        ).sort(comparePvrRecordsByDate);
+        ));
 
         const lines = items.map(it => {
           const { qty, unitPrice, adjustment, lineTotal } = computeRecordPvrBreakdown(it);
-          const ket = (it.pvrKeterangan || `${it.invoice} - Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
+          const ket = sanitizePvrKeteranganText(it.pvrKeterangan || `${it.invoice} - Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
 Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ? ' (' + it.perdinDetail + ')' : '') : it.keperluan}`) +
             (it.rabBudgetId ? `\n[Mata Budget RAB: ${it.rabBudgetId}${it.rabBudgetLabel ? ' - ' + it.rabBudgetLabel : ''}]` : '');
           return { keterangan: ket, qty, unitPrice, adjustment, lineTotal };
@@ -19647,10 +19821,10 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         logoIdByPt[pt] = wb.addImage({ base64: logoObj.base64, extension: logoObj.extension });
       }
 
-      const sorted = [...batch.items].sort(comparePvrRecordsByDate);
+      const sorted = sortPvrRecordsGroupedByPerson(batch.items);
       const lines = sorted.map(it => {
         const { qty, unitPrice, adjustment, lineTotal } = computeRecordPvrBreakdown(it);
-        const ket = (it.pvrKeterangan || `${it.invoice} - Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
+        const ket = sanitizePvrKeteranganText(it.pvrKeterangan || `${it.invoice} - Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
 Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ? ' (' + it.perdinDetail + ')' : '') : it.keperluan}`) +
           (it.rabBudgetId ? `\n[Mata Budget RAB: ${it.rabBudgetId}${it.rabBudgetLabel ? ' - ' + it.rabBudgetLabel : ''}]` : '');
         return { keterangan: ket, qty, unitPrice, adjustment, lineTotal };
@@ -20131,6 +20305,41 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       })).filter(p => p.nama.length > 0);
     }
 
+    async function replaceRequestAttachmentAt(idx, files) {
+      if (!files || !files.length || !currentReqAttachments[idx]) return;
+      const f = files[0];
+      const kind = currentReqAttachments[idx].kind || 'SURAT';
+      const [rawText, storedDataUrl] = await Promise.all([
+        extractTextFromPdfFile(f),
+        readFileAsStoredDataUrl(f)
+      ]);
+      const upper = String(rawText || '').toUpperCase();
+      const nikMatch = upper.match(/\b(\d{16})\b/);
+      const extractedNik = nikMatch ? nikMatch[1] : '';
+      const parsedDoc = parseTravelPdfText(rawText, f.name);
+      const extractedName = parsedDoc.passengers?.[0]?.name || '';
+      const extractedPt = parsedDoc.pt || '';
+      const infoSummary = [extractedName, extractedNik ? `NIK ${extractedNik}` : '', extractedPt].filter(Boolean).join(' • ');
+      currentReqAttachments[idx] = {
+        ...currentReqAttachments[idx],
+        fileName: f.name,
+        extractedInfo: infoSummary,
+        dataUrl: storedDataUrl
+      };
+      if (kind === 'KTP' && (extractedNik || extractedName)) {
+        upsertKtpRecordFromScan({
+          nik: extractedNik,
+          nama: extractedName,
+          gender: /PEREMPUAN|WANITA/i.test(upper) ? 'PEREMPUAN' : 'LAKI-LAKI',
+          pt: extractedPt || 'GEL',
+          role: parsedDoc.passengers?.[0]?.role || '',
+          photoDataUrl: storedDataUrl
+        });
+      }
+      renderRequestAttachmentsList();
+      showToast(`Lampiran ${kind} berhasil diganti dengan ${f.name}!`, 'success');
+    }
+
     function renderRequestAttachmentsList() {
       const box = getEl('reqAttachmentsPreviewList');
       setElText('reqUploadStatusBadge', `${currentReqAttachments.length} Lampiran`);
@@ -20142,8 +20351,12 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
             <span class="font-bold text-slate-800 truncate">${escapeHtml(att.fileName)}</span>
             ${att.extractedInfo ? `<span class="text-[10px] text-emerald-700 font-semibold truncate">(${escapeHtml(att.extractedInfo)})</span>` : ''}
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center gap-1 shrink-0">
             ${att.dataUrl ? `<button type="button" onclick="openStoredDocumentPreview(currentReqAttachments[${idx}].dataUrl, currentReqAttachments[${idx}].fileName)" class="px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-black">👁️ Preview</button>` : ''}
+            <label class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black cursor-pointer" title="Upload ulang jika salah file">
+              ↻ Ganti
+              <input type="file" accept="application/pdf,.pdf,image/*" onchange="replaceRequestAttachmentAt(${idx}, this.files); this.value='';" class="hidden" />
+            </label>
             <button type="button" onclick="currentReqAttachments.splice(${idx}, 1); renderRequestAttachmentsList();" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-black">✕</button>
           </div>
         </div>
@@ -20190,10 +20403,14 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         if (parsedDoc.departDate) setElVal('reqDepartDate', parsedDoc.departDate);
         if (parsedDoc.returnDate) setElVal('reqReturnDate', parsedDoc.returnDate);
 
-        if (/CUTI\s*PERIODE/i.test(upper)) setElVal('reqKebutuhan', 'Cuti Periode');
-        else if (/CUTI\s*ROSTER|CUTI/i.test(upper)) setElVal('reqKebutuhan', 'Cuti Roster');
-        else if (/RESIGN|PENGUNDURAN\s*DIRI/i.test(upper)) setElVal('reqKebutuhan', 'Resign');
-        else if (/PERDIN|PERJALANAN\s*DINAS|SURAT\s*TUGAS/i.test(upper)) setElVal('reqKebutuhan', 'Perdin');
+        if (/CUTI\s*KHUSUS/i.test(upper)) { setElVal('reqKebutuhan', 'Cuti Khusus'); onReqKebutuhanChange(); }
+        else if (/CUTI\s*ROSTER|CUTI/i.test(upper)) { setElVal('reqKebutuhan', 'Cuti Roster'); onReqKebutuhanChange(); }
+        else if (/RESIGN|PENGUNDURAN\s*DIRI/i.test(upper)) { setElVal('reqKebutuhan', 'Resign'); onReqKebutuhanChange(); }
+        else if (/PERDIN|PERJALANAN\s*DINAS|SURAT\s*TUGAS/i.test(upper)) { setElVal('reqKebutuhan', 'Perdin'); onReqKebutuhanChange(); }
+
+        if ((kind === 'ETICKET_REIMBURSE' || kind === 'BUKTI_BAYAR') && parsedDoc.nominal > 0 && !Number(getElVal('reqReimbNominal', '0'))) {
+          setElVal('reqReimbNominal', String(parsedDoc.nominal));
+        }
 
         if (kind === 'KTP' && (extractedNik || extractedName)) {
           upsertKtpRecordFromScan({
@@ -20239,9 +20456,10 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           }
         }
 
-        const infoSummary = [extractedName, extractedNik ? `NIK ${extractedNik}` : '', extractedJabatan, extractedPt].filter(Boolean).join(' • ');
+        const kindLabels = { KTP: 'KTP', SURAT: 'SURAT PERDIN/CUTI', ETICKET_REIMBURSE: 'E-TICKET/HOTEL', BUKTI_BAYAR: 'BUKTI BAYAR' };
+        const infoSummary = [extractedName, extractedNik ? `NIK ${extractedNik}` : '', parsedDoc.nominal > 0 && kind !== 'KTP' ? formatRupiah(parsedDoc.nominal) : '', extractedPt].filter(Boolean).join(' • ');
         currentReqAttachments.push({
-          kind: kind === 'KTP' ? 'KTP' : 'SURAT',
+          kind: kindLabels[kind] || kind || 'SURAT',
           fileName: f.name,
           extractedInfo: infoSummary,
           dataUrl: storedDataUrl
@@ -20353,14 +20571,31 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
     }
 
     function onReqKebutuhanChange() {
-      const isPerdin = getElVal('reqKebutuhan', 'Cuti Roster') === 'Perdin';
+      const keb = getElVal('reqKebutuhan', 'Cuti Roster');
+      const needsDetail = ['Perdin', 'Cuti Khusus', 'Lain-lain'].includes(keb);
       const box = getEl('reqPerdinDetailBox');
       const inp = getEl('reqPerdinDetail');
-      if (box) box.classList.toggle('hidden', !isPerdin);
-      if (inp) {
-        inp.required = isPerdin;
-        if (!isPerdin) inp.value = '';
+      const lbl = getEl('lblReqPerdinDetail');
+      if (box) box.classList.toggle('hidden', !needsDetail);
+      if (lbl) {
+        if (keb === 'Perdin') lbl.textContent = 'Keterangan / Tujuan Aktivitas Perjalanan Dinas (Wajib untuk Perdin) *';
+        else if (keb === 'Cuti Khusus') lbl.textContent = 'Keterangan Alasan Cuti Khusus (Misal: Menikah, Keluarga Inti Meninggal, Melahirkan, dll.) *';
+        else if (keb === 'Lain-lain') lbl.textContent = 'Keterangan Detail Kebutuhan Lain-lain (Wajib diisi) *';
       }
+      if (inp) {
+        inp.required = needsDetail;
+        if (!needsDetail) inp.value = '';
+      }
+    }
+
+    function onReqReimburseToggle() {
+      const isReimb = Boolean(getEl('reqIsReimburseCheck')?.checked);
+      const box = getEl('reqReimburseDetailBox');
+      if (box) box.classList.toggle('hidden', !isReimb);
+      ['reqReimbBankName', 'reqReimbRekNo', 'reqReimbRekName', 'reqReimbNominal'].forEach(id => {
+        const el = getEl(id);
+        if (el) el.required = isReimb;
+      });
     }
 
     function onBookingKeperluanChange(shouldRefresh = true) {
@@ -20386,8 +20621,15 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       setElVal('reqRefundStatus', 'TIDAK ADA REFUND');
       setElVal('reqRefundNote', '');
       setElVal('reqJenisLayanan', 'FLIGHT');
+      setElVal('reqFlightTimePref', 'Fleksibel (Bebas)');
       setElVal('reqHotelName', '');
       setElVal('reqHotelRoomSpec', '');
+      if (getEl('reqIsReimburseCheck')) getEl('reqIsReimburseCheck').checked = false;
+      setElVal('reqReimbBankName', '');
+      setElVal('reqReimbRekNo', '');
+      setElVal('reqReimbRekName', '');
+      setElVal('reqReimbNominal', '');
+      onReqReimburseToggle();
       getEl('reqEditingModeBadge')?.classList.add('hidden');
       getEl('reqCancelEditBtn')?.classList.add('hidden');
       setElText('reqSubmitBtn', '✓ Simpan Permintaan ke Antrian GA HO');
@@ -20415,7 +20657,9 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       const j = getElVal('reqJenisLayanan', 'FLIGHT');
       const inpTujuan = getEl('reqTujuan');
       const hotelBox = getEl('reqHotelExtraBox');
+      const timeCol = getEl('reqFlightTimePrefCol');
       if (hotelBox) hotelBox.classList.toggle('hidden', !(j === 'HOTEL' || j === 'FLIGHT_HOTEL'));
+      if (timeCol) timeCol.classList.toggle('hidden', j === 'HOTEL');
 
       if (j === 'HOTEL') {
         setElText('lblReqTujuan', 'Kota / Wilayah Tujuan Menginap *');
@@ -20451,9 +20695,11 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       setElVal('reqEditingId', req.id);
       setElVal('reqJenisLayanan', req.jenisLayanan || 'FLIGHT');
       onReqJenisLayananChange();
+      setElVal('reqFlightTimePref', req.flightTimePref || 'Fleksibel (Bebas)');
       setElVal('reqHotelName', req.hotelName || '');
       setElVal('reqHotelRoomSpec', req.hotelRoomSpec || '');
-      setElVal('reqKebutuhan', req.kebutuhan || 'Cuti Roster');
+      const kebNorm = req.kebutuhan === 'Cuti Periode' ? 'Cuti Khusus' : (req.kebutuhan || 'Cuti Roster');
+      setElVal('reqKebutuhan', kebNorm);
       onReqKebutuhanChange();
       setElVal('reqPerdinDetail', req.perdinDetail || '');
       setElVal('reqTujuan', req.tujuan || '');
@@ -20461,6 +20707,12 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       setElVal('reqPic', req.pic || '');
       setElVal('reqDepartDate', req.departDate || getTodayIso());
       setElVal('reqReturnDate', req.returnDate || '');
+      if (getEl('reqIsReimburseCheck')) getEl('reqIsReimburseCheck').checked = Boolean(req.isReimburse);
+      setElVal('reqReimbBankName', req.reimbBankName || '');
+      setElVal('reqReimbRekNo', req.reimbRekNo || '');
+      setElVal('reqReimbRekName', req.reimbRekName || '');
+      setElVal('reqReimbNominal', req.reimbNominal ? String(req.reimbNominal) : '');
+      onReqReimburseToggle();
       setElVal('reqRefundStatus', req.refundStatus || 'TIDAK ADA REFUND');
       setElVal('reqRefundNote', req.refundNote || '');
 
@@ -20494,9 +20746,20 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       }
       const kebutuhanVal = getElVal('reqKebutuhan', 'Cuti Roster');
       const perdinDetailVal = getElVal('reqPerdinDetail', '').trim();
-      if (kebutuhanVal === 'Perdin' && !perdinDetailVal) {
-        showToast('Isi Keterangan / Tujuan Aktivitas Perjalanan Dinas terlebih dahulu.', 'warning');
+      const needsDetail = ['Perdin', 'Cuti Khusus', 'Lain-lain'].includes(kebutuhanVal);
+      if (needsDetail && !perdinDetailVal) {
+        showToast(`Isi Keterangan / Detail untuk ${kebutuhanVal} terlebih dahulu.`, 'warning');
         getEl('reqPerdinDetail')?.focus();
+        return;
+      }
+
+      const isReimburse = Boolean(getEl('reqIsReimburseCheck')?.checked);
+      const reimbBankName = isReimburse ? getElVal('reqReimbBankName', '').trim().toUpperCase() : '';
+      const reimbRekNo = isReimburse ? getElVal('reqReimbRekNo', '').trim() : '';
+      const reimbRekName = isReimburse ? getElVal('reqReimbRekName', '').trim().toUpperCase() : '';
+      const reimbNominal = isReimburse ? (Number(getElVal('reqReimbNominal', '0')) || 0) : 0;
+      if (isReimburse && (!reimbBankName || !reimbRekNo || !reimbRekName || reimbNominal <= 0)) {
+        showToast('Lengkapi Nama Bank, No. Rekening, Nama Pemilik Rekening, dan Nominal Reimbursement!', 'warning');
         return;
       }
 
@@ -20514,6 +20777,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
 
       const editingId = getElVal('reqEditingId', '').trim();
       const jenisLayananVal = getElVal('reqJenisLayanan', 'FLIGHT');
+      const flightTimePrefVal = jenisLayananVal === 'HOTEL' ? '' : getElVal('reqFlightTimePref', 'Fleksibel (Bebas)');
       const hotelNameVal = getElVal('reqHotelName', '').trim();
       const hotelRoomSpecVal = getElVal('reqHotelRoomSpec', '').trim();
       const refundStatus = getElVal('reqRefundStatus', 'TIDAK ADA REFUND');
@@ -20528,10 +20792,11 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
             ...prev,
             siteOrigin: prev.siteOrigin || editorIdent.originUnit,
             jenisLayanan: jenisLayananVal,
+            flightTimePref: flightTimePrefVal,
             hotelName: (jenisLayananVal === 'HOTEL' || jenisLayananVal === 'FLIGHT_HOTEL') ? hotelNameVal : '',
             hotelRoomSpec: (jenisLayananVal === 'HOTEL' || jenisLayananVal === 'FLIGHT_HOTEL') ? hotelRoomSpecVal : '',
             kebutuhan: kebutuhanVal,
-            perdinDetail: kebutuhanVal === 'Perdin' ? perdinDetailVal : '',
+            perdinDetail: needsDetail ? perdinDetailVal : '',
             tujuan: getElVal('reqTujuan', '').trim().toUpperCase(),
             pic: prev.pic || editorIdent.picDisplay,
             lastEditedBy: `${editorIdent.picDisplay} (${new Date().toLocaleString('id-ID')})`,
@@ -20539,6 +20804,11 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
             returnDate: getElVal('reqReturnDate', ''),
             participants,
             attachments: [...currentReqAttachments],
+            isReimburse,
+            reimbBankName,
+            reimbRekNo,
+            reimbRekName,
+            reimbNominal,
             refundStatus,
             refundNote,
             _updatedAt: Date.now()
@@ -20546,7 +20816,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           saveStorage();
           renderTicketingRequestTable();
           resetTicketingRequestForm();
-          showToast('Perubahan permintaan tiket berhasil disimpan & tersinkron!', 'success');
+          showToast('Perubahan permintaan tiket & lampiran berhasil disimpan!', 'success');
           return;
         }
       }
@@ -20561,16 +20831,22 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         submittedByRole: creatorIdent.role,
         createdByStaff: creatorIdent.staffName,
         jenisLayanan: jenisLayananVal,
+        flightTimePref: flightTimePrefVal,
         hotelName: (jenisLayananVal === 'HOTEL' || jenisLayananVal === 'FLIGHT_HOTEL') ? hotelNameVal : '',
         hotelRoomSpec: (jenisLayananVal === 'HOTEL' || jenisLayananVal === 'FLIGHT_HOTEL') ? hotelRoomSpecVal : '',
         kebutuhan: kebutuhanVal,
-        perdinDetail: kebutuhanVal === 'Perdin' ? perdinDetailVal : '',
+        perdinDetail: needsDetail ? perdinDetailVal : '',
         tujuan: getElVal('reqTujuan', '').trim().toUpperCase(),
         pic: creatorIdent.picDisplay,
         departDate: getElVal('reqDepartDate', getTodayIso()),
         returnDate: getElVal('reqReturnDate', ''),
         participants,
         attachments: [...currentReqAttachments],
+        isReimburse,
+        reimbBankName,
+        reimbRekNo,
+        reimbRekName,
+        reimbNominal,
         issuedDocs: [],
         issuedSummary: null,
         refundStatus,
@@ -20686,15 +20962,258 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       });
     }
 
+
+    function getFilteredTicketingRequests() {
+      const isScopedSite = (currentAccessRole === 'SITE_USER' || currentAccessRole === 'HRD_SITE') && currentSiteScope && currentSiteScope !== 'ALL';
+      const filterMonth = getElVal('filterReqMonth', 'ALL');
+      const filterYear = getElVal('filterReqYear', 'ALL');
+      const filterStatus = getElVal('filterReqStatus', 'ALL');
+
+      return (Array.isArray(ticketingRequests) ? ticketingRequests : []).filter(r => {
+        const refDate = String(r.departDate || r.createdAt || '').slice(0, 10);
+        if (filterYear !== 'ALL' && refDate.slice(0, 4) !== filterYear) return false;
+        if (filterMonth !== 'ALL' && refDate.slice(5, 7) !== filterMonth) return false;
+        if (filterStatus === 'REIMBURSE') {
+          if (!r.isReimburse) return false;
+        } else if (filterStatus === 'REFUND') {
+          const hasRef = (r.refundStatus && r.refundStatus !== 'TIDAK ADA REFUND') || Boolean(r.refundNote);
+          if (!hasRef) return false;
+        } else if (filterStatus !== 'ALL' && r.status !== filterStatus) {
+          return false;
+        }
+        if (isScopedSite) {
+          const scopeUpper = String(currentSiteScope).toUpperCase();
+          const dispUpper = String(window.currentSiteDisplayName || '').toUpperCase();
+          const rScope = String(r.siteScope || '').toUpperCase();
+          const rOrigin = String(r.siteOrigin || '').toUpperCase();
+          return rScope === scopeUpper || (dispUpper && rOrigin.includes(dispUpper)) || rOrigin.includes(scopeUpper);
+        }
+        return true;
+      });
+    }
+
+    async function exportHrTicketingRequestsExcel() {
+      const list = getFilteredTicketingRequests();
+      if (!list.length) {
+        showToast('Tidak ada data permintaan tiket yang sesuai filter untuk ditarik ke Excel.', 'warning');
+        return;
+      }
+      const fMonth = getElVal('filterReqMonth', 'ALL');
+      const fYear = getElVal('filterReqYear', 'ALL');
+      const scopeTag = (currentAccessRole === 'HRD_SITE' && currentSiteScope && currentSiteScope !== 'ALL')
+        ? currentSiteScope
+        : (currentAccessRole === 'HRD_USER' ? 'HRD_HO' : 'ALL');
+      const periodTag = `${fMonth === 'ALL' ? 'ALL' : fMonth}-${fYear === 'ALL' ? 'ALL' : fYear}`;
+      const fileName = `Rekap_Permintaan_Tiket_${scopeTag}_${periodTag}.xlsx`;
+
+      const rows = [];
+      let no = 1;
+      list.forEach(req => {
+        const linkedRecs = findLinkedBookingRecordsForRequest(req);
+        const issuedDocs = Array.isArray(req.issuedDocs) ? req.issuedDocs : [];
+        const isDone = req.status === 'SELESAI ISSUED' || linkedRecs.length > 0 || issuedDocs.length > 0;
+        const statusLabel = isDone ? 'DONE (SUDAH DIPESAN)' : (req.status === 'SEDANG DIPESAN' ? 'PROSES (SEDANG DIPESAN)' : 'MENUNGGU PROSES GA HO');
+        const svcMeta = getReqServiceBadgeMeta(req.jenisLayanan);
+        const issuedInfo = linkedRecs.map(rec =>
+          rec.jenis === 'HOTEL'
+            ? `${rec.maskapaiHotel || 'Hotel'} (${rec.flightNo || '-'}, ${rec.pnr || '1'} Malam)`
+            : `${rec.maskapaiHotel || ''} ${rec.flightNo || ''} | PNR: ${rec.pnr || '-'} | ${rec.rute || ''}`
+        ).join('; ') || issuedDocs.map(d => d.summary || d.fileName).join('; ') || '-';
+
+        const paxList = Array.isArray(req.participants) && req.participants.length ? req.participants : [{}];
+        paxList.forEach(p => {
+          rows.push({
+            no: no++,
+            tglPengajuan: req.createdAt || '-',
+            unitAsal: req.siteOrigin || '-',
+            picPemohon: req.pic || '-',
+            layanan: svcMeta.label,
+            waktuPenerbangan: req.jenisLayanan === 'HOTEL' ? '-' : (req.flightTimePref || 'Fleksibel (Bebas)'),
+            kebutuhan: req.kebutuhan || '-',
+            keteranganDetail: req.perdinDetail || req.hotelName || '-',
+            tujuanRute: req.tujuan || '-',
+            tglBerangkat: req.departDate || '-',
+            tglPulang: req.returnDate || '-',
+            ptPeserta: p.pt || 'GEL',
+            namaPeserta: `${p.title || 'Mr.'} ${p.nama || '-'}`.trim(),
+            nikKtp: p.nik || '-',
+            jabatan: p.jabatan || '-',
+            tipePengajuan: req.isReimburse ? 'Reimburse Karyawan' : 'Order via GA HO',
+            bankReimburse: req.isReimburse ? (req.reimbBankName || '-') : '-',
+            noRekReimburse: req.isReimburse ? (req.reimbRekNo || '-') : '-',
+            namaRekReimburse: req.isReimburse ? (req.reimbRekName || '-') : '-',
+            nominalReimburse: req.isReimburse ? (Number(req.reimbNominal) || 0) : 0,
+            statusProses: statusLabel,
+            infoIssuedGa: issuedInfo,
+            statusRefund: req.refundStatus || 'TIDAK ADA REFUND',
+            catatanRefund: req.refundNote || '-'
+          });
+        });
+      });
+
+      if (typeof ExcelJS !== 'undefined') {
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet('Permintaan Tiket HRD');
+        ws.mergeCells('A1:X1');
+        ws.getCell('A1').value = `REKAP PERMINTAAN TIKET, HOTEL & REIMBURSEMENT (${scopeTag})`;
+        ws.getCell('A1').font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FF1E3A8A' } };
+        ws.getCell('A1').alignment = { vertical: 'middle', horizontal: 'left' };
+        ws.getRow(1).height = 24;
+
+        const headers = [
+          'NO', 'TGL PENGAJUAN', 'UNIT / ASAL', 'PIC PEMOHON', 'LAYANAN', 'REQ WAKTU TERBANG',
+          'KEBUTUHAN', 'KETERANGAN / DETAIL', 'TUJUAN / RUTE', 'TGL BERANGKAT', 'TGL PULANG',
+          'ENTITAS PT', 'NAMA PESERTA', 'NIK KTP', 'JABATAN', 'TIPE PENGAJUAN',
+          'BANK REIMBURSE', 'NO. REKENING', 'A/N REKENING', 'NOMINAL REIMBURSE (RP)',
+          'STATUS PROSES GA', 'DETAIL E-TICKET / HOTEL ISSUED', 'STATUS REFUND', 'CATATAN REFUND'
+        ];
+        const hdrRow = ws.getRow(3);
+        hdrRow.values = headers;
+        hdrRow.height = 24;
+        hdrRow.eachCell(cell => {
+          cell.font = { name: 'Arial', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E40AF' } };
+          cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+          cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+        });
+
+        rows.forEach((r, idx) => {
+          const row = ws.getRow(4 + idx);
+          row.values = [
+            r.no, r.tglPengajuan, r.unitAsal, r.picPemohon, r.layanan, r.waktuPenerbangan,
+            r.kebutuhan, r.keteranganDetail, r.tujuanRute, r.tglBerangkat, r.tglPulang,
+            r.ptPeserta, r.namaPeserta, r.nikKtp, r.jabatan, r.tipePengajuan,
+            r.bankReimburse, r.noRekReimburse, r.namaRekReimburse, r.nominalReimburse,
+            r.statusProses, r.infoIssuedGa, r.statusRefund, r.catatanRefund
+          ];
+          row.eachCell((cell, colNum) => {
+            cell.font = { name: 'Arial', size: 9.5 };
+            cell.alignment = { vertical: 'middle', horizontal: colNum === 1 ? 'center' : (colNum === 20 ? 'right' : 'left'), wrapText: true };
+            if (colNum === 20) cell.numFmt = '#,##0';
+            cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+          });
+        });
+
+        ws.columns = [
+          { width: 6 }, { width: 14 }, { width: 22 }, { width: 22 }, { width: 16 }, { width: 20 },
+          { width: 16 }, { width: 28 }, { width: 22 }, { width: 14 }, { width: 14 },
+          { width: 12 }, { width: 26 }, { width: 19 }, { width: 22 }, { width: 18 },
+          { width: 16 }, { width: 18 }, { width: 24 }, { width: 20 },
+          { width: 22 }, { width: 32 }, { width: 18 }, { width: 26 }
+        ];
+
+        const buf = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        a.click();
+        showToast(`Berhasil menarik ${rows.length} baris data ke ${fileName}!`, 'success');
+        return;
+      }
+
+      if (typeof XLSX !== 'undefined') {
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Permintaan Tiket HRD');
+        XLSX.writeFile(wb, fileName);
+        showToast(`Berhasil menarik ${rows.length} baris data ke ${fileName}!`, 'success');
+      }
+    }
+
+    async function exportFasilitasExcel() {
+      const mFilter = getElVal('fasMonthFilter', 'ALL');
+      const yFilter = getElVal('fasYearFilter', 'ALL');
+      const q = (getElVal('fasSearchInput', '') || '').trim().toLowerCase();
+      const filtered = (Array.isArray(fasilitasRecords) ? fasilitasRecords : []).filter(f => {
+        const joinIso = String(f.tglMulai || '').slice(0, 10);
+        if (yFilter !== 'ALL' && joinIso.slice(0, 4) !== yFilter) return false;
+        if (mFilter !== 'ALL' && joinIso.slice(5, 7) !== mFilter) return false;
+        if (q) {
+          const hay = `${f.nama || ''} ${f.posisi || ''} ${f.level || ''} ${f.departemen || ''} ${f.kantorPt || ''} ${f.nik || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        showToast('Tidak ada data fasilitas karyawan baru yang sesuai filter untuk ditarik ke Excel.', 'warning');
+        return;
+      }
+
+      const fileName = `Data_Fasilitas_Karyawan_Baru_${mFilter === 'ALL' ? 'ALL' : mFilter}-${yFilter === 'ALL' ? 'ALL' : yFilter}.xlsx`;
+      if (typeof ExcelJS !== 'undefined') {
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet('Fasilitas Karyawan Baru');
+        ws.mergeCells('A1:L1');
+        ws.getCell('A1').value = 'FORM PERMINTAAN FASILITAS PEGAWAI BARU / REPLACEMENT — PT GLOBAL ENERGI LESTARI';
+        ws.getCell('A1').font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FF0F172A' } };
+        ws.getRow(1).height = 24;
+
+        const hdrRow = ws.getRow(3);
+        hdrRow.values = ['NO', 'NAMA PEGAWAI', 'NIK KTP', 'POSISI', 'LEVEL', 'DEPARTEMEN', 'KANTOR / ANAK USAHA', 'TGL. MULAI KERJA', 'BARU / REPL.', 'LAPTOP', 'KARTU AKSES', 'STATUS KTP'];
+        hdrRow.height = 22;
+        hdrRow.eachCell(cell => {
+          cell.font = { name: 'Arial', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0284C7' } };
+          cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+          cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+        });
+
+        filtered.forEach((f, idx) => {
+          const row = ws.getRow(4 + idx);
+          row.values = [
+            idx + 1,
+            f.nama || '-',
+            f.nik || '-',
+            f.posisi || '-',
+            f.level || '-',
+            f.departemen || '-',
+            f.kantorPt || '-',
+            f.tglMulai || '-',
+            f.statusRekrut || 'NEW',
+            f.laptop || 'TIDAK',
+            f.kartuAkses || 'YA',
+            f.ktpDataUrl ? 'Sudah Upload' : 'KTP Menyusul'
+          ];
+          row.eachCell((cell, colNum) => {
+            cell.font = { name: 'Arial', size: 9.5 };
+            cell.alignment = { vertical: 'middle', horizontal: [1, 8, 9, 10, 11, 12].includes(colNum) ? 'center' : 'left', wrapText: true };
+            cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+          });
+        });
+
+        ws.columns = [
+          { width: 6 }, { width: 26 }, { width: 19 }, { width: 22 }, { width: 14 }, { width: 18 },
+          { width: 24 }, { width: 15 }, { width: 14 }, { width: 12 }, { width: 14 }, { width: 16 }
+        ];
+
+        const buf = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        a.click();
+        showToast(`Berhasil menarik ${filtered.length} data karyawan ke ${fileName}!`, 'success');
+      }
+    }
+
     function renderTicketingRequestTable() {
       const box = getEl('ticketingRequestsList');
       if (!box) return;
       const isGa = currentAccessRole === 'GA_ADMIN';
       const isScopedSite = (currentAccessRole === 'SITE_USER' || currentAccessRole === 'HRD_SITE') && currentSiteScope && currentSiteScope !== 'ALL';
+      const filterMonth = getElVal('filterReqMonth', 'ALL');
+      const filterYear = getElVal('filterReqYear', 'ALL');
       const filterStatus = getElVal('filterReqStatus', 'ALL');
 
       const list = (Array.isArray(ticketingRequests) ? ticketingRequests : []).filter(r => {
-        if (filterStatus === 'REFUND') {
+        const refDate = String(r.departDate || r.createdAt || '').slice(0, 10);
+        if (filterYear !== 'ALL' && refDate.slice(0, 4) !== filterYear) return false;
+        if (filterMonth !== 'ALL' && refDate.slice(5, 7) !== filterMonth) return false;
+        if (filterStatus === 'REIMBURSE') {
+          if (!r.isReimburse) return false;
+        } else if (filterStatus === 'REFUND') {
           const hasRef = (r.refundStatus && r.refundStatus !== 'TIDAK ADA REFUND') || Boolean(r.refundNote);
           if (!hasRef) return false;
         } else if (filterStatus !== 'ALL' && r.status !== filterStatus) {
@@ -20816,6 +21335,8 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
                 ${(() => { const svc = getReqServiceBadgeMeta(req.jenisLayanan); return `<span class="px-2 py-0.5 rounded-lg ${svc.badgeClass} text-[10px] font-black">${svc.icon} ${escapeHtml(svc.label)}</span>`; })()}
                 <span class="px-2 py-0.5 rounded-lg bg-slate-800 text-white text-[10px] font-black">${escapeHtml(req.siteOrigin || 'HR HO / Site')}</span>
                 <span class="px-2 py-0.5 rounded-lg bg-blue-900 text-white text-[10px] font-black">${escapeHtml(req.kebutuhan)}</span>
+                ${req.flightTimePref && req.jenisLayanan !== 'HOTEL' ? `<span class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-950 border border-indigo-300 text-[10px] font-black">🕐 ${escapeHtml(req.flightTimePref)}</span>` : ''}
+                ${req.isReimburse ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-700 text-white text-[10px] font-black">💳 REIMBURSE KARYAWAN</span>` : ''}
                 <span class="text-xs font-black text-slate-900">${escapeHtml(req.tujuan)}</span>
                 <span class="text-[11px] text-slate-500">• ${formatDateShort(req.departDate)}${req.returnDate ? ' s/d ' + formatDateShort(req.returnDate) : ''}</span>
               </div>
@@ -20825,11 +21346,18 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
               </div>
             </div>
             <div class="text-[11px] text-slate-600">
-              Pembuat / PIC Login: <b class="text-blue-950">${escapeHtml(req.pic || '-')}</b>${req.createdTimestamp ? ` <span class="text-[10px] text-slate-400">(${escapeHtml(req.createdTimestamp)})</span>` : ''} • Lampiran: <b>${atts.length} file</b> (KTP &amp; Surat)
+              Pembuat / PIC Login: <b class="text-blue-950">${escapeHtml(req.pic || '-')}</b>${req.createdTimestamp ? ` <span class="text-[10px] text-slate-400">(${escapeHtml(req.createdTimestamp)})</span>` : ''} • Lampiran: <b>${atts.length} file</b>
               ${req.lastEditedBy ? `<div class="text-[10px] text-amber-800 mt-0.5">Terakhir diedit oleh: <b>${escapeHtml(req.lastEditedBy)}</b></div>` : ''}
             </div>
             ${(req.hotelName || req.hotelRoomSpec) ? `<div class="px-3 py-2 rounded-xl bg-teal-50 border border-teal-300 text-[11px] text-teal-950"><b>🏨 Detail Hotel:</b> ${escapeHtml(req.hotelName || '-')}${req.hotelRoomSpec ? ' • Kamar: <b>' + escapeHtml(req.hotelRoomSpec) + '</b>' : ''}</div>` : ''}
-            ${req.kebutuhan === 'Perdin' && req.perdinDetail ? `<div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-[11px] text-amber-950"><b>Tujuan Perdin:</b> ${escapeHtml(req.perdinDetail)}</div>` : ''}
+            ${req.perdinDetail ? `<div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-[11px] text-amber-950"><b>Keterangan (${escapeHtml(req.kebutuhan)}):</b> ${escapeHtml(req.perdinDetail)}</div>` : ''}
+            ${req.isReimburse ? `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-[11px] text-emerald-950 space-y-1">
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <span class="font-black uppercase">💳 Pengajuan Reimbursement Karyawan</span>
+                <span class="font-black text-emerald-900 bg-white px-2 py-0.5 rounded border border-emerald-300">${formatRupiah(req.reimbNominal || 0)}</span>
+              </div>
+              <div>Rekening Transfer: <b>${escapeHtml(req.reimbBankName || '-')}</b> • No. Rek: <b class="font-mono">${escapeHtml(req.reimbRekNo || '-')}</b> • A/N: <b>${escapeHtml(req.reimbRekName || '-')}</b></div>
+            </div>` : ''}
             <div class="space-y-1.5">${paxHtml}</div>
             ${attListHtml}
             ${issuedSectionHtml}
@@ -20984,6 +21512,17 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         }
       });
 
+      if (req.isReimburse) {
+        generatedEntries.forEach(ge => {
+          ge.nominal = Number(req.reimbNominal) || 0;
+          ge.payment = 'Reimburse Karyawan';
+        });
+        setElVal('pvrBankAccount', 'CUSTOM_EMPLOYEE');
+        setElVal('pvrCustomRekNo', req.reimbRekNo || '');
+        setElVal('pvrCustomRekName', req.reimbRekName || '');
+        setElVal('pvrCustomRekBank', req.reimbBankName || '');
+        onPvrBankPresetChange();
+      }
       pdfQueue = generatedEntries;
       renderPdfQueueList();
       switchMainTab('input');
