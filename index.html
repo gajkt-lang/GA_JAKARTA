@@ -6132,19 +6132,36 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
         .filter(Boolean);
     }
 
+    function isLikelyNonPersonNoise(nameStr) {
+      const s = String(nameStr || '').trim();
+      if (!s || s.length < 2) return true;
+      const words = s.split(/\s+/);
+      if (words.length > 6) return true;
+      return /\b(rumah|mengenai|adanya|detektor|karbon|monoksida|pemilik|pemberitahuan|kebijakan|fasilitas|kamar|superior|deluxe|suite|studio|executive|standard|hotel|aryaduta|citadines|whiz|santika|aston|harris|mercure|novotel|ibis|favehotel|swiss|voucher|receipt|invoice|biaya|tiket|pesawat|keperluan|tanggal|malam|room|rooms|check|dewasa|adult|tamu|guest|asap|peringatan|informasi|catatan|syarat|ketentuan|pembayaran|total|harga|pajak|garuda|batik|lion|citilink|pelita|super|air|sriwijaya|wings|transnusa|scoot|airasia|perjalanan|dinas|cuti|roster|karyawan)\b/i.test(s);
+    }
+
+    function collapseRepeatedAdjacentWords(nameStr) {
+      return String(nameStr || '')
+        .replace(/\b([A-Za-z'.]{2,})(?:\s+\1\b)+/gi, '$1')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
     function extractAllPersonNamesFromRecord(r) {
       const names = [];
       const pushClean = (raw) => {
-        const cleaned = toTitleCaseName(
-          String(raw || '')
-            .replace(/\*[^*]+\*/g, ' ')
-            .replace(/\b(MR|MRS|MS|MISS|TN|NY|SDR|SDRI|BPK|IBU|IR|DR|DRS|DRA|PROF|H|HJ|KH)\.?\s+/gi, '')
-            .replace(/,?\s*(S\.Hut|ST|S\.T|SH|S\.H|SE|S\.E|S\.Kom|SKom|S\.Sos|SSos|S\.IP|SIP|S\.Pd|SPd|S\.Psi|SPsi|MM|M\.M|MBA|M\.BA|M\.Sc|MSc|M\.Eng|MEng|Ph\.D|PhD|A\.Md|AMd)\.?\b/gi, '')
-            .replace(/[^A-Za-z\s'.-]/g, ' ')
-            .replace(/\s+/g, ' ')
-            .trim()
+        const cleaned = collapseRepeatedAdjacentWords(
+          toTitleCaseName(
+            String(raw || '')
+              .replace(/\*[^*]+\*/g, ' ')
+              .replace(/\b(MR|MRS|MS|MISS|TN|NY|SDR|SDRI|BPK|IBU|IR|DR|DRS|DRA|PROF|H|HJ|KH)\.?\s+/gi, '')
+              .replace(/,?\s*(S\.Hut|ST|S\.T|SH|S\.H|SE|S\.E|S\.Kom|SKom|S\.Sos|SSos|S\.IP|SIP|S\.Pd|SPd|S\.Psi|SPsi|MM|M\.M|MBA|M\.BA|M\.Sc|MSc|M\.Eng|MEng|Ph\.D|PhD|A\.Md|AMd)\.?\b/gi, '')
+              .replace(/[^A-Za-z\s'.-]/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim()
+          )
         );
-        if (!cleaned || cleaned.length < 2) return;
+        if (!cleaned || cleaned.length < 2 || isLikelyNonPersonNoise(cleaned)) return;
         const normNew = normalizePersonKeyForDedupe(cleaned);
         if (!normNew || normNew.length < 2) return;
         const existsIdx = names.findIndex(x => {
@@ -6158,17 +6175,21 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
         }
       };
 
-      if (Array.isArray(r.passengers) && r.passengers.length) {
-        r.passengers.forEach(p => { if (p && p.name) pushClean(p.name); });
-      }
-      if (r.nama) {
-        splitMultiPersonNamesSmart(r.nama).forEach(part => pushClean(part));
-      }
-      if (r.pvrKeterangan) {
-        const anMatch = String(r.pvrKeterangan).match(/a\/n\s+([\s\S]+?)(?=\s+(?:Garuda|Batik|Super|Citilink|Lion|Sriwijaya|Pelita|Wings|NAM|TransNusa|Singapore|Scoot|AirAsia|Malaysia|Hotel|Whiz|Santika|Swiss|Aston|Harris|Mercure|Novotel|Ibis|Citadines|BW|The\s+Alts|Favehotel|Aryaduta|Grand|Premiere|KAI|Bluebird|Grab|GoCar|tanggal|rute|\n|$))/i);
+      // Prioritas 1: Baca langsung dari klausa "a/n ..." pada Keterangan PVR aktif (paling akurat & bebas sisa OCR kotor)
+      if (r && r.pvrKeterangan) {
+        const ketWithoutRoles = String(r.pvrKeterangan).replace(/\*[^*]+\*/g, ' ');
+        const anMatch = ketWithoutRoles.match(/a\/n\s+([\s\S]+?)(?=\s+(?:Garuda|Batik|Super|Citilink|Lion|Sriwijaya|Pelita|Wings|NAM|TransNusa|Singapore|Scoot|AirAsia|Malaysia|Hotel|Whiz|Santika|Swiss|Aston|Harris|Mercure|Novotel|Ibis|Citadines|BW|The\s+Alts|Favehotel|Aryaduta|Grand|Premiere|KAI|Bluebird|Grab|GoCar|tanggal|rute|Keperluan|\(|\n|$))/i);
         if (anMatch) {
           splitMultiPersonNamesSmart(anMatch[1]).forEach(part => pushClean(part));
         }
+      }
+
+      // Prioritas 2: Fallback ke r.passengers atau r.nama hanya jika pvrKeterangan tidak memiliki nama valid
+      if (!names.length && r && Array.isArray(r.passengers) && r.passengers.length) {
+        r.passengers.forEach(p => { if (p && p.name) pushClean(p.name); });
+      }
+      if (!names.length && r && r.nama) {
+        splitMultiPersonNamesSmart(r.nama).forEach(part => pushClean(part));
       }
       return names;
     }
@@ -18928,7 +18949,7 @@ function initGaAccessGate() {
           .replace(/\s+/g, ' ')
           .trim()
           .toUpperCase();
-        if (name.length >= 4 && !seen.has(name) && !/GARUDA|INDONESIA|TRAVELOKA|PERDIN|FORM|SURAT|GLOBAL|ENERGI|LESTARI|PERJALANAN|DINAS|TANGGAL|JABATAN|DIVISI|ZERRICK\s*VALEN|CUSTOMER|PEMESAN|HOTEL|VOUCHER|RECEIPT|BUKTI|PEMBAYARAN|SAHID|BANDARA|FAVEHOTEL|KAMAR|SUPERIOR|DELUXE/.test(name)) {
+        if (name.length >= 4 && name.split(/\s+/).length <= 5 && !seen.has(name) && !/GARUDA|INDONESIA|TRAVELOKA|PERDIN|FORM|SURAT|GLOBAL|ENERGI|LESTARI|PERJALANAN|DINAS|TANGGAL|JABATAN|DIVISI|ZERRICK\s*VALEN|CUSTOMER|PEMESAN|HOTEL|VOUCHER|RECEIPT|BUKTI|PEMBAYARAN|SAHID|BANDARA|FAVEHOTEL|KAMAR|SUPERIOR|DELUXE|RUMAH|MENGENAI|ADANYA|DETEKTOR|KARBON|MONOKSIDA|PEMILIK|PEMBERITAHUAN|KEBIJAKAN|FASILITAS|PERINGATAN|INFORMASI|CATATAN|SYARAT|KETENTUAN/.test(name)) {
           const ktpMatch = findBestKtpMatch(name, combined);
           const resolvedName = ktpMatch ? (ktpMatch.nama || ktpMatch.name || name).toUpperCase() : name;
           if (seen.has(resolvedName)) return;
