@@ -2077,7 +2077,8 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
           <button type="button" id="mobBtn-rab" onclick="switchPrimaryModule('rab');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">💰 RAB BULANAN (BUDGET)</button>
           <button type="button" id="mobBtn-ticketing" onclick="switchPrimaryModule('ticketing');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">✈️ TICKETING</button>
           <button type="button" id="mobBtn-opsga" onclick="switchPrimaryModule('opsga');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">🏢 OPERASIONAL GA</button>
-          <button type="button" id="mobBtn-ppc" onclick="switchPrimaryModule('ppc');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">💵 PPC (PEMBAYARAN CASH)</button>
+          <button type="button" id="mobBtn-ppc" onclick="switchPrimaryModule('ppc');switchPpcSubTab('form');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">💵 PPC (PEMBAYARAN CASH)</button>
+          <button type="button" id="mobBtn-ppc-realisasi" onclick="switchPrimaryModule('ppc');switchPpcSubTab('realisasi');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide pl-7 text-xs">↳ 📊 Anggaran vs Realisasi (PC &amp; Materai)</button>
           <button type="button" id="mobBtn-fasilitas" onclick="switchPrimaryModule('fasilitas');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">💼 FASILITAS PEGAWAI</button>
           <button type="button" id="mobBtn-kartuakses" onclick="switchPrimaryModule('kartuakses');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide pl-7 text-xs">↳ 🪪 KARTU AKSES GEDUNG</button>
           <button type="button" id="mobBtn-stnk" onclick="switchPrimaryModule('stnk');toggleMobileSidebar()" class="ga-nav-btn text-amber-100 uppercase tracking-wide">🚗 PERPANJANGAN STNK</button>
@@ -4508,7 +4509,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
           <!-- ============================================================ -->
           <!-- PANEL ANGGARAN VS REALISASI PETTY CASH & MATERAI (PPC)       -->
           <!-- ============================================================ -->
-          <div id="pettyCashRealisasiSection" class="bg-white/95 rounded-3xl border-2 border-amber-300 shadow-lg p-5 sm:p-6 space-y-5">
+          <div id="pettyCashRealisasiSection" class="hidden bg-white/95 rounded-3xl border-2 border-amber-300 shadow-lg p-5 sm:p-6 space-y-5">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3.5 border-b border-amber-200">
               <div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -4619,13 +4620,16 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                   <option value="SALDO_AWAL">💼 Sisa Saldo Periode Sebelumnya</option>
                 </select>
               </div>
-              <div class="sm:col-span-4">
-                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Keterangan Transaksi *</label>
-                <input type="text" id="pcEntryDesc" required placeholder="Contoh: Pengajuan pembelian materai AR 250 pcs / Kas masuk PVR GEL/GA/GR-..." class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-medium" />
+              <div class="sm:col-span-3">
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Pilih No. PPC PAID (GEL) / PVR</label>
+                <select id="pcEntryRefNo" onchange="onSelectPaidPpcForPettyCash(this.value)" class="w-full h-9 px-2.5 text-xs border border-blue-300 rounded-xl bg-blue-50/50 font-mono font-extrabold text-slate-900">
+                  <option value="">-- Pilih PPC PAID Terbaru / Input Manual --</option>
+                </select>
+                <input type="text" id="pcEntryRefNoManual" placeholder="Ketik No. PVR / Ref Manual..." class="hidden mt-1 w-full h-8 px-2.5 text-xs border border-slate-300 rounded-lg bg-white font-mono font-bold uppercase" />
               </div>
-              <div class="sm:col-span-2">
-                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">No. PPC / PVR (Opsional)</label>
-                <input type="text" id="pcEntryRefNo" placeholder="GEL/GA-III/PPC-..." class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl bg-white font-mono font-bold uppercase" />
+              <div class="sm:col-span-3">
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Keterangan Transaksi *</label>
+                <input type="text" id="pcEntryDesc" required placeholder="Otomatis terisi saat pilih No. PPC PAID..." class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-medium" />
               </div>
               <div class="sm:col-span-2 flex items-center gap-1.5">
                 <div class="flex-1">
@@ -6765,19 +6769,29 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
       setTimeout(() => { div.style.opacity = '0'; setTimeout(() => div.remove(), 300); }, 3800);
     }
 
+    let __mmRafPending = false;
+    let __mmX = 0, __mmY = 0;
     document.addEventListener('mousemove', e => {
-      const aura = getEl('miningCursorAura');
-      if (aura) {
-        aura.style.left = e.clientX + 'px';
-        aura.style.top = e.clientY + 'px';
-      }
-      const gatePhoto = getEl('loginGatePhotoLayer');
-      if (gatePhoto && !getEl('gaAccessGateOverlay')?.classList.contains('hidden')) {
-        const dx = ((e.clientX / window.innerWidth) - 0.5) * -14;
-        const dy = ((e.clientY / window.innerHeight) - 0.5) * -10;
-        gatePhoto.style.transform = `scale(1.05) translate3d(${dx}px, ${dy}px, 0)`;
-      }
-    });
+      __mmX = e.clientX;
+      __mmY = e.clientY;
+      if (__mmRafPending) return;
+      __mmRafPending = true;
+      requestAnimationFrame(() => {
+        __mmRafPending = false;
+        const aura = getEl('miningCursorAura');
+        if (aura) {
+          aura.style.left = '0px';
+          aura.style.top = '0px';
+          aura.style.transform = `translate3d(${__mmX - 210}px, ${__mmY - 210}px, 0)`;
+        }
+        const gatePhoto = getEl('loginGatePhotoLayer');
+        if (gatePhoto && !getEl('gaAccessGateOverlay')?.classList.contains('hidden')) {
+          const dx = ((__mmX / window.innerWidth) - 0.5) * -14;
+          const dy = ((__mmY / window.innerHeight) - 0.5) * -10;
+          gatePhoto.style.transform = `scale(1.05) translate3d(${dx}px, ${dy}px, 0)`;
+        }
+      });
+    }, { passive: true });
 
     function toggleMobileSidebar() {
       const d = getEl('mobileDrawer');
@@ -8188,7 +8202,13 @@ function initGaAccessGate() {
         } else if (modName === 'opsga') {
           safeModRun(renderOpsGelTable);
         } else if (modName === 'ppc') {
+          const isRealActive = !getEl('pettyCashRealisasiSection')?.classList.contains('hidden');
+          if (!isRealActive) {
+            getEl('ppcMainWorkspace')?.classList.remove('hidden');
+            getEl('pettyCashRealisasiSection')?.classList.add('hidden');
+          }
           safeModRun(renderPpcTable);
+          safeModRun(renderPettyCashLedger);
         } else if (modName === 'stnk') {
           safeModRun(renderStnkTable);
         } else if (modName === 'kartuakses') {
@@ -8656,7 +8676,15 @@ function initGaAccessGate() {
       });
     }
 
-    window.addEventListener('resize', fitPvrSheetsToViewport);
+    let __fitResizeRaf = false;
+    window.addEventListener('resize', () => {
+      if (__fitResizeRaf) return;
+      __fitResizeRaf = true;
+      requestAnimationFrame(() => {
+        __fitResizeRaf = false;
+        fitPvrSheetsToViewport();
+      });
+    }, { passive: true });
 
     function initPwaAppExperience() {
 
@@ -9258,6 +9286,428 @@ function initGaAccessGate() {
       return { cfg, totalIn, totalOut, sisa, topup };
     }
 
+    // ==================== MODUL 7B: ANGGARAN VS REALISASI PETTY CASH & PETTY CASH MATERAI (PPC GEL/GA-III) ====================
+    const PETTY_CASH_ACCOUNT_CONFIG = {
+      OPERASIONAL_GA: {
+        code: 'OPERASIONAL_GA',
+        title: 'ANGGARAN VS REALISASI DEPT GENERAL AFFAIR',
+        label: 'Petty Cash Operasional GA',
+        plafon: 10000000,
+        sheetName: 'Operasional - GA',
+        makerDefault: 'Eliza Putri Nadya',
+        reviewerDefault: 'Tuty Alawiyah'
+      },
+      MATERAI_GA: {
+        code: 'MATERAI_GA',
+        title: 'ANGGARAN VS REALISASI MATERAI DEPT GENERAL AFFAIR',
+        label: 'Petty Cash Materai GA',
+        plafon: 15000000,
+        sheetName: 'Materai - GA',
+        makerDefault: 'Eliza Putri Nadya',
+        reviewerDefault: 'Tuty Alawiyah'
+      }
+    };
+
+    function removePpcFromPettyCashLedger(ppcId) {
+      if (!ppcId) return;
+      pettyCashLedgerRecords = (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : []).filter(
+        item => item && item.ppcId !== ppcId
+      );
+    }
+
+    function getAvailablePaidPpcForPettyCash(accKey) {
+      const usedPpcIds = new Set(
+        (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : [])
+          .filter(x => x && x.ppcId)
+          .map(x => String(x.ppcId))
+      );
+      return (Array.isArray(ppcRecords) ? ppcRecords : []).filter(r => {
+        if (!r || !r.id) return false;
+        const pt = String(r.pt || 'GEL').toUpperCase();
+        const isPaid = String(r.statusBayar || '').toUpperCase() === 'PAID';
+        if (pt !== 'GEL' || !isPaid) return false;
+        if (r.pettyCashSettled) return false;
+        if (usedPpcIds.has(String(r.id))) return false;
+        const rAcc = String(r.pettyCashAccount || 'NONE').toUpperCase();
+        if (rAcc !== 'NONE' && accKey && rAcc !== accKey) return false;
+        return true;
+      });
+    }
+
+    function populatePaidPpcDropdownForPettyCash() {
+      const sel = getEl('pcEntryRefNo');
+      if (!sel) return;
+      const acc = getElVal('pcAccountSelect', 'OPERASIONAL_GA');
+      const prevVal = sel.value;
+      const candidates = getAvailablePaidPpcForPettyCash(acc);
+      const opts = [
+        `<option value="">-- Pilih No. PPC PAID Terbaru (${candidates.length} tersedia) --</option>`,
+        ...candidates.map(r => {
+          const itemTitle = (Array.isArray(r.items) && r.items.length)
+            ? r.items.map(it => it.desc).filter(Boolean).join('; ')
+            : (r.catatan || 'Realisasi PPC');
+          const shortDesc = itemTitle.length > 48 ? itemTitle.slice(0, 48) + '...' : itemTitle;
+          return `<option value="${escapeHtml(r.id)}">${escapeHtml(r.noDoc || r.id)} • ${formatRupiah(r.total)} — ${escapeHtml(shortDesc)}</option>`;
+        }),
+        `<option value="__MANUAL__">✍️ Input Nomor PVR / Referensi Manual...</option>`
+      ];
+      sel.innerHTML = opts.join('');
+      if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+        sel.value = prevVal;
+      }
+      const manInp = getEl('pcEntryRefNoManual');
+      if (manInp) manInp.classList.toggle('hidden', sel.value !== '__MANUAL__');
+    }
+
+    function onSelectPaidPpcForPettyCash(ppcId) {
+      const manInp = getEl('pcEntryRefNoManual');
+      if (manInp) {
+        manInp.classList.toggle('hidden', ppcId !== '__MANUAL__');
+        if (ppcId === '__MANUAL__') manInp.focus();
+      }
+      if (!ppcId || ppcId === '__MANUAL__') return;
+      const r = (Array.isArray(ppcRecords) ? ppcRecords : []).find(x => x && String(x.id) === String(ppcId));
+      if (!r) return;
+      const payDate = String(r.paidDate || r.date || getTodayIso()).slice(0, 10);
+      const itemSummary = (Array.isArray(r.items) && r.items.length)
+        ? r.items.map(it => it.desc).filter(Boolean).join('; ')
+        : (r.catatan || `Realisasi PPC ${r.noDoc || ''}`);
+      setElVal('pcEntryDate', payDate);
+      setElVal('pcEntryType', 'REALISASI');
+      setElVal('pcEntryDesc', itemSummary);
+      setElVal('pcEntryAmount', Number(r.total) || 0);
+      showToast(`✓ Data PPC ${r.noDoc || ''} (${formatRupiah(r.total)}) dimuat otomatis. Klik "+ Catat" untuk memasukkan ke Realisasi.`, 'info');
+    }
+
+    function syncPpcRecordToPettyCashLedger(ppcRec) {
+      if (!ppcRec || !ppcRec.id) return;
+      const pt = String(ppcRec.pt || 'GEL').toUpperCase();
+      const acc = String(ppcRec.pettyCashAccount || 'NONE').toUpperCase();
+      const isPaid = String(ppcRec.statusBayar || '').toUpperCase() === 'PAID';
+      if (ppcRec.pettyCashSettled) {
+        removePpcFromPettyCashLedger(ppcRec.id);
+        return;
+      }
+      if (pt !== 'GEL' || !isPaid || acc === 'NONE' || !PETTY_CASH_ACCOUNT_CONFIG[acc]) {
+        removePpcFromPettyCashLedger(ppcRec.id);
+        return;
+      }
+      const payDate = String(ppcRec.paidDate || ppcRec.date || getTodayIso()).slice(0, 10);
+      const itemSummary = (Array.isArray(ppcRec.items) && ppcRec.items.length)
+        ? ppcRec.items.map(it => it.desc).filter(Boolean).join('; ')
+        : (ppcRec.catatan || `Realisasi PPC ${ppcRec.noDoc || ''}`);
+      const descFull = `${itemSummary}${ppcRec.noDoc ? ` [No. PPC: ${ppcRec.noDoc}]` : ''}`;
+      const existingIdx = pettyCashLedgerRecords.findIndex(x => x && x.ppcId === ppcRec.id);
+      const entryObj = {
+        id: existingIdx >= 0 ? pettyCashLedgerRecords[existingIdx].id : ('PC-PPC-' + ppcRec.id),
+        ppcId: ppcRec.id,
+        account: acc,
+        date: payDate,
+        desc: descFull,
+        refNo: String(ppcRec.noDoc || '').toUpperCase(),
+        kasMasuk: 0,
+        realisasi: Number(ppcRec.total) || 0,
+        source: 'PPC_PAID',
+        _updatedAt: Date.now()
+      };
+      if (existingIdx >= 0) {
+        pettyCashLedgerRecords[existingIdx] = entryObj;
+      } else {
+        pettyCashLedgerRecords.push(entryObj);
+      }
+    }
+
+    function syncAllPaidPpcToPettyCash(showNotice = false) {
+      let syncedCount = 0;
+      (Array.isArray(ppcRecords) ? ppcRecords : []).forEach(r => {
+        if (!r) return;
+        syncPpcRecordToPettyCashLedger(r);
+        if (!r.pettyCashSettled && String(r.statusBayar || '').toUpperCase() === 'PAID' && r.pettyCashAccount && r.pettyCashAccount !== 'NONE') {
+          syncedCount++;
+        }
+      });
+      saveStorage();
+      renderPettyCashLedger();
+      if (showNotice) {
+        showToast(`✓ Sinkronisasi selesai: ${syncedCount} pengajuan PPC berstatus PAID aktif terhubung ke buku Anggaran vs Realisasi.`, 'success');
+      }
+    }
+
+    function addManualPettyCashEntry(e) {
+      e.preventDefault();
+      const acc = getElVal('pcAccountSelect', 'OPERASIONAL_GA');
+      const cfg = PETTY_CASH_ACCOUNT_CONFIG[acc] || PETTY_CASH_ACCOUNT_CONFIG.OPERASIONAL_GA;
+      const dt = getElVal('pcEntryDate', getTodayIso());
+      const type = getElVal('pcEntryType', 'REALISASI');
+      const desc = getElVal('pcEntryDesc', '').trim();
+      const selectedPpcId = getElVal('pcEntryRefNo', '').trim();
+      const manualRef = getElVal('pcEntryRefNoManual', '').trim().toUpperCase();
+      const amt = Number(getElVal('pcEntryAmount', 0)) || 0;
+      if (!desc || amt <= 0) {
+        showToast('Mohon isi Keterangan dan Nominal yang valid.', 'warning');
+        return;
+      }
+
+      // Saat Refill / Top-Up PVR dicatat (KAS_MASUK), periode lama otomatis ditutup & di-reset bersih:
+      // 1) Semua PPC periode sebelumnya ditandai settled agar tidak muncul lagi di tabel maupun dropdown
+      // 2) Tabel periode baru langsung dimulai dengan SISA SALDO PERIODE SEBELUMNYA + KAS MASUK REFILL BARU
+      if (type === 'KAS_MASUK') {
+        const currentSummary = computePettyCashAccountSummary(acc);
+        const prevEndingSaldo = currentSummary.sisa;
+        const activeLedgerItems = (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : [])
+          .filter(x => x && (x.account || 'OPERASIONAL_GA') === acc);
+        const settledPpcIds = new Set(activeLedgerItems.map(x => String(x.ppcId || '')).filter(Boolean));
+        if (Array.isArray(ppcRecords)) {
+          ppcRecords.forEach(p => {
+            if (!p) return;
+            const isSameAcc = String(p.pettyCashAccount || '').toUpperCase() === acc;
+            const isPaidGel = String(p.pt || 'GEL').toUpperCase() === 'GEL' && String(p.statusBayar || '').toUpperCase() === 'PAID';
+            if (settledPpcIds.has(String(p.id)) || (isSameAcc && isPaidGel)) {
+              p.pettyCashSettled = true;
+              p._updatedAt = Date.now();
+            }
+          });
+        }
+        activeLedgerItems.forEach(oldItem => {
+          if (oldItem && oldItem.id) markEntityDeleted(oldItem.id);
+        });
+        pettyCashLedgerRecords = (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : [])
+          .filter(x => x && (x.account || 'OPERASIONAL_GA') !== acc);
+
+        const refillDesc = (manualRef && !desc.toUpperCase().includes(manualRef))
+          ? `${desc} [Ref: ${manualRef}]`
+          : desc;
+
+        if (prevEndingSaldo > 0) {
+          pettyCashLedgerRecords.push({
+            id: 'PC-SALDO-' + Date.now() + '-1',
+            ppcId: '',
+            account: acc,
+            date: dt,
+            desc: 'SISA SALDO PERIODE SEBELUMNYA',
+            refNo: '',
+            kasMasuk: prevEndingSaldo,
+            realisasi: 0,
+            source: 'SALDO_AWAL',
+            _updatedAt: Date.now()
+          });
+        }
+        pettyCashLedgerRecords.push({
+          id: 'PC-REFILL-' + Date.now() + '-2',
+          ppcId: '',
+          account: acc,
+          date: dt,
+          desc: refillDesc,
+          refNo: manualRef,
+          kasMasuk: amt,
+          realisasi: 0,
+          source: 'MANUAL',
+          _updatedAt: Date.now() + 1
+        });
+
+        setElVal('pcEntryRefNo', '');
+        setElVal('pcEntryRefNoManual', '');
+        setElVal('pcEntryDesc', '');
+        setElVal('pcEntryAmount', '');
+        saveStorage();
+        renderPettyCashLedger();
+        const newSaldo = prevEndingSaldo + amt;
+        showToast(`✓ Refill ${cfg.label} tercatat! Periode lama di-reset otomatis (Sisa Sebelumnya ${formatRupiah(prevEndingSaldo)} + Refill ${formatRupiah(amt)} = Saldo Baru ${formatRupiah(newSaldo)}).`, 'success');
+        return;
+      }
+
+      let linkedPpc = null;
+      let refNo = manualRef;
+      if (selectedPpcId && selectedPpcId !== '__MANUAL__') {
+        linkedPpc = (Array.isArray(ppcRecords) ? ppcRecords : []).find(x => x && String(x.id) === selectedPpcId) || null;
+        if (linkedPpc) {
+          refNo = String(linkedPpc.noDoc || '').toUpperCase();
+          linkedPpc.pettyCashAccount = acc;
+          linkedPpc._updatedAt = Date.now();
+        }
+      }
+
+      const fullDesc = (refNo && !desc.toUpperCase().includes(refNo))
+        ? `${desc} [${linkedPpc ? 'No. PPC' : 'Ref'}: ${refNo}]`
+        : desc;
+
+      pettyCashLedgerRecords.push({
+        id: linkedPpc ? ('PC-PPC-' + linkedPpc.id) : ('PC-MAN-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5)),
+        ppcId: linkedPpc ? linkedPpc.id : '',
+        account: acc,
+        date: dt,
+        desc: fullDesc,
+        refNo,
+        kasMasuk: type === 'SALDO_AWAL' ? amt : 0,
+        realisasi: type === 'REALISASI' ? amt : 0,
+        source: linkedPpc ? 'PPC_PAID' : (type === 'SALDO_AWAL' ? 'SALDO_AWAL' : 'MANUAL'),
+        _updatedAt: Date.now()
+      });
+
+      setElVal('pcEntryRefNo', '');
+      setElVal('pcEntryRefNoManual', '');
+      setElVal('pcEntryDesc', '');
+      setElVal('pcEntryAmount', '');
+      saveStorage();
+      renderPettyCashLedger();
+      showToast('✓ Mutasi Anggaran vs Realisasi berhasil dicatat & saldo ter-update otomatis.', 'success');
+    }
+
+    function deletePettyCashEntry(entryId) {
+      const idx = pettyCashLedgerRecords.findIndex(x => x && x.id === entryId);
+      if (idx < 0) return;
+      const item = pettyCashLedgerRecords[idx];
+      if (!confirm(`Hapus baris mutasi "${item.desc}" dari buku Anggaran vs Realisasi?`)) return;
+      markEntityDeleted(entryId);
+      pettyCashLedgerRecords.splice(idx, 1);
+      saveStorage();
+      renderPettyCashLedger();
+      showToast('Baris mutasi dihapus.', 'info');
+    }
+
+    function prepareTopupFromPettyCash() {
+      const acc = getElVal('pcAccountSelect', 'OPERASIONAL_GA');
+      const cfg = PETTY_CASH_ACCOUNT_CONFIG[acc] || PETTY_CASH_ACCOUNT_CONFIG.OPERASIONAL_GA;
+      const rows = getFilteredPettyCashRows();
+      const totalIn = rows.reduce((s, x) => s + (Number(x.kasMasuk) || 0), 0);
+      const totalOut = rows.reduce((s, x) => s + (Number(x.realisasi) || 0), 0);
+      const sisa = totalIn - totalOut;
+      const topupNeeded = Math.max(0, cfg.plafon - sisa);
+      if (topupNeeded <= 0) {
+        showToast(`Saldo ${cfg.label} (${formatRupiah(sisa)}) sudah memenuhi plafon ${formatRupiah(cfg.plafon)}.`, 'info');
+        return;
+      }
+      const nextGr = computeNextDocSequenceInfo('PVR', 'GEL', getTodayIso()).nextDoc;
+      setElVal('pcEntryDate', getTodayIso());
+      setElVal('pcEntryType', 'KAS_MASUK');
+      setElVal('pcEntryRefNo', '__MANUAL__');
+      const manInp = getEl('pcEntryRefNoManual');
+      if (manInp) {
+        manInp.classList.remove('hidden');
+        manInp.value = nextGr;
+      }
+      setElVal('pcEntryDesc', `PENGAJUAN REIMBURSEMENT BIAYA ${cfg.label.toUpperCase()} PT GEL NO : ${nextGr}`);
+      setElVal('pcEntryAmount', topupNeeded);
+      getEl('pcEntryDesc')?.focus();
+      showToast(`Form Refill / Top-Up diisi sebesar ${formatRupiah(topupNeeded)} (Plafon ${formatRupiah(cfg.plafon)} - Sisa ${formatRupiah(sisa)}). Klik "+ Catat" saat refill masuk untuk mereset periode baru otomatis.`, 'success');
+    }
+
+    function getFilteredPettyCashRows() {
+      const acc = getElVal('pcAccountSelect', 'OPERASIONAL_GA');
+      const yr = getElVal('pcFilterYear', 'ALL');
+      const mo = getElVal('pcFilterMonth', 'ALL');
+      return (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : [])
+        .filter(r => {
+          if (!r || (r.account || 'OPERASIONAL_GA') !== acc) return false;
+          const d = String(r.date || '').slice(0, 10);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+            if (yr !== 'ALL' && !d.startsWith(yr)) return false;
+            if (mo !== 'ALL' && d.slice(5, 7) !== mo) return false;
+          } else if (yr !== 'ALL' || mo !== 'ALL') {
+            return false;
+          }
+          return true;
+        })
+        .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    }
+
+    function renderPettyCashLedger() {
+      const tbody = getEl('pcLedgerTableBody');
+      const tfoot = getEl('pcLedgerTableFoot');
+      if (!tbody) return;
+      if (!getElVal('pcEntryDate', '')) setElVal('pcEntryDate', getTodayIso());
+      populatePaidPpcDropdownForPettyCash();
+
+      const acc = getElVal('pcAccountSelect', 'OPERASIONAL_GA');
+      const cfg = PETTY_CASH_ACCOUNT_CONFIG[acc] || PETTY_CASH_ACCOUNT_CONFIG.OPERASIONAL_GA;
+      const rows = getFilteredPettyCashRows();
+
+      let totalKasMasuk = 0;
+      let totalRealisasi = 0;
+      let runningSaldo = 0;
+
+      setElText('pcCardPlafon', formatRupiah(cfg.plafon));
+      setElText('pcCardPlafonNote', `Reminder Plafon Tetap: ${cfg.label}`);
+
+      if (!rows.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-6 px-4 text-center text-slate-500 italic">
+              Belum ada catatan mutasi pada <b>${escapeHtml(cfg.label)}</b> untuk periode ini. Pilih nomor <b>PPC PAID</b> pada dropdown di atas atau buat pengajuan <b>PPC (GEL/GA-III/PPC-...)</b> dan tandai <b>PAID</b>.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = rows.map((r, idx) => {
+          const masuk = Number(r.kasMasuk) || 0;
+          const keluar = Number(r.realisasi) || 0;
+          totalKasMasuk += masuk;
+          totalRealisasi += keluar;
+          runningSaldo += (masuk - keluar);
+          const isPpcPaid = r.source === 'PPC_PAID';
+          const sourceBadge = isPpcPaid
+            ? `<span class="ml-1 px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 text-[9px] font-black">PPC PAID</span>`
+            : (masuk > 0 ? `<span class="ml-1 px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[9px] font-black">KAS MASUK</span>` : '');
+          return `
+            <tr class="hover:bg-amber-50/40 ${masuk > 0 ? 'bg-emerald-50/30' : ''}">
+              <td class="py-2 px-3 text-center font-semibold text-slate-600">${idx + 1}</td>
+              <td class="py-2 px-3 whitespace-nowrap font-bold text-slate-800">${formatDateShort(r.date)}</td>
+              <td class="py-2 px-3 text-slate-900">
+                <div class="font-semibold leading-snug">${escapeHtml(r.desc || '-')}${sourceBadge}</div>
+              </td>
+              <td class="py-2 px-3 text-right font-black text-emerald-800 whitespace-nowrap">${masuk > 0 ? formatRupiah(masuk) : '-'}</td>
+              <td class="py-2 px-3 text-right font-black text-rose-800 whitespace-nowrap">${keluar > 0 ? formatRupiah(keluar) : '-'}</td>
+              <td class="py-2 px-3 text-right font-black ${runningSaldo < 0 ? 'text-rose-700' : 'text-slate-900'} whitespace-nowrap">${formatRupiah(runningSaldo)}</td>
+              <td class="py-2 px-3 text-center whitespace-nowrap">
+                <button type="button" onclick="deletePettyCashEntry('${escapeHtml(r.id)}')" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-bold" title="Hapus mutasi ini">🗑️</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const topupNeeded = Math.max(0, cfg.plafon - runningSaldo);
+      setElText('pcCardKasMasuk', formatRupiah(totalKasMasuk));
+      setElText('pcCardRealisasi', formatRupiah(totalRealisasi));
+      setElText('pcCardRealisasiCount', `${rows.filter(x => (Number(x.realisasi) || 0) > 0).length} item realisasi dibayarkan`);
+      setElText('pcCardSisaSaldo', formatRupiah(runningSaldo));
+      setElText('pcCardTopup', `Top-Up ke Plafon: ${formatRupiah(topupNeeded)}`);
+
+      const badge = getEl('pcCardStatusBadge');
+      if (badge) {
+        if (runningSaldo <= cfg.plafon * 0.25) {
+          badge.textContent = '⚠️ TOP-UP SEGERA';
+          badge.className = 'px-2 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-black';
+        } else {
+          badge.textContent = '✓ SALDO AMAN';
+          badge.className = 'px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-black';
+        }
+      }
+
+      const opsSum = computePettyCashAccountSummary('OPERASIONAL_GA');
+      const matSum = computePettyCashAccountSummary('MATERAI_GA');
+      const topRealBtn = getEl('topPpcTabBtn-realisasi');
+      if (topRealBtn) {
+        topRealBtn.textContent = `📊 Anggaran vs Realisasi (Ops GA: ${formatRupiah(opsSum.sisa)} • Materai GA: ${formatRupiah(matSum.sisa)})`;
+      }
+      if (tfoot) {
+        tfoot.innerHTML = `
+          <tr class="bg-amber-100/80 border-t-2 border-amber-400">
+            <td colspan="3" class="py-2.5 px-3 text-right font-black text-slate-900">TOTAL ANGGARAN VS REALISASI (${escapeHtml(cfg.label.toUpperCase())})</td>
+            <td class="py-2.5 px-3 text-right font-black text-emerald-900 whitespace-nowrap">${formatRupiah(totalKasMasuk)}</td>
+            <td class="py-2.5 px-3 text-right font-black text-rose-900 whitespace-nowrap">${formatRupiah(totalRealisasi)}</td>
+            <td class="py-2.5 px-3 text-right font-black text-slate-950 whitespace-nowrap">${formatRupiah(runningSaldo)}</td>
+            <td class="py-2.5 px-3 text-center text-[10px] font-extrabold text-amber-900">Plafon: ${formatRupiah(cfg.plafon)}</td>
+          </tr>
+          <tr class="bg-amber-50">
+            <td colspan="5" class="py-2 px-3 text-right font-extrabold text-amber-950">SISA SALDO AKHIR &amp; REKOMENDASI PENGAJUAN TOP-UP KE PLAFON (${formatRupiah(cfg.plafon)}):</td>
+            <td class="py-2 px-3 text-right font-black text-emerald-900 whitespace-nowrap">Sisa: ${formatRupiah(runningSaldo)}</td>
+            <td class="py-2 px-3 text-center font-black text-blue-900 whitespace-nowrap">Top-Up: ${formatRupiah(topupNeeded)}</td>
+          </tr>
+        `;
+      }
+    }
+
     function printPettyCashLampiran() {
       const acc = getElVal('pcAccountSelect', 'OPERASIONAL_GA');
       const cfg = PETTY_CASH_ACCOUNT_CONFIG[acc] || PETTY_CASH_ACCOUNT_CONFIG.OPERASIONAL_GA;
@@ -9337,286 +9787,10 @@ function initGaAccessGate() {
       </tr>
     </tbody>
   </table>
-  <table style="margin-top:26px;border:none;">
-    <tr>
-      <td style="width:55%;"></td>
-      <td style="width:22.5%;text-align:center;font-weight:700;">Dibuat Oleh,<br/><br/><br/><br/><u>${escapeHtml(cfg.makerDefault)}</u></td>
-      <td style="width:22.5%;text-align:center;font-weight:700;">Diketahui Oleh,<br/><br/><br/><br/><u>${escapeHtml(cfg.reviewerDefault)}</u></td>
-    </tr>
-  </table>
   <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };<\/script>
 </body>
 </html>`);
       win.document.close();
-    }
-
-    // ==================== MODUL 7B: ANGGARAN VS REALISASI PETTY CASH & PETTY CASH MATERAI (PPC GEL/GA-III) ====================
-    const PETTY_CASH_ACCOUNT_CONFIG = {
-      OPERASIONAL_GA: {
-        code: 'OPERASIONAL_GA',
-        title: 'ANGGARAN VS REALISASI DEPT GENERAL AFFAIR',
-        label: 'Petty Cash Operasional GA',
-        plafon: 10000000,
-        sheetName: 'Operasional - GA',
-        makerDefault: 'Eliza Putri Nadya',
-        reviewerDefault: 'Tuty Alawiyah'
-      },
-      MATERAI_GA: {
-        code: 'MATERAI_GA',
-        title: 'ANGGARAN VS REALISASI MATERAI DEPT GENERAL AFFAIR',
-        label: 'Petty Cash Materai GA',
-        plafon: 15000000,
-        sheetName: 'Materai - GA',
-        makerDefault: 'Eliza Putri Nadya',
-        reviewerDefault: 'Tuty Alawiyah'
-      }
-    };
-
-    function removePpcFromPettyCashLedger(ppcId) {
-      if (!ppcId) return;
-      pettyCashLedgerRecords = (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : []).filter(
-        item => item && item.ppcId !== ppcId
-      );
-    }
-
-    function syncPpcRecordToPettyCashLedger(ppcRec) {
-      if (!ppcRec || !ppcRec.id) return;
-      const pt = String(ppcRec.pt || 'GEL').toUpperCase();
-      const acc = String(ppcRec.pettyCashAccount || 'NONE').toUpperCase();
-      const isPaid = String(ppcRec.statusBayar || '').toUpperCase() === 'PAID';
-      if (pt !== 'GEL' || !isPaid || acc === 'NONE' || !PETTY_CASH_ACCOUNT_CONFIG[acc]) {
-        removePpcFromPettyCashLedger(ppcRec.id);
-        return;
-      }
-      const payDate = String(ppcRec.paidDate || ppcRec.date || getTodayIso()).slice(0, 10);
-      const itemSummary = (Array.isArray(ppcRec.items) && ppcRec.items.length)
-        ? ppcRec.items.map(it => it.desc).filter(Boolean).join('; ')
-        : (ppcRec.catatan || `Realisasi PPC ${ppcRec.noDoc || ''}`);
-      const descFull = `${itemSummary}${ppcRec.noDoc ? ` [No. PPC: ${ppcRec.noDoc}]` : ''}`;
-      const existingIdx = pettyCashLedgerRecords.findIndex(x => x && x.ppcId === ppcRec.id);
-      const entryObj = {
-        id: existingIdx >= 0 ? pettyCashLedgerRecords[existingIdx].id : ('PC-PPC-' + ppcRec.id),
-        ppcId: ppcRec.id,
-        account: acc,
-        date: payDate,
-        desc: descFull,
-        refNo: String(ppcRec.noDoc || '').toUpperCase(),
-        kasMasuk: 0,
-        realisasi: Number(ppcRec.total) || 0,
-        source: 'PPC_PAID',
-        _updatedAt: Date.now()
-      };
-      if (existingIdx >= 0) {
-        pettyCashLedgerRecords[existingIdx] = entryObj;
-      } else {
-        pettyCashLedgerRecords.push(entryObj);
-      }
-    }
-
-    function syncAllPaidPpcToPettyCash(showNotice = false) {
-      let syncedCount = 0;
-      (Array.isArray(ppcRecords) ? ppcRecords : []).forEach(r => {
-        if (!r) return;
-        syncPpcRecordToPettyCashLedger(r);
-        if (String(r.statusBayar || '').toUpperCase() === 'PAID' && r.pettyCashAccount && r.pettyCashAccount !== 'NONE') {
-          syncedCount++;
-        }
-      });
-      saveStorage();
-      renderPettyCashLedger();
-      if (showNotice) {
-        showToast(`✓ Sinkronisasi selesai: ${syncedCount} pengajuan PPC berstatus PAID terhubung ke buku Anggaran vs Realisasi.`, 'success');
-      }
-    }
-
-    function addManualPettyCashEntry(e) {
-      e.preventDefault();
-      const acc = getElVal('pcAccountSelect', 'OPERASIONAL_GA');
-      const dt = getElVal('pcEntryDate', getTodayIso());
-      const type = getElVal('pcEntryType', 'REALISASI');
-      const desc = getElVal('pcEntryDesc', '').trim();
-      const refNo = getElVal('pcEntryRefNo', '').trim().toUpperCase();
-      const amt = Number(getElVal('pcEntryAmount', 0)) || 0;
-      if (!desc || amt <= 0) {
-        showToast('Mohon isi Keterangan dan Nominal yang valid.', 'warning');
-        return;
-      }
-      const fullDesc = (refNo && !desc.toUpperCase().includes(refNo))
-        ? `${desc} [Ref: ${refNo}]`
-        : desc;
-      pettyCashLedgerRecords.push({
-        id: 'PC-MAN-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
-        ppcId: '',
-        account: acc,
-        date: dt,
-        desc: fullDesc,
-        refNo,
-        kasMasuk: (type === 'KAS_MASUK' || type === 'SALDO_AWAL') ? amt : 0,
-        realisasi: type === 'REALISASI' ? amt : 0,
-        source: type === 'SALDO_AWAL' ? 'SALDO_AWAL' : 'MANUAL',
-        _updatedAt: Date.now()
-      });
-      setElVal('pcEntryDesc', '');
-      setElVal('pcEntryRefNo', '');
-      setElVal('pcEntryAmount', '');
-      saveStorage();
-      renderPettyCashLedger();
-      showToast('✓ Mutasi Anggaran vs Realisasi berhasil dicatat.', 'success');
-    }
-
-    function deletePettyCashEntry(entryId) {
-      const idx = pettyCashLedgerRecords.findIndex(x => x && x.id === entryId);
-      if (idx < 0) return;
-      const item = pettyCashLedgerRecords[idx];
-      if (!confirm(`Hapus baris mutasi "${item.desc}" dari buku Anggaran vs Realisasi?`)) return;
-      markEntityDeleted(entryId);
-      pettyCashLedgerRecords.splice(idx, 1);
-      saveStorage();
-      renderPettyCashLedger();
-      showToast('Baris mutasi dihapus.', 'info');
-    }
-
-    function prepareTopupFromPettyCash() {
-      const acc = getElVal('pcAccountSelect', 'OPERASIONAL_GA');
-      const cfg = PETTY_CASH_ACCOUNT_CONFIG[acc] || PETTY_CASH_ACCOUNT_CONFIG.OPERASIONAL_GA;
-      const rows = getFilteredPettyCashRows();
-      const totalIn = rows.reduce((s, x) => s + (Number(x.kasMasuk) || 0), 0);
-      const totalOut = rows.reduce((s, x) => s + (Number(x.realisasi) || 0), 0);
-      const sisa = totalIn - totalOut;
-      const topupNeeded = Math.max(0, cfg.plafon - sisa);
-      if (topupNeeded <= 0) {
-        showToast(`Saldo ${cfg.label} (${formatRupiah(sisa)}) sudah memenuhi plafon ${formatRupiah(cfg.plafon)}.`, 'info');
-        return;
-      }
-      const nextGr = computeNextDocSequenceInfo('PVR', 'GEL', getTodayIso()).nextDoc;
-      setElVal('pcEntryDate', getTodayIso());
-      setElVal('pcEntryType', 'KAS_MASUK');
-      setElVal('pcEntryDesc', `PENGAJUAN REIMBURSEMENT BIAYA ${cfg.label.toUpperCase()} PT GEL NO : ${nextGr}`);
-      setElVal('pcEntryRefNo', nextGr);
-      setElVal('pcEntryAmount', topupNeeded);
-      getEl('pcEntryDesc')?.focus();
-      showToast(`Form Kas Masuk / Top-Up diisi otomatis sebesar ${formatRupiah(topupNeeded)} (Plafon ${formatRupiah(cfg.plafon)} - Sisa ${formatRupiah(sisa)}). Klik "+ Catat" setelah PVR dibayarkan.`, 'success');
-    }
-
-    function getFilteredPettyCashRows() {
-      const acc = getElVal('pcAccountSelect', 'OPERASIONAL_GA');
-      const yr = getElVal('pcFilterYear', 'ALL');
-      const mo = getElVal('pcFilterMonth', 'ALL');
-      return (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : [])
-        .filter(r => {
-          if (!r || (r.account || 'OPERASIONAL_GA') !== acc) return false;
-          const d = String(r.date || '').slice(0, 10);
-          if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
-            if (yr !== 'ALL' && !d.startsWith(yr)) return false;
-            if (mo !== 'ALL' && d.slice(5, 7) !== mo) return false;
-          } else if (yr !== 'ALL' || mo !== 'ALL') {
-            return false;
-          }
-          return true;
-        })
-        .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-    }
-
-    function renderPettyCashLedger() {
-      const tbody = getEl('pcLedgerTableBody');
-      const tfoot = getEl('pcLedgerTableFoot');
-      if (!tbody) return;
-      if (!getElVal('pcEntryDate', '')) setElVal('pcEntryDate', getTodayIso());
-
-      const acc = getElVal('pcAccountSelect', 'OPERASIONAL_GA');
-      const cfg = PETTY_CASH_ACCOUNT_CONFIG[acc] || PETTY_CASH_ACCOUNT_CONFIG.OPERASIONAL_GA;
-      const rows = getFilteredPettyCashRows();
-
-      let totalKasMasuk = 0;
-      let totalRealisasi = 0;
-      let runningSaldo = 0;
-
-      setElText('pcCardPlafon', formatRupiah(cfg.plafon));
-      setElText('pcCardPlafonNote', `Reminder Plafon Tetap: ${cfg.label}`);
-
-      if (!rows.length) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="py-6 px-4 text-center text-slate-500 italic">
-              Belum ada catatan mutasi pada <b>${escapeHtml(cfg.label)}</b> untuk periode ini. Klik <b>📥 Import Excel Anggaran vs Realisasi</b> atau buat pengajuan <b>PPC (GEL/GA-III/PPC-...)</b> dan tandai <b>PAID</b>.
-            </td>
-          </tr>
-        `;
-      } else {
-        tbody.innerHTML = rows.map((r, idx) => {
-          const masuk = Number(r.kasMasuk) || 0;
-          const keluar = Number(r.realisasi) || 0;
-          totalKasMasuk += masuk;
-          totalRealisasi += keluar;
-          runningSaldo += (masuk - keluar);
-          const isPpcPaid = r.source === 'PPC_PAID';
-          const sourceBadge = isPpcPaid
-            ? `<span class="ml-1 px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 text-[9px] font-black">PPC PAID</span>`
-            : (masuk > 0 ? `<span class="ml-1 px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[9px] font-black">KAS MASUK</span>` : '');
-          return `
-            <tr class="hover:bg-amber-50/40 ${masuk > 0 ? 'bg-emerald-50/30' : ''}">
-              <td class="py-2 px-3 text-center font-semibold text-slate-600">${idx + 1}</td>
-              <td class="py-2 px-3 whitespace-nowrap font-bold text-slate-800">${formatDateShort(r.date)}</td>
-              <td class="py-2 px-3 text-slate-900">
-                <div class="font-semibold leading-snug">${escapeHtml(r.desc || '-')}${sourceBadge}</div>
-              </td>
-              <td class="py-2 px-3 text-right font-black text-emerald-800 whitespace-nowrap">${masuk > 0 ? formatRupiah(masuk) : '-'}</td>
-              <td class="py-2 px-3 text-right font-black text-rose-800 whitespace-nowrap">${keluar > 0 ? formatRupiah(keluar) : '-'}</td>
-              <td class="py-2 px-3 text-right font-black ${runningSaldo < 0 ? 'text-rose-700' : 'text-slate-900'} whitespace-nowrap">${formatRupiah(runningSaldo)}</td>
-              <td class="py-2 px-3 text-center whitespace-nowrap">
-                <button type="button" onclick="deletePettyCashEntry('${escapeHtml(r.id)}')" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-extrabold" title="Hapus baris mutasi">🗑️</button>
-              </td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      const sisaSaldo = totalKasMasuk - totalRealisasi;
-      const topupNeed = Math.max(0, cfg.plafon - sisaSaldo);
-      const realisasiRowsCount = rows.filter(r => (Number(r.realisasi) || 0) > 0).length;
-
-      setElText('pcCardKasMasuk', formatRupiah(totalKasMasuk));
-      setElText('pcCardRealisasi', formatRupiah(totalRealisasi));
-      setElText('pcCardRealisasiCount', `${realisasiRowsCount} item realisasi dibayarkan`);
-      setElText('pcCardSisaSaldo', formatRupiah(sisaSaldo));
-      setElText('pcCardTopupNeed', `Top-Up ke Plafon: ${formatRupiah(topupNeed)}`);
-
-      const pill = getEl('pcSaldoAlertPill');
-      if (pill) {
-        if (sisaSaldo <= cfg.plafon * 0.25) {
-          pill.className = 'px-1.5 py-0.2 rounded bg-rose-600 text-white text-[9px] font-black';
-          pill.textContent = '⚠️ TOP-UP SEGERA';
-        } else if (sisaSaldo <= cfg.plafon * 0.5) {
-          pill.className = 'px-1.5 py-0.2 rounded bg-amber-500 text-white text-[9px] font-black';
-          pill.textContent = 'PERHATIAN';
-        } else {
-          pill.className = 'px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[9px] font-black';
-          pill.textContent = 'AMAN';
-        }
-      }
-
-      const opsSum = computePettyCashAccountSummary('OPERASIONAL_GA');
-      const matSum = computePettyCashAccountSummary('MATERAI_GA');
-      const topRealBtn = getEl('topPpcTabBtn-realisasi');
-      if (topRealBtn) {
-        topRealBtn.textContent = `📊 Anggaran vs Realisasi (Ops GA: ${formatRupiah(opsSum.sisa)} • Materai GA: ${formatRupiah(matSum.sisa)})`;
-      }
-      if (tfoot) {
-        tfoot.innerHTML = `
-          <tr>
-            <td colspan="3" class="py-2.5 px-3 text-right uppercase text-[11px]">TOTAL ANGGARAN VS REALISASI (${escapeHtml(cfg.label)})</td>
-            <td class="py-2.5 px-3 text-right text-emerald-900 whitespace-nowrap">${formatRupiah(totalKasMasuk)}</td>
-            <td class="py-2.5 px-3 text-right text-rose-900 whitespace-nowrap">${formatRupiah(totalRealisasi)}</td>
-            <td class="py-2.5 px-3 text-right text-blue-950 whitespace-nowrap">${formatRupiah(sisaSaldo)}</td>
-            <td class="py-2.5 px-3 text-center text-[10px] text-amber-900">Plafon: ${formatRupiah(cfg.plafon)}</td>
-          </tr>
-          <tr class="bg-amber-100/90 text-[11px]">
-            <td colspan="5" class="py-2 px-3 text-right font-extrabold text-amber-950">SISA SALDO AKHIR &amp; REKOMENDASI PENGAJUAN TOP-UP KE PLAFON (${formatRupiah(cfg.plafon)}):</td>
-            <td class="py-2 px-3 text-right font-black text-emerald-950 whitespace-nowrap">Sisa: ${formatRupiah(sisaSaldo)}</td>
-            <td class="py-2 px-3 text-center font-black text-blue-900 whitespace-nowrap">Top-Up: ${formatRupiah(topupNeed)}</td>
-          </tr>
-        `;
-      }
     }
 
     async function importPettyCashExcelFile(fileList) {
@@ -9818,16 +9992,7 @@ function initGaAccessGate() {
           }
         });
 
-        rCursor += 2;
-        ws.getCell(`C${rCursor}`).value = 'Dibuat Oleh,';
-        ws.getCell(`D${rCursor}`).value = 'Diketahui Oleh,';
-        ws.getCell(`C${rCursor}`).font = { name: 'Arial', size: 10, bold: true };
-        ws.getCell(`D${rCursor}`).font = { name: 'Arial', size: 10, bold: true };
-        rCursor += 4;
-        ws.getCell(`C${rCursor}`).value = cfg.makerDefault;
-        ws.getCell(`D${rCursor}`).value = cfg.reviewerDefault;
-        ws.getCell(`C${rCursor}`).font = { name: 'Arial', size: 10, bold: true, underline: true };
-        ws.getCell(`D${rCursor}`).font = { name: 'Arial', size: 10, bold: true, underline: true };
+
       });
 
       const outBuf = await wb.xlsx.writeBuffer();
@@ -27324,7 +27489,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       try { switchKartuAksesType('NEW_JOIN'); } catch (e) {}
       try { renderAllWorkspaceViews(); } catch (e) {}
       try { initPwaAppExperience(); } catch (e) {}
-      initSupabaseCloudSync().catch(() => {});
+      requestAnimationFrame(() => setTimeout(() => { initSupabaseCloudSync().catch(() => {}); }, 120));
     }
     if (document.readyState === 'loading') {
       window.addEventListener('DOMContentLoaded', __bootGaGelPortalOnce);
@@ -27333,7 +27498,4 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
     }
   </script>
 </body>
-</html><button type="button" onclick="openDocAccessAuditModal()" class="px-3 py-1.5 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-950 border border-blue-300 text-xs font-extrabold shadow-sm flex items-center gap-1.5 shrink-0" title="Lihat log audit akses E-Ticket, KTP & Perdin via WhatsApp">
-                      📋 Log Akses WA
-                    </button>
-                    
+</html>
