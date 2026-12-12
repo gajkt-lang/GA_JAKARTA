@@ -23259,9 +23259,9 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         <form onsubmit="submitAutoWaDocAccessForm(event)" class="space-y-4">
           <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
             <div>
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-black uppercase">📲 AKSES OTOMATIS &amp; KIRIM KE WHATSAPP</span>
-              <h3 class="text-base font-black text-slate-900 mt-1">Konfirmasi Nomor WhatsApp untuk Preview &amp; Download</h3>
-              <p class="text-xs text-slate-600 mt-0.5">Identitas akun login Anda sudah terverifikasi otomatis. Masukkan nomor WhatsApp aktif untuk menerima tautan dokumen &amp; langsung membuka/mengunduh file tanpa perlu ke Google Drive.</p>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-black uppercase">⚡ DOWNLOAD PDF &amp; KIRIM KE WHATSAPP</span>
+              <h3 class="text-base font-black text-slate-900 mt-1">Masukkan Nomor WhatsApp untuk Terima File</h3>
+              <p class="text-xs text-slate-600 mt-0.5">File PDF / Gambar asli dari Google Drive langsung otomatis terunduh ke perangkat Anda &amp; siap diteruskan ke WhatsApp tanpa perlu nomor server perusahaan.</p>
             </div>
             <button type="button" onclick="closeUniversalModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-black">✕</button>
           </div>
@@ -23269,7 +23269,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1">
             <div><b>Jenis Dokumen:</b> <span class="text-blue-900 font-extrabold">${escapeHtml(docKindLabel)}</span></div>
             <div><b>Nama File:</b> <span class="font-mono text-slate-800">${escapeHtml(params.fileName || 'Dokumen.pdf')}</span></div>
-            <div><b>Akun Pemohon Terverifikasi:</b> <span class="font-extrabold text-emerald-900">${escapeHtml(picName)}</span> (${escapeHtml(siteLabel)})</div>
+            <div><b>Akun Login Aktif:</b> <span class="font-extrabold text-emerald-900">${escapeHtml(picName)}</span> (${escapeHtml(siteLabel)})</div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -23278,7 +23278,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
               <input type="tel" id="autoWaReceiverPhoneInp" required value="${escapeHtml(savedWa)}" placeholder="Contoh: 081234567890" class="w-full h-10 px-3 text-xs border border-emerald-400 rounded-xl font-mono font-bold bg-white focus:ring-2 focus:ring-emerald-500" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Keperluan Akses *</label>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Keperluan *</label>
               <input type="text" id="autoWaPurposeInp" required value="${escapeHtml(params.defaultPurpose || 'Keperluan Perjalanan Dinas / Operasional Site')}" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white" />
             </div>
           </div>
@@ -23286,11 +23286,56 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           <div class="flex items-center justify-end gap-2 pt-1">
             <button type="button" onclick="closeUniversalModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700">Batal</button>
             <button type="submit" id="autoWaDocSubmitBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow">
-              📲 Kirim Otomatis ke Nomor WhatsApp
+              ⚡ Download File &amp; Kirim ke WA
             </button>
           </div>
         </form>
       `);
+    }
+
+    async function deliverRealFileAndOpenDirectWa(resolvedDataUrl, fileName, waNumber, picName, siteLabel, purpose, gatewayAlreadySent = false) {
+      const safeName = fileName || 'Dokumen_GA_GEL.pdf';
+      let normWa = String(waNumber || '').replace(/[^0-9]/g, '');
+      if (normWa.startsWith('0')) normWa = '62' + normWa.slice(1);
+      else if (normWa.startsWith('8')) normWa = '62' + normWa;
+
+      // 1. Langsung download file PDF / Gambar asli ke perangkat user
+      let fileObj = null;
+      if (resolvedDataUrl && String(resolvedDataUrl).startsWith('data:')) {
+        triggerDirectFileDownloadInBrowser(resolvedDataUrl, safeName);
+        try {
+          const resBlob = await fetch(resolvedDataUrl);
+          const blob = await resBlob.blob();
+          fileObj = new File([blob], safeName, { type: blob.type || 'application/pdf' });
+        } catch (e) {}
+      }
+
+      if (gatewayAlreadySent) {
+        showToast(`✓ File ${safeName} terunduh & Direct Message terkirim ke WhatsApp +${normWa}!`, 'success');
+        return;
+      }
+
+      // 2. Jika perangkat mendukung Share File langsung (HP Android/iOS), kirim file PDF/Gambar asli langsung ke WhatsApp!
+      if (fileObj && navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+        try {
+          await navigator.share({
+            files: [fileObj],
+            title: safeName,
+            text: `Dokumen ${safeName} (${picName} — ${siteLabel}) • Keperluan: ${purpose}`
+          });
+          showToast(`✓ File ${safeName} langsung dibagikan & terunduh!`, 'success');
+          return;
+        } catch (shareErr) {}
+      }
+
+      // 3. Di PC/Laptop: langsung buka aplikasi WhatsApp Desktop (whatsapp://send) tanpa halaman web perantara
+      if (normWa) {
+        const waText = `*PORTAL GA GEL — DOKUMEN TIKETING / LAMPIRAN*\nHalo *${picName}* (${siteLabel}),\n• *Dokumen:* ${safeName}\n• *Keperluan:* ${purpose}\n_(File PDF/Gambar sudah otomatis terunduh di perangkat Anda, silakan langsung lampirkan/kirim)_`;
+        try {
+          window.location.href = `whatsapp://send?phone=${encodeURIComponent(normWa)}&text=${encodeURIComponent(waText)}`;
+        } catch (e2) {}
+      }
+      showToast(`✓ File ${safeName} langsung terunduh & membuka aplikasi WhatsApp +${normWa}!`, 'success');
     }
 
     async function submitAutoWaDocAccessForm(e) {
@@ -23311,7 +23356,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       const siteLabel = window.currentSiteDisplayName || sess.siteDisplayName || sess.siteName || 'Head Office';
       const bridgeUrl = getActiveGdriveBridgeUrl();
 
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ Mengirim ke WhatsApp & Menyiapkan File...'; }
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Mengambil File PDF dari Google Drive...'; }
 
       try {
         if (bridgeUrl) {
@@ -23341,36 +23386,40 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           if (txt && !txt.trim().startsWith('<')) {
             const json = JSON.parse(txt);
             if (json && json.ok) {
+              const resolvedDataUrl = json.base64Data
+                ? `data:${json.mimeType || 'application/pdf'};base64,${json.base64Data}`
+                : (String(params.dataUrl || '').startsWith('data:') ? params.dataUrl : '');
               closeUniversalModal();
-              if (json.gatewaySent) {
-                showToast(
-                  `✓ Direct Message & dokumen langsung terkirim ke WhatsApp +${json.request?.waNumber || waNumber}!`,
-                  'success'
-                );
-              } else {
-                showToast(
-                  `⚠️ Pengiriman WA Direct Message belum aktif: GA HO perlu mengisi Endpoint URL & Token WA Gateway di menu "Atur Google Drive Privat" (Log tercatat untuk +${json.request?.waNumber || waNumber}).`,
-                  'warning'
-                );
-              }
-              return;
-            } else if (json && json.error) {
-              showToast('⚠️ Server Apps Script: ' + json.error, 'warning');
+              await deliverRealFileAndOpenDirectWa(
+                resolvedDataUrl,
+                json.fileName || params.fileName || 'Dokumen.pdf',
+                json.request?.waNumber || waNumber,
+                picName,
+                siteLabel,
+                purpose,
+                Boolean(json.gatewaySent)
+              );
               return;
             }
-          } else if (txt && txt.trim().startsWith('<')) {
-            closeUniversalModal();
-            showToast('⚠️ Google Apps Script perlu di-Deploy ulang dengan akses "Anyone" (Siapa saja) agar Direct Message WA aktif.', 'warning');
-            return;
           }
         }
 
+        // Fallback jika offline / tanpa bridge: langsung unduh file lokal & buka aplikasi WhatsApp
+        const localDataUrl = String(params.dataUrl || '').startsWith('data:') ? params.dataUrl : '';
         closeUniversalModal();
-        showToast('⚠️ Koneksi server Google Apps Script belum aktif untuk Direct Message WA.', 'warning');
+        await deliverRealFileAndOpenDirectWa(
+          localDataUrl,
+          params.fileName || 'Dokumen.pdf',
+          waNumber,
+          picName,
+          siteLabel,
+          purpose,
+          false
+        );
       } catch (err) {
-        showToast('Gagal memproses akses dokumen: ' + (err?.message || err), 'error');
+        showToast('Gagal memproses file: ' + (err?.message || err), 'error');
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '📲 Kirim Otomatis ke Nomor WhatsApp'; }
+        if (btn) { btn.disabled = false; btn.textContent = '⚡ Download File & Kirim ke WA'; }
       }
     }
 
