@@ -5908,27 +5908,10 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     let currentAccessRole = 'SITE_USER';
     let currentSiteScope = 'ALL';
     let loginGateMode = 'SITE';
-    const DEFAULT_17_SITE_KEYS = [
-      { code: 'SITE-01', picUsername: 'PIC SITE-01', name: 'Site 01 — PT GEL (ARC)', hintPass: 'SITE01ARC' },
-      { code: 'SITE-02', picUsername: 'PIC SITE-02', name: 'Site 02 — PT GEL (MI)', hintPass: 'SITE02MI' },
-      { code: 'SITE-03', picUsername: 'PIC SITE-03', name: 'Site 03 — PT GEL (BSPC)', hintPass: 'SITE03BSPC' },
-      { code: 'SITE-04', picUsername: 'PIC SITE-04', name: 'Site 04 — PT GEL (EPM)', hintPass: 'SITE04EPM' },
-      { code: 'SITE-05', picUsername: 'PIC SITE-05', name: 'Site 05 — PT GEL (GSM)', hintPass: 'SITE05GSM' },
-      { code: 'SITE-06', picUsername: 'PIC SITE-06', name: 'Site 06 — PT GEL (GSJ)', hintPass: 'SITE06GSJ' },
-      { code: 'SITE-07', picUsername: 'PIC SITE-07', name: 'Site 07 — PT GEL (KMC)', hintPass: 'SITE07KMC' },
-      { code: 'SITE-08', picUsername: 'PIC SITE-08', name: 'Site 08 — PT GEL (QIN)', hintPass: 'SITE08QIN' },
-      { code: 'SITE-09', picUsername: 'PIC SITE-09', name: 'Site 09 — PT GEL (BSPC-PORT)', hintPass: 'SITE09PORT' },
-      { code: 'SITE-10', picUsername: 'PIC SITE-10', name: 'Site 10 — PT GEL (SIP)', hintPass: 'SITE10SIP' },
-      { code: 'SITE-11', picUsername: 'PIC SITE-11', name: 'Site 11 — PT GEL (SIP-PORT)', hintPass: 'SITE11PORT' },
-      { code: 'SITE-12', picUsername: 'PIC SITE-12', name: 'Site 12 — PT GEL (TER)', hintPass: 'SITE12TER' },
-      { code: 'SITE-13', picUsername: 'PIC SITE-13', name: 'Site 13 — PT GEL (MDF)', hintPass: 'SITE13MDF' },
-      { code: 'SITE-14', picUsername: 'PIC SITE-14', name: 'Site 14 — PT GEL (KKS)', hintPass: 'SITE14KKS' },
-      { code: 'SITE-15', picUsername: 'PIC SITE-15', name: 'Site 15 — PT GEL (GK)', hintPass: 'SITE15GK' },
-      { code: 'SITE-16', picUsername: 'PIC SITE-16', name: 'Site 16 — PT GEL (PKU)', hintPass: 'SITE16PKU' },
-      { code: 'SITE-17', picUsername: 'PIC SITE-17', name: 'Site 17 — PT GEL (HO-OPS)', hintPass: 'SITE17HO' }
-    ];
-    let siteAccessDirectory = JSON.parse(JSON.stringify(DEFAULT_17_SITE_KEYS));
-    let portalAccessOverrides = { gaHash: '', gaHint: '', hrdHash: '', hrdHint: 'GEL-HRD-2026' };
+    // Daftar Site bersifat 100% dinamis (tidak ditetapkan 17 site paten) & seluruh kredensial diverifikasi di Server Google Apps Script
+    const DEFAULT_17_SITE_KEYS = [];
+    let siteAccessDirectory = [];
+    let portalAccessOverrides = { gaHash: '', gaHint: 'Tersimpan di Server', hrdHash: '', hrdHint: 'Tersimpan di Server', extraAccounts: [] };
     let records = [];
     let ptCustomLogos = {};
     let customPtEntities = {};
@@ -6485,16 +6468,9 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     }
 
     function quickFillDefaultLoginAccount() {
-      ensureCoreAccessAccountsInitialized();
-      const extraList = Array.isArray(portalAccessOverrides?.extraAccounts) ? portalAccessOverrides.extraAccounts : [];
-      const hrdAcc = extraList.find(a => a && a.role === 'HRD_USER');
-      const userVal = (hrdAcc && hrdAcc.picUsername) ? hrdAcc.picUsername : 'PIC HRD HO';
-      const passVal = (hrdAcc && hrdAcc.hintPass && hrdAcc.hintPass !== 'Tersimpan di Server')
-        ? hrdAcc.hintPass
-        : (portalAccessOverrides.hrdHint && portalAccessOverrides.hrdHint !== 'Tersimpan di Server' ? portalAccessOverrides.hrdHint : 'GEL-HRD-2026');
-      setElVal('gaLoginStaffName', userVal);
-      setElVal('hrdLoginPasscode', passVal);
+      getEl('gaLoginStaffName')?.focus();
       getEl('hrdGateErrorMsg')?.classList.add('hidden');
+      showToast('Masukkan Nama PIC (Username) dan Password yang telah didaftarkan GA HO.', 'info');
     }
 
     function toggleGatePasswordVisibility() {
@@ -6856,7 +6832,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
         return;
       }
 
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ Memverifikasi & Sinkron Supabase...'; }
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Memverifikasi ke Server Google Apps Script...'; }
 
       let verifiedRole = null;
       let siteScope = 'ALL';
@@ -6867,6 +6843,18 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
 
       try {
         codeHash = await sha256Hex(rawCode);
+
+        // 1) PRIORITAS UTAMA: Validasi langsung di Server Google Apps Script (action: 'LOGIN')
+        const serverAuth = await verifyLoginViaGoogleAppsScript(staff, rawCode, activeMode);
+        if (serverAuth && serverAuth.ok && serverAuth.role) {
+          verifiedRole = serverAuth.role;
+          siteScope = serverAuth.siteScope || 'ALL';
+          loggedSiteName = serverAuth.siteName || 'Head Office Jakarta';
+          loggedPtCode = serverAuth.ptCode || 'GEL';
+          siteDisplayName = serverAuth.siteDisplayName || staff;
+          codeHash = serverAuth.codeHash || codeHash;
+        }
+
         const normStaff = normalizeLoginUsername(staff);
 
         const isUsernameAcceptedForRole = (registeredPic, roleCode) => {
@@ -6960,7 +6948,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
           return false;
         };
 
-        const matchedLocally = await tryVerifyAgainstCurrentAccounts();
+        const matchedLocally = Boolean(verifiedRole) || await tryVerifyAgainstCurrentAccounts();
         if (!matchedLocally) {
           await Promise.race([
             (async () => {
@@ -7111,6 +7099,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
 
       saveStorage(true);
       await pushStateToSupabase(true);
+      syncAccountsToAppsScriptServer().catch(() => {});
       renderSiteAccessCodesTable();
       resetAccessCodeFormInputs();
       showToast('Semua data login lama telah dihapus permanen! Silakan daftarkan akun baru sekarang.', 'success');
@@ -7120,32 +7109,11 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
       if (!Array.isArray(portalAccessOverrides.extraAccounts)) {
         portalAccessOverrides.extraAccounts = [];
       }
-      if (portalAccessOverrides.siteDirectoryWiped) {
-        return;
+      if (!Array.isArray(siteAccessDirectory)) {
+        siteAccessDirectory = [];
       }
-      if (!portalAccessOverrides.gaDisabled && !portalAccessOverrides.extraAccounts.some(a => a.code === 'DEPT-GA')) {
-        portalAccessOverrides.extraAccounts.unshift({
-          id: 'ACC-GA-DEFAULT',
-          role: 'GA_ADMIN',
-          code: 'DEPT-GA',
-          picUsername: 'Admin GA HO',
-          name: 'GA HO Jakarta (Edit Penuh Semua Modul)',
-          hintPass: portalAccessOverrides.gaHint || 'Tersimpan di Server',
-          codeHash: portalAccessOverrides.gaHash || '8e0110323e9dac6e22fdf3be78cd66f52cb7f8f7f46c484bb7904727059f8b9d'
-        });
-      }
-      if (!portalAccessOverrides.hrdDisabled && !portalAccessOverrides.extraAccounts.some(a => a.code === 'DEPT-HRD')) {
-        const insertIdx = portalAccessOverrides.extraAccounts.some(a => a.role === 'GA_ADMIN') ? 1 : 0;
-        portalAccessOverrides.extraAccounts.splice(insertIdx, 0, {
-          id: 'ACC-HRD-HO-DEFAULT',
-          role: 'HRD_USER',
-          code: 'DEPT-HRD',
-          picUsername: 'PIC HRD HO',
-          name: 'Tim HRD HO Jakarta (Onboarding & Permintaan Tiket)',
-          hintPass: portalAccessOverrides.hrdHint || 'GEL-HRD-2026',
-          codeHash: portalAccessOverrides.hrdHash || 'f53287fcc6f8ea01cd2c3e704e8136f72553b3eaa17d1f7b930b64ffb80ca46e'
-        });
-      }
+      // Bersihkan sisa-sisa 17 site bawaan lama (SITE-01..SITE-17) jika masih ada dari cache lama
+      siteAccessDirectory = siteAccessDirectory.filter(s => s && !/^SITE-(0[1-9]|1[0-7])$/.test(String(s.code || '').trim()) || s.isDynamic);
     }
 
     function extractPtCodeFromLabel(labelOrCode) {
@@ -7316,6 +7284,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
       portalAccessOverrides._updatedAt = Date.now();
       saveStorage(true);
       await pushStateToSupabase(true);
+      syncAccountsToAppsScriptServer().catch(() => {});
       renderSiteAccessCodesTable();
       showToast('Akun akses berhasil dihapus permanen!', 'success');
     }
@@ -7512,7 +7481,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
           ptCode: role === 'HRD_SITE' ? ptCode : 'GEL',
           picUsername,
           name: defaultName,
-          hintPass: pass,
+          hintPass: 'Tersimpan di Server (SHA-256)',
           codeHash: newHash
         };
 
@@ -7525,14 +7494,14 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
         if (role === 'GA_ADMIN') {
           portalAccessOverrides.gaDisabled = false;
           portalAccessOverrides.gaHash = newHash;
-          portalAccessOverrides.gaHint = pass;
+          portalAccessOverrides.gaHint = 'Tersimpan di Server (SHA-256)';
           if (supabaseClient) {
             try { await supabaseClient.rpc('update_portal_access_code', { p_target_role: 'GA_ADMIN', p_new_hash: newHash }); } catch (err) {}
           }
         } else if (role === 'HRD_USER') {
           portalAccessOverrides.hrdDisabled = false;
           portalAccessOverrides.hrdHash = newHash;
-          portalAccessOverrides.hrdHint = pass;
+          portalAccessOverrides.hrdHint = 'Tersimpan di Server (SHA-256)';
           if (supabaseClient) {
             try { await supabaseClient.rpc('update_portal_access_code', { p_target_role: 'HRD_USER', p_new_hash: newHash }); } catch (err) {}
           }
@@ -7541,6 +7510,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
         portalAccessOverrides._updatedAt = Date.now();
         saveStorage(true);
         pushStateToSupabase(true).catch(() => {});
+        syncAccountsToAppsScriptServer().catch(() => {});
         renderSiteAccessCodesTable();
         resetAccessCodeFormInputs();
         const roleTitle = role === 'GA_ADMIN' ? 'GA HO' : (role === 'HRD_USER' ? 'Tim HRD HO' : 'Tim HRD Site');
@@ -7566,12 +7536,13 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
 
       const siteObj = {
         id: recId,
+        isDynamic: true,
         code: finalCode,
         siteName,
         ptCode,
         picUsername,
         name: siteEntityLabel,
-        hintPass: pass,
+        hintPass: 'Tersimpan di Server (SHA-256)',
         codeHash: newHash
       };
       if (existingIdx >= 0) {
@@ -7592,6 +7563,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
       portalAccessOverrides._updatedAt = Date.now();
       saveStorage(true);
       pushStateToSupabase(true);
+      syncAccountsToAppsScriptServer().catch(() => {});
       renderSiteAccessCodesTable();
       resetAccessCodeFormInputs();
       ctRender();
@@ -18736,14 +18708,7 @@ function initGaAccessGate() {
         const newlySlotParsed = await parsePdfFilesInParallel(list, (done, total, fname) => {
           setElText('pairedSlotStatusText', `⚡ Membaca Slot 0${slotNum} (${done}/${total}): ${fname}`);
         });
-        if (getActiveGdriveBridgeUrl()) {
-          const slotCat = slotNum === 1 ? 'E-TICKET_&_HOTEL_PVR' : (slotNum === 2 ? 'RECEIPT_PEMBAYARAN_PVR' : 'SURAT_PERDIN_&_CUTI_PVR');
-          for (const rawFile of list) {
-            readFileAsStoredDataUrl(rawFile).then(dUrl => {
-              if (dUrl) uploadDataUrlToPrivateGdrive(dUrl, rawFile.name, slotCat);
-            });
-          }
-        }
+        // Pembacaan PDF Tiketing/Hotel/Receipt untuk pembuatan PVR diproses lokal (tidak diunggah ke Google Drive)
         newlySlotParsed.forEach(parsed => {
           if (slotNum === 3) pairedSlots[3].push(parsed);
           else {
@@ -19527,13 +19492,7 @@ function initGaAccessGate() {
         const newlyParsed = await parsePdfFilesInParallel(list, (done, total, fname) => {
           setElText('pairedSlotStatusText', `⚡ Membaca (${done}/${total}): ${fname}`);
         });
-        if (getActiveGdriveBridgeUrl()) {
-          for (const rawFile of list) {
-            readFileAsStoredDataUrl(rawFile).then(dUrl => {
-              if (dUrl) uploadDataUrlToPrivateGdrive(dUrl, rawFile.name, 'BATCH_PDF_TICKETING_&_PERDIN');
-            });
-          }
-        }
+        // Batch pembacaan PDF Tiketing & Hotel untuk pembuatan PVR diproses lokal (tidak diunggah ke Google Drive)
         // Gabungkan seluruh dokumen yang merupakan 1 kesatuan transaksi (E-Ticket + Receipt + 3 Perdin/Cuti) menjadi 1 entri tunggal!
         const existingRaw = pdfQueue.flatMap(item => item._rawDocs || [item]);
         const combinedGroups = groupAndMergeBatchDocs([...existingRaw, ...newlyParsed]);
@@ -22500,6 +22459,70 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
 
     window.__lastGdriveError = '';
 
+    async function verifyLoginViaGoogleAppsScript(staff, rawCode, activeMode) {
+      const bridgeUrl = getActiveGdriveBridgeUrl();
+      if (!bridgeUrl) return null;
+      try {
+        const res = await fetch(bridgeUrl, {
+          method: 'POST',
+          mode: 'cors',
+          redirect: 'follow',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'LOGIN',
+            username: staff,
+            passcode: rawCode,
+            mode: activeMode
+          })
+        });
+        const txt = await res.text();
+        if (!txt || txt.trim().startsWith('<')) return null;
+        return JSON.parse(txt);
+      } catch (err) {
+        console.warn('Server login check warning:', err);
+        return null;
+      }
+    }
+
+    async function syncAccountsToAppsScriptServer() {
+      const bridgeUrl = getActiveGdriveBridgeUrl();
+      if (!bridgeUrl) return null;
+      let sess = {};
+      try { sess = JSON.parse(safeGetSession(GA_SESSION_KEY) || '{}') || {}; } catch (e) {}
+      if (!sess.codeHash) return null;
+      const allAccounts = [
+        ...(Array.isArray(portalAccessOverrides?.extraAccounts) ? portalAccessOverrides.extraAccounts : []),
+        ...(Array.isArray(siteAccessDirectory) ? siteAccessDirectory.map(s => ({ ...s, role: 'SITE_USER' })) : [])
+      ].map(a => ({
+        id: a.id || a.code,
+        role: a.role || 'SITE_USER',
+        code: a.code || '',
+        siteCode: a.siteCode || a.code || 'ALL',
+        siteName: a.siteName || '',
+        ptCode: a.ptCode || 'GEL',
+        picUsername: a.picUsername || '',
+        name: a.name || '',
+        codeHash: a.codeHash || ''
+      }));
+      const res = await fetch(bridgeUrl, {
+        method: 'POST',
+        mode: 'cors',
+        redirect: 'follow',
+        credentials: 'omit',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'SYNC_ACCOUNTS',
+          adminUsername: sess.staff || '',
+          adminCodeHash: sess.codeHash || '',
+          accounts: allAccounts,
+          hrTicketingPinHash: portalAccessOverrides?.hrTicketingPinHash || ''
+        })
+      });
+      const txt = await res.text();
+      return (!txt || txt.trim().startsWith('<')) ? null : JSON.parse(txt);
+    }
+
     async function uploadDataUrlToPrivateGdrive(dataUrl, fileName, docCategory = 'LAMPIRAN', siteOrigin = '') {
       const bridgeUrl = getActiveGdriveBridgeUrl();
       if (!bridgeUrl || !dataUrl) return null;
@@ -22516,7 +22539,10 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         const base64Data = dataUrl.slice(commaIdx + 1);
         const mimeMatch = header.match(/data:([^;]+);base64/i);
         const mimeType = mimeMatch ? mimeMatch[1] : 'application/pdf';
-        const periodFolder = String(getElVal('reqDepartDate', getTodayIso()) || getTodayIso()).slice(0, 7);
+        // Akumulasi folder harian berdasarkan tanggal upload (YYYY-MM-DD) & pemisahan tegas folder KTP vs PDF
+        const uploadDateFolder = getTodayIso();
+        const isKtpCategory = /KTP/i.test(String(docCategory || '')) || /^KTP/i.test(String(fileName || ''));
+        const docTypeFolder = isKtpCategory ? 'KTP' : 'PDF';
         const siteFolder = String(siteOrigin || getElVal('reqSiteOrigin', '') || resolveLoggedInCreatorIdentity().originUnit || 'HO_UMUM').trim();
 
         const res = await fetch(bridgeUrl, {
@@ -22530,7 +22556,8 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
             fileName,
             mimeType,
             base64Data,
-            periodFolder,
+            uploadDateFolder,
+            docTypeFolder,
             siteFolder,
             docCategory
           })
@@ -22610,15 +22637,15 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
     }
 
     function downloadGoogleAppsScriptFile() {
-      const gsContent = "/**\n * GOOGLE APPS SCRIPT WEB APP \u2014 AUTO-ARCHIVE DOKUMEN PRIVAT PT GEL\n * Folder Tujuan: Privat (Hanya akun email HR & GA yang diundang)\n */\nconst ROOT_FOLDER_NAME = 'GA_GEL_DOKUMEN_PRIVAT_PERUSAHAAN';\n\nfunction doPost(e) {\n  try {\n    const payload = JSON.parse(e.postData.contents || '{}');\n    if (payload.action === 'PING') {\n      return ContentService.createTextOutput(JSON.stringify({ ok: true, message: 'Google Drive Bridge Aktif' }))\n        .setMimeType(ContentService.MimeType.JSON);\n    }\n    const rootFolders = DriveApp.getFoldersByName(ROOT_FOLDER_NAME);\n    const rootFolder = rootFolders.hasNext() ? rootFolders.next() : DriveApp.createFolder(ROOT_FOLDER_NAME);\n    rootFolder.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);\n\n    const periodName = String(payload.periodFolder || 'UMUM').replace(/[^a-zA-Z0-9_-]/g, '_');\n    const siteName = String(payload.siteFolder || 'HO_UMUM').replace(/[^a-zA-Z0-9_-]/g, '_');\n\n    const pFolders = rootFolder.getFoldersByName(periodName);\n    const pFolder = pFolders.hasNext() ? pFolders.next() : rootFolder.createFolder(periodName);\n\n    const sFolders = pFolder.getFoldersByName(siteName);\n    const sFolder = sFolders.hasNext() ? sFolders.next() : pFolder.createFolder(siteName);\n\n    const bytes = Utilities.base64Decode(payload.base64Data || '');\n    const safeName = String(payload.fileName || ('Lampiran_' + Date.now())).replace(/[\\\\/:*?\"<>|]/g, '_');\n    const blob = Utilities.newBlob(bytes, payload.mimeType || 'application/pdf', safeName);\n    const file = sFolder.createFile(blob);\n    file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);\n\n    const fileId = file.getId();\n    return ContentService.createTextOutput(JSON.stringify({\n      ok: true,\n      fileId: fileId,\n      viewUrl: 'https://drive.google.com/file/d/' + fileId + '/view',\n      previewUrl: 'https://drive.google.com/file/d/' + fileId + '/preview',\n      downloadUrl: 'https://drive.google.com/uc?export=download&id=' + fileId,\n      folderPath: ROOT_FOLDER_NAME + '/' + periodName + '/' + siteName\n    })).setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))\n      .setMimeType(ContentService.MimeType.JSON);\n  }\n}\n";
+      const gsContent = '/**\n * ============================================================================\n * GOOGLE APPS SCRIPT WEB APP — SERVER AUTH & ARSIP DOKUMEN PRIVAT PT GEL\n * ============================================================================\n * Fitur Utama:\n * 1. Validasi Login Server-Side (action: \'LOGIN\') via PropertiesService\n *    (Daftar akun & password dinamis — tidak ada di index.html / Inspect Element).\n * 2. Sinkronisasi Daftar Akun Dinamis dari GA HO Admin (action: \'SYNC_ACCOUNTS\').\n * 3. Pengarsipan Google Drive Privat terpisah otomatis menjadi folder:\n *      GA_GEL_DOKUMEN_PRIVAT_PERUSAHAAN / <YYYY-MM-DD (Tanggal Upload)> / KTP / <Site>\n *      GA_GEL_DOKUMEN_PRIVAT_PERUSAHAAN / <YYYY-MM-DD (Tanggal Upload)> / PDF / <Site>\n */\n\nconst ROOT_FOLDER_NAME = \'GA_GEL_DOKUMEN_PRIVAT_PERUSAHAAN\';\nconst PROP_ACCOUNTS_KEY = \'PORTAL_AUTH_ACCOUNTS_JSON\';\nconst PROP_HR_PIN_KEY = \'PORTAL_HR_TICKETING_PIN\';\n\nfunction doGet(e) {\n  return ContentService.createTextOutput(JSON.stringify({\n    ok: true,\n    status: \'ONLINE\',\n    message: \'Google Drive & Server Auth Bridge PT GEL Aktif\'\n  })).setMimeType(ContentService.MimeType.JSON);\n}\n\n/**\n * Jalankan fungsi ini SEKALI di editor Apps Script (Run -> initDefaultPortalAccounts)\n * untuk membuat 1 akun awal GA HO Admin di Script Properties server.\n * Setelah login sebagai GA HO Admin di portal, Anda dapat menambah/mengubah/menghapus\n * akun Site, HRD HO, HRD Site, dan GA HO kapan saja secara dinamis.\n */\nfunction initDefaultPortalAccounts() {\n  const props = PropertiesService.getScriptProperties();\n  if (!props.getProperty(PROP_ACCOUNTS_KEY)) {\n    const initialAccounts = [\n      {\n        id: \'ACC-GA-MASTER\',\n        role: \'GA_ADMIN\',\n        code: \'DEPT-GA\',\n        siteCode: \'ALL\',\n        siteName: \'Head Office Jakarta\',\n        ptCode: \'GEL\',\n        picUsername: \'Admin GA HO\',\n        name: \'GA HO Jakarta (Kontrol Penuh)\',\n        codeHash: sha256Server_(\'GEL-GA-2026\')\n      }\n    ];\n    props.setProperty(PROP_ACCOUNTS_KEY, JSON.stringify(initialAccounts));\n  }\n  if (!props.getProperty(PROP_HR_PIN_KEY)) {\n    props.setProperty(PROP_HR_PIN_KEY, sha256Server_(\'HRGEL2026\'));\n  }\n  Logger.log(\'Inisialisasi akun master GA HO di Script Properties selesai.\');\n}\n\nfunction getServerAccounts_() {\n  const props = PropertiesService.getScriptProperties();\n  const raw = props.getProperty(PROP_ACCOUNTS_KEY);\n  if (!raw) {\n    initDefaultPortalAccounts();\n    return JSON.parse(props.getProperty(PROP_ACCOUNTS_KEY) || \'[]\');\n  }\n  try {\n    return JSON.parse(raw) || [];\n  } catch (e) {\n    return [];\n  }\n}\n\nfunction normUser_(u) {\n  return String(u || \'\').trim().replace(/\\s+/g, \' \').toUpperCase();\n}\n\nfunction sha256Server_(str) {\n  const rawHash = Utilities.computeDigest(\n    Utilities.DigestAlgorithm.SHA_256,\n    String(str || \'\'),\n    Utilities.Charset.UTF_8\n  );\n  return rawHash.map(function(b) {\n    const v = (b < 0) ? b + 256 : b;\n    return (v < 16 ? \'0\' : \'\') + v.toString(16);\n  }).join(\'\');\n}\n\nfunction getOrCreatePrivateSubfolder_(parentFolder, folderName) {\n  const cleanName = String(folderName || \'UMUM\').trim().replace(/[^a-zA-Z0-9._-]/g, \'_\') || \'UMUM\';\n  const it = parentFolder.getFoldersByName(cleanName);\n  const folder = it.hasNext() ? it.next() : parentFolder.createFolder(cleanName);\n  try {\n    folder.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);\n  } catch (e) {}\n  return folder;\n}\n\nfunction doPost(e) {\n  try {\n    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : \'{}\';\n    const payload = JSON.parse(raw);\n\n    // 1. TES KONEKSI\n    if (payload.action === \'PING\') {\n      return ContentService.createTextOutput(JSON.stringify({\n        ok: true,\n        message: \'Google Drive & Server Auth Bridge Aktif\'\n      })).setMimeType(ContentService.MimeType.JSON);\n    }\n\n    // 2. VALIDASI LOGIN SERVER-SIDE (ANTI INSPECT ELEMENT)\n    if (payload.action === \'LOGIN\') {\n      const staff = String(payload.username || \'\').trim();\n      const rawPass = String(payload.passcode || \'\').trim();\n      const mode = String(payload.mode || \'SITE\').trim().toUpperCase();\n\n      if (!staff || !rawPass) {\n        return ContentService.createTextOutput(JSON.stringify({\n          ok: false,\n          error: \'Username dan Password wajib diisi.\'\n        })).setMimeType(ContentService.MimeType.JSON);\n      }\n\n      const expectedRole = mode === \'GA\'\n        ? \'GA_ADMIN\'\n        : (mode === \'HRD\' ? \'HRD_USER\' : (mode === \'HRD_SITE\' ? \'HRD_SITE\' : \'SITE_USER\'));\n\n      const normStaff = normUser_(staff);\n      const inputHash = sha256Server_(rawPass);\n      const accounts = getServerAccounts_();\n\n      let matched = null;\n      for (let i = 0; i < accounts.length; i++) {\n        const acc = accounts[i];\n        if (!acc || acc.role !== expectedRole) continue;\n\n        const accHash = acc.codeHash || (acc.passcode ? sha256Server_(acc.passcode) : \'\');\n        if (!accHash || accHash !== inputHash) continue;\n\n        const regUser = normUser_(acc.picUsername);\n        let userOk = (regUser && regUser === normStaff);\n        if (!userOk && expectedRole === \'GA_ADMIN\' && [\'GA_ADMIN\', \'GA HO\', \'ADMIN GA\', \'DEPT-GA\'].indexOf(normStaff) !== -1) userOk = true;\n        if (!userOk && expectedRole === \'HRD_USER\' && [\'HRD_USER\', \'HRD_HO\', \'HRD HO\', \'DEPT-HRD\'].indexOf(normStaff) !== -1) userOk = true;\n        if (!userOk && expectedRole === \'HRD_SITE\' && [\'HRD_SITE\', \'HRD SITE\'].indexOf(normStaff) !== -1) userOk = true;\n\n        if (userOk) {\n          matched = acc;\n          break;\n        }\n      }\n\n      if (!matched) {\n        return ContentService.createTextOutput(JSON.stringify({\n          ok: false,\n          error: \'Username atau Password salah / belum terdaftar di server.\'\n        })).setMimeType(ContentService.MimeType.JSON);\n      }\n\n      return ContentService.createTextOutput(JSON.stringify({\n        ok: true,\n        role: matched.role,\n        staff: staff,\n        siteScope: matched.role === \'GA_ADMIN\' ? \'ALL\' : (matched.role === \'HRD_USER\' ? \'HO\' : (matched.siteCode || matched.code || \'ALL\')),\n        siteName: matched.siteName || \'Head Office Jakarta\',\n        ptCode: matched.ptCode || \'GEL\',\n        siteDisplayName: matched.name || staff,\n        codeHash: inputHash\n      })).setMimeType(ContentService.MimeType.JSON);\n    }\n\n    // 3. SINKRONISASI AKUN DINAMIS DARI GA HO ADMIN KE SERVER\n    if (payload.action === \'SYNC_ACCOUNTS\') {\n      const adminHash = String(payload.adminCodeHash || \'\').trim();\n      const accounts = getServerAccounts_();\n\n      const isAuthorizedGa = accounts.some(function(acc) {\n        if (!acc || acc.role !== \'GA_ADMIN\') return false;\n        const h = acc.codeHash || (acc.passcode ? sha256Server_(acc.passcode) : \'\');\n        return h && h === adminHash;\n      });\n\n      if (!isAuthorizedGa) {\n        return ContentService.createTextOutput(JSON.stringify({\n          ok: false,\n          error: \'Akses ditolak: Hanya akun GA HO aktif yang dapat memperbarui daftar akun.\'\n        })).setMimeType(ContentService.MimeType.JSON);\n      }\n\n      const incoming = Array.isArray(payload.accounts) ? payload.accounts : [];\n      const sanitizedForServer = incoming.map(function(a) {\n        return {\n          id: a.id || a.code || (\'ACC-\' + Date.now()),\n          role: a.role || \'SITE_USER\',\n          code: a.code || \'\',\n          siteCode: a.siteCode || a.code || \'ALL\',\n          siteName: a.siteName || \'\',\n          ptCode: a.ptCode || \'GEL\',\n          picUsername: a.picUsername || \'\',\n          name: a.name || \'\',\n          codeHash: a.codeHash || (a.passcode ? sha256Server_(a.passcode) : \'\')\n        };\n      });\n\n      const props = PropertiesService.getScriptProperties();\n      props.setProperty(PROP_ACCOUNTS_KEY, JSON.stringify(sanitizedForServer));\n      if (payload.hrTicketingPinHash) {\n        props.setProperty(PROP_HR_PIN_KEY, String(payload.hrTicketingPinHash));\n      }\n\n      return ContentService.createTextOutput(JSON.stringify({\n        ok: true,\n        count: sanitizedForServer.length,\n        message: \'Daftar akun berhasil disinkronkan ke server Google Apps Script.\'\n      })).setMimeType(ContentService.MimeType.JSON);\n    }\n\n    // 4. UPLOAD ARSIP DOKUMEN PRIVAT KE GOOGLE DRIVE\n    // Struktur Akumulasi Harian:\n    // GA_GEL_DOKUMEN_PRIVAT_PERUSAHAAN / <YYYY-MM-DD> / <KTP atau PDF> / <SITE> / <File>\n    const rootFolders = DriveApp.getFoldersByName(ROOT_FOLDER_NAME);\n    const rootFolder = rootFolders.hasNext() ? rootFolders.next() : DriveApp.createFolder(ROOT_FOLDER_NAME);\n    rootFolder.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);\n\n    // Folder tanggal upload harian (YYYY-MM-DD, zona waktu Asia/Jakarta)\n    const todayStr = Utilities.formatDate(new Date(), \'Asia/Jakarta\', \'yyyy-MM-dd\');\n    const dateFolderName = String(payload.uploadDateFolder || todayStr).replace(/[^0-9-]/g, \'\') || todayStr;\n    const dateFolder = getOrCreatePrivateSubfolder_(rootFolder, dateFolderName);\n\n    // Pisahkan secara tegas menjadi folder \'KTP\' dan folder \'PDF\'\n    const rawCat = String(payload.docCategory || \'\').toUpperCase();\n    const rawFile = String(payload.fileName || \'\').toUpperCase();\n    const rawMime = String(payload.mimeType || \'\').toLowerCase();\n    const isKtpDoc = (\n      rawCat.indexOf(\'KTP\') !== -1 ||\n      rawFile.indexOf(\'KTP\') === 0 ||\n      rawFile.indexOf(\'_KTP\') !== -1\n    );\n    const typeFolderName = isKtpDoc ? \'KTP\' : \'PDF\';\n    const typeFolder = getOrCreatePrivateSubfolder_(dateFolder, typeFolderName);\n\n    // Subfolder asal Site / Unit di dalam KTP atau PDF\n    const siteName = String(payload.siteFolder || \'HO_UMUM\').replace(/[^a-zA-Z0-9_-]/g, \'_\') || \'HO_UMUM\';\n    const targetFolder = getOrCreatePrivateSubfolder_(typeFolder, siteName);\n\n    const bytes = Utilities.base64Decode(payload.base64Data || \'\');\n    const safeName = String(payload.fileName || (\'Lampiran_\' + Date.now())).replace(/[\\\\/:*?"<>|]/g, \'_\');\n    const blob = Utilities.newBlob(bytes, payload.mimeType || (isKtpDoc ? \'image/jpeg\' : \'application/pdf\'), safeName);\n    const file = targetFolder.createFile(blob);\n    file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);\n\n    const fileId = file.getId();\n    return ContentService.createTextOutput(JSON.stringify({\n      ok: true,\n      fileId: fileId,\n      docTypeFolder: typeFolderName,\n      uploadDateFolder: dateFolderName,\n      viewUrl: \'https://drive.google.com/file/d/\' + fileId + \'/view\',\n      previewUrl: \'https://drive.google.com/file/d/\' + fileId + \'/preview\',\n      downloadUrl: \'https://drive.google.com/uc?export=download&id=\' + fileId,\n      folderPath: ROOT_FOLDER_NAME + \'/\' + dateFolderName + \'/\' + typeFolderName + \'/\' + siteName\n    })).setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))\n      .setMimeType(ContentService.MimeType.JSON);\n  }\n}\n';
       const blob = new Blob([gsContent], { type: 'text/plain;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'GA_GEL_Google_Drive_Bridge.gs';
+      a.download = 'DATA.gs';
       document.body.appendChild(a);
       a.click();
       a.remove();
-      showToast('File skrip GA_GEL_Google_Drive_Bridge.gs berhasil diunduh!', 'success');
+      showToast('File skrip DATA.gs (Server Auth + Folder KTP & PDF Harian) berhasil diunduh!', 'success');
     }
 
     async function testGdriveBridgeConnection() {
