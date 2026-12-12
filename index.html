@@ -1515,7 +1515,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     <div class="login-gate-vignette" aria-hidden="true"></div>
     <div class="mining-sun-glow" aria-hidden="true"></div>
 
-    <div class="relative z-10 w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.72)] border border-amber-400/50 bg-slate-950/75  my-auto">
+    <div id="loginGateMainCard" class="relative z-10 w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.72)] border border-amber-400/50 bg-slate-950/75  my-auto">
       <div class="lg:col-span-5 relative p-8 sm:p-10 flex flex-col items-center justify-center text-center text-white border-b lg:border-b-0 lg:border-r border-amber-400/25 bg-gradient-to-br from-slate-950/90 via-slate-900/80 to-amber-950/70">
         <div class="w-28 h-28 rounded-3xl bg-white p-2.5 flex items-center justify-center shadow-[0_0_40px_rgba(245,158,11,0.35)] ring-2 ring-amber-400/70">
           <img src="https://gelgroup.co.id/images/logo-gel.png" alt="Logo GEL" onerror="this.onerror=null;this.src=window.__GEL_ICON_PNG_DATA_URL || '';" class="w-full h-full object-contain" />
@@ -1626,6 +1626,47 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
         <div class="mt-4 pt-3 border-t border-slate-200/80 flex items-center justify-center text-center text-[11px] text-slate-600">
           <span class="font-bold">Copyright &copy; 2026 <strong class="font-black text-amber-800">Charles Billy Sirait - GA GEL</strong></span>
         </div>
+      </div>
+    </div>
+    <!-- Layar Sambutan Transisi "Login Berhasil" di Area Login -->
+    <div id="loginSuccessWelcomeCard" class="hidden relative z-10 w-full max-w-xl rounded-3xl overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.78)] border-2 border-emerald-400/80 bg-white/95 p-7 sm:p-9 text-center space-y-5 my-auto">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-black uppercase tracking-wider">
+        <span>✓</span>
+        <span>Login Berhasil • Akses Terverifikasi</span>
+      </div>
+
+      <div class="mx-auto w-28 h-28 rounded-3xl bg-white p-3 flex items-center justify-center shadow-[0_0_35px_rgba(16,185,129,0.28)] ring-2 ring-amber-400">
+        <img id="loginSuccessLogoImg" src="https://gelgroup.co.id/images/logo-gel.png" alt="Logo Perusahaan" onerror="this.onerror=null;this.src=window.__GEL_ICON_PNG_DATA_URL || '';" class="w-full h-full object-contain" />
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-700">Selamat Datang di Portal Operasional</div>
+        <h2 id="loginSuccessPtName" class="text-lg sm:text-2xl font-black uppercase tracking-wide text-slate-900 leading-snug">
+          PT. GLOBAL ENERGI LESTARI
+        </h2>
+        <p id="loginSuccessPtSub" class="text-xs font-semibold text-slate-500">
+          HEAD OFFICE • JAKARTA &amp; MINING OPERATIONS
+        </p>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-emerald-50/70 border border-amber-300 space-y-1">
+        <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Divisi / Hak Akses Aktif</div>
+        <div id="loginSuccessRoleBadge" class="text-base sm:text-lg font-black text-amber-900">
+          👷 TIM SITE
+        </div>
+        <div id="loginSuccessPicInfo" class="text-xs font-bold text-slate-700">
+          PIC: -
+        </div>
+      </div>
+
+      <div class="space-y-2.5 pt-1">
+        <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+          <div id="loginSuccessProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-amber-500 transition-all duration-1000" style="width: 100%;"></div>
+        </div>
+        <div class="text-[11px] font-bold text-slate-500">Membuka ruang kerja portal Anda...</div>
+        <button type="button" onclick="completeLoginWelcomeTransition()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white text-xs sm:text-sm font-black shadow-lg transition">
+          Masuk ke Ruang Kerja Sekarang →
+        </button>
       </div>
     </div>
   </div>
@@ -7055,11 +7096,8 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
 
       const sessionObj = { role: verifiedRole, staff, siteScope, siteName: loggedSiteName, ptCode: loggedPtCode, siteDisplayName, codeHash };
       safeSetSession(GA_SESSION_KEY, JSON.stringify(sessionObj));
-      const gateEl = getEl('gaAccessGateOverlay');
-      if (gateEl) {
-        gateEl.classList.add('hidden');
-        gateEl.style.display = 'none';
-      }
+
+      // Siapkan workspace di balik layar
       try {
         applyRoleVisibility(verifiedRole, staff, siteScope, siteDisplayName);
       } catch (visErr) {
@@ -7068,23 +7106,67 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
           switchPrimaryModule(verifiedRole === 'GA_ADMIN' ? 'dashboard' : ((verifiedRole === 'HRD_USER' || verifiedRole === 'HRD_SITE') ? 'ticketing' : 'sewalv'));
         } catch (modErr) {}
       }
-      try { window.scrollTo(0, 0); } catch (scrollErr) {}
-      setTimeout(() => { handleDocTokenFromUrl(); }, 400);
-      showToast(
-        verifiedRole === 'GA_ADMIN'
-          ? `Selamat datang ${staff} — Kontrol Penuh GA HO aktif.`
-          : (verifiedRole === 'HRD_USER'
-              ? `Selamat datang ${staff} — Portal Tim HRD HO aktif.`
-              : (verifiedRole === 'HRD_SITE'
-                  ? `Selamat datang ${staff} — Portal Tim HRD Site (${siteDisplayName || siteScope}) aktif.`
-                  : `Selamat datang ${staff} — Portal Tim Site (${siteDisplayName || siteScope}) aktif.`)),
-        'success'
-      );
+
+      // Tampilkan kartu sambutan "Login Berhasil" lengkap dengan Logo, Nama PT, dan Divisi/Role yang dipilih
+      const ptMeta = (typeof PT_FULL_INFO !== 'undefined' && PT_FULL_INFO[loggedPtCode])
+        ? PT_FULL_INFO[loggedPtCode]
+        : { fullName: 'PT. GLOBAL ENERGI LESTARI', sub: 'HEAD OFFICE • JAKARTA & MINING OPERATIONS' };
+      const roleDivisionLabel = verifiedRole === 'GA_ADMIN'
+        ? '🛡️ GA HO (KONTROL PENUH)'
+        : (verifiedRole === 'HRD_USER'
+            ? '👥 TIM HRD HO'
+            : (verifiedRole === 'HRD_SITE'
+                ? '🏢 TIM HRD SITE'
+                : '👷 TIM SITE'));
+      const unitInfo = siteDisplayName || loggedSiteName || siteScope || '';
+
+      setElText('loginSuccessPtName', ptMeta.fullName || 'PT. GLOBAL ENERGI LESTARI');
+      setElText('loginSuccessPtSub', unitInfo ? `${ptMeta.sub || ''} • UNIT: ${unitInfo}` : (ptMeta.sub || ''));
+      setElText('loginSuccessRoleBadge', roleDivisionLabel);
+      setElText('loginSuccessPicInfo', `PIC Login: ${staff}${unitInfo ? ' (' + unitInfo + ')' : ''}`);
+
+      const mainCard = getEl('loginGateMainCard');
+      const welcomeCard = getEl('loginSuccessWelcomeCard');
+      if (mainCard && welcomeCard) {
+        mainCard.classList.add('hidden');
+        welcomeCard.classList.remove('hidden');
+        if (window.__loginWelcomeTimer) clearTimeout(window.__loginWelcomeTimer);
+        window.__loginWelcomeTimer = setTimeout(() => {
+          completeLoginWelcomeTransition();
+        }, 1600);
+      } else {
+        completeLoginWelcomeTransition();
+      }
     }
 
     window.handleUnifiedPortalLogin = handleUnifiedPortalLogin;
 
+    function completeLoginWelcomeTransition() {
+      if (window.__loginWelcomeTimer) {
+        clearTimeout(window.__loginWelcomeTimer);
+        window.__loginWelcomeTimer = null;
+      }
+      const gateEl = getEl('gaAccessGateOverlay');
+      if (gateEl) {
+        gateEl.classList.add('hidden');
+        gateEl.style.display = 'none';
+      }
+      const mainCard = getEl('loginGateMainCard');
+      const welcomeCard = getEl('loginSuccessWelcomeCard');
+      if (welcomeCard) welcomeCard.classList.add('hidden');
+      if (mainCard) mainCard.classList.remove('hidden');
+      try { window.scrollTo(0, 0); } catch (scrollErr) {}
+      setTimeout(() => { handleDocTokenFromUrl(); }, 300);
+    }
+    window.completeLoginWelcomeTransition = completeLoginWelcomeTransition;
+
     function lockGaPortal() {
+      if (window.__loginWelcomeTimer) {
+        clearTimeout(window.__loginWelcomeTimer);
+        window.__loginWelcomeTimer = null;
+      }
+      getEl('loginSuccessWelcomeCard')?.classList.add('hidden');
+      getEl('loginGateMainCard')?.classList.remove('hidden');
       const prevRole = currentAccessRole;
       safeRemoveSession(GA_SESSION_KEY);
       currentAccessRole = 'SITE_USER';
