@@ -22882,6 +22882,40 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       }
     }
 
+    async function deleteFilesFromPrivateGdrive(items = []) {
+      const bridgeUrl = getActiveGdriveBridgeUrl();
+      if (!bridgeUrl || !Array.isArray(items) || !items.length) return;
+      const fileIds = [];
+      const fileUrls = [];
+      items.forEach(it => {
+        if (!it) return;
+        if (typeof it === 'string') {
+          if (/drive\.google\.com/i.test(it)) fileUrls.push(it);
+          else if (/^[a-zA-Z0-9_-]{15,}$/.test(it)) fileIds.push(it);
+          return;
+        }
+        if (it.gdriveFileId) fileIds.push(String(it.gdriveFileId));
+        if (it.dataUrl && /drive\.google\.com/i.test(String(it.dataUrl))) fileUrls.push(String(it.dataUrl));
+        if (it.gdriveViewUrl && /drive\.google\.com/i.test(String(it.gdriveViewUrl))) fileUrls.push(String(it.gdriveViewUrl));
+        if (it.ktpDataUrl && /drive\.google\.com/i.test(String(it.ktpDataUrl))) fileUrls.push(String(it.ktpDataUrl));
+      });
+      if (!fileIds.length && !fileUrls.length) return;
+      try {
+        await fetch(bridgeUrl, {
+          method: 'POST',
+          mode: 'cors',
+          redirect: 'follow',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'DELETE_GDRIVE_FILES',
+            fileIds,
+            fileUrls
+          })
+        });
+      } catch (e) {}
+    }
+
     function openGdriveConfigModal() {
       const curUrl = getActiveGdriveBridgeUrl();
       const canEdit = ['GA_ADMIN', 'HRD_USER'].includes(currentAccessRole);
@@ -23174,10 +23208,45 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       return `data:${mimeType || 'application/pdf'};base64,${base64Data}`;
     }
 
+    function dataUrlToRealBlob(dataUrl, fallbackMime = 'application/pdf') {
+      try {
+        const str = String(dataUrl || '');
+        if (!str.startsWith('data:')) return null;
+        const commaIdx = str.indexOf(',');
+        if (commaIdx === -1) return null;
+        const header = str.slice(0, commaIdx);
+        const b64 = str.slice(commaIdx + 1);
+        const mimeMatch = header.match(/data:([^;]+);base64/i);
+        const mime = mimeMatch ? mimeMatch[1] : fallbackMime;
+        const binStr = atob(b64);
+        const len = binStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+        return new Blob([bytes], { type: mime });
+      } catch (e) {
+        return null;
+      }
+    }
+
     function triggerDirectFileDownloadInBrowser(dataUrl, fileName) {
+      const safeName = fileName || 'Dokumen_GA_GEL.pdf';
+      const blob = dataUrlToRealBlob(dataUrl);
+      if (blob) {
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = safeName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 15000);
+        return;
+      }
       const a = document.createElement('a');
       a.href = dataUrl;
-      a.download = fileName || 'Dokumen_GA_GEL.pdf';
+      a.download = safeName;
+      a.target = '_blank';
+      a.rel = 'noopener';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -23188,8 +23257,9 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       const waBtnHtml = metaInfo.waSendUrl
         ? `<a href="${escapeHtml(metaInfo.waSendUrl)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">📲 Buka / Kirim Ulang ke WhatsApp</a>`
         : '';
-      const dlBtnHtml = String(resolvedDataUrl).startsWith('data:')
-        ? `<button type="button" onclick="triggerDirectFileDownloadInBrowser('${resolvedDataUrl}', '${escapeHtml(fileName)}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm">⬇️ Download File Langsung</button>`
+      const dlHref = metaInfo.rawDataUrl || resolvedDataUrl || '';
+      const dlBtnHtml = (String(dlHref).startsWith('data:') || String(dlHref).startsWith('blob:'))
+        ? `<a href="${dlHref}" download="${escapeHtml(fileName)}" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm">⬇️ Download File PDF / Gambar</a>`
         : '';
 
       const viewerHtml = isPdf
@@ -23247,21 +23317,20 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
     function openAutoWaDocAccessModal(params) {
       let sess = {};
       try { sess = JSON.parse(safeGetSession(GA_SESSION_KEY) || '{}') || {}; } catch (e) {}
-      const picName = sess.staff || resolveLoggedInCreatorIdentity().staff || 'PIC HRD / Site';
+      const picName = sess.staff || resolveLoggedInCreatorIdentity().staff || '';
       const siteLabel = window.currentSiteDisplayName || sess.siteDisplayName || sess.siteName || 'Head Office';
-      const savedWa = safeGetLocal(USER_SAVED_WA_NUMBER_KEY) || '';
       const docKindLabel = params.docKind === 'ETICKET'
         ? 'E-Ticket / Voucher Hotel PDF'
         : (params.docKind === 'KTP' ? 'Scan KTP Peserta' : 'Surat Perdin / Lampiran PDF');
 
       window.__pendingAutoWaDocParams = params;
       openUniversalModal(`
-        <form onsubmit="submitAutoWaDocAccessForm(event)" class="space-y-4">
+        <form onsubmit="submitAutoWaDocAccessForm(event)" autocomplete="off" class="space-y-4">
           <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
             <div>
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-black uppercase">⚡ DOWNLOAD PDF &amp; KIRIM KE WHATSAPP</span>
-              <h3 class="text-base font-black text-slate-900 mt-1">Masukkan Nomor WhatsApp untuk Terima File</h3>
-              <p class="text-xs text-slate-600 mt-0.5">File PDF / Gambar asli dari Google Drive langsung otomatis terunduh ke perangkat Anda &amp; siap diteruskan ke WhatsApp tanpa perlu nomor server perusahaan.</p>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-black uppercase">🔐 VERIFIKASI PASSWORD LOGIN • GOOGLE DRIVE PRIVAT</span>
+              <h3 class="text-base font-black text-slate-900 mt-1">Masukkan Password Login untuk Preview &amp; Download</h3>
+              <p class="text-xs text-slate-600 mt-0.5">File tersimpan aman &amp; privat di Google Drive. Masukkan password akun login Anda untuk langsung membuka preview dan mengunduh file asli.</p>
             </div>
             <button type="button" onclick="closeUniversalModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-black">✕</button>
           </div>
@@ -23269,96 +23338,100 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1">
             <div><b>Jenis Dokumen:</b> <span class="text-blue-900 font-extrabold">${escapeHtml(docKindLabel)}</span></div>
             <div><b>Nama File:</b> <span class="font-mono text-slate-800">${escapeHtml(params.fileName || 'Dokumen.pdf')}</span></div>
-            <div><b>Akun Login Aktif:</b> <span class="font-extrabold text-emerald-900">${escapeHtml(picName)}</span> (${escapeHtml(siteLabel)})</div>
+            ${picName ? `<div><b>Akun Login Aktif:</b> <span class="font-extrabold text-emerald-900">${escapeHtml(picName)}</span> (${escapeHtml(siteLabel)})</div>` : ''}
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp Penerima *</label>
-              <input type="tel" id="autoWaReceiverPhoneInp" required value="${escapeHtml(savedWa)}" placeholder="Contoh: 081234567890" class="w-full h-10 px-3 text-xs border border-emerald-400 rounded-xl font-mono font-bold bg-white focus:ring-2 focus:ring-emerald-500" />
+          <div class="grid grid-cols-1 ${picName ? 'sm:grid-cols-1' : 'sm:grid-cols-2'} gap-3">
+            <div class="${picName ? 'hidden' : ''}">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Username / Nama PIC Login *</label>
+              <input type="text" id="docVerifyUsernameInp" name="doc_verify_user" autocomplete="off" data-lpignore="true" value="${escapeHtml(picName)}" placeholder="Masukkan Username login Anda..." class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl font-bold bg-white" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Keperluan *</label>
-              <input type="text" id="autoWaPurposeInp" required value="${escapeHtml(params.defaultPurpose || 'Keperluan Perjalanan Dinas / Operasional Site')}" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white" />
+              <label class="block text-xs font-bold text-slate-700 mb-1">Password Login Anda *</label>
+              <div class="relative">
+                <input type="password" id="docVerifyPasswordInp" name="doc_verify_pwd" required autocomplete="new-password" data-lpignore="true" placeholder="Masukkan password login akun Anda..." class="w-full h-10 px-3 pr-16 text-xs border border-emerald-400 rounded-xl font-mono font-bold bg-white focus:ring-2 focus:ring-emerald-500" />
+                <button type="button" onclick="const i=document.getElementById('docVerifyPasswordInp'); if(i) i.type=i.type==='password'?'text':'password';" class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700">Lihat</button>
+              </div>
             </div>
           </div>
 
           <div class="flex items-center justify-end gap-2 pt-1">
             <button type="button" onclick="closeUniversalModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700">Batal</button>
             <button type="submit" id="autoWaDocSubmitBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow">
-              ⚡ Download File &amp; Kirim ke WA
+              🔓 Buka Preview &amp; Download PDF
             </button>
           </div>
         </form>
       `);
+      setTimeout(() => { const inp = getEl('docVerifyPasswordInp'); if (inp) inp.focus(); }, 60);
     }
 
-    async function deliverRealFileAndOpenDirectWa(resolvedDataUrl, fileName, waNumber, picName, siteLabel, purpose, gatewayAlreadySent = false) {
+    async function presentVerifiedPrivateDocument(resolvedDataUrl, fileName, picName, siteLabel, fallbackDriveUrl = '') {
       const safeName = fileName || 'Dokumen_GA_GEL.pdf';
-      let normWa = String(waNumber || '').replace(/[^0-9]/g, '');
-      if (normWa.startsWith('0')) normWa = '62' + normWa.slice(1);
-      else if (normWa.startsWith('8')) normWa = '62' + normWa;
-
-      // 1. Langsung download file PDF / Gambar asli ke perangkat user
+      let viewerUrl = resolvedDataUrl || fallbackDriveUrl || '';
       let fileObj = null;
+
       if (resolvedDataUrl && String(resolvedDataUrl).startsWith('data:')) {
         triggerDirectFileDownloadInBrowser(resolvedDataUrl, safeName);
-        try {
-          const resBlob = await fetch(resolvedDataUrl);
-          const blob = await resBlob.blob();
-          fileObj = new File([blob], safeName, { type: blob.type || 'application/pdf' });
-        } catch (e) {}
+        const blob = dataUrlToRealBlob(resolvedDataUrl);
+        if (blob) {
+          viewerUrl = URL.createObjectURL(blob);
+          try {
+            fileObj = new File([blob], safeName, { type: blob.type || 'application/pdf' });
+          } catch (e) {}
+        }
+      } else if (fallbackDriveUrl) {
+        const driveIdMatch = String(fallbackDriveUrl).match(/\/d\/([a-zA-Z0-9_-]+)/) || String(fallbackDriveUrl).match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        const dlUrl = driveIdMatch ? `https://drive.google.com/uc?export=download&id=${driveIdMatch[1]}` : fallbackDriveUrl;
+        triggerDirectFileDownloadInBrowser(dlUrl, safeName);
       }
 
-      if (gatewayAlreadySent) {
-        showToast(`✓ File ${safeName} terunduh & Direct Message terkirim ke WhatsApp +${normWa}!`, 'success');
-        return;
-      }
+      const portalShareLink = window.location.href.split('?')[0].split('#')[0];
+      const waText = `*PORTAL GA GEL — DOKUMEN TIKETING / LAMPIRAN*\nHalo, dokumen *${safeName}* sudah terbit di Portal GA GEL.\nSilakan buka portal & masukkan password login Anda untuk melihat/mengunduh file:\n${portalShareLink}`;
+      const waWebUrl = `https://web.whatsapp.com/send?text=${encodeURIComponent(waText)}`;
 
-      // 2. Jika perangkat mendukung Share File langsung (HP Android/iOS), kirim file PDF/Gambar asli langsung ke WhatsApp!
-      if (fileObj && navigator.canShare && navigator.canShare({ files: [fileObj] })) {
-        try {
-          await navigator.share({
-            files: [fileObj],
-            title: safeName,
-            text: `Dokumen ${safeName} (${picName} — ${siteLabel}) • Keperluan: ${purpose}`
-          });
-          showToast(`✓ File ${safeName} langsung dibagikan & terunduh!`, 'success');
-          return;
-        } catch (shareErr) {}
+      if (viewerUrl) {
+        openAuthorizedDocViewer(viewerUrl, safeName, {
+          waSendUrl: waWebUrl,
+          rawDataUrl: resolvedDataUrl || ''
+        });
       }
-
-      // 3. Di PC/Laptop: langsung buka aplikasi WhatsApp Desktop (whatsapp://send) tanpa halaman web perantara
-      if (normWa) {
-        const waText = `*PORTAL GA GEL — DOKUMEN TIKETING / LAMPIRAN*\nHalo *${picName}* (${siteLabel}),\n• *Dokumen:* ${safeName}\n• *Keperluan:* ${purpose}\n_(File PDF/Gambar sudah otomatis terunduh di perangkat Anda, silakan langsung lampirkan/kirim)_`;
-        try {
-          window.location.href = `whatsapp://send?phone=${encodeURIComponent(normWa)}&text=${encodeURIComponent(waText)}`;
-        } catch (e2) {}
-      }
-      showToast(`✓ File ${safeName} langsung terunduh & membuka aplikasi WhatsApp +${normWa}!`, 'success');
+      showToast(`✓ Password terverifikasi! File "${safeName}" langsung terbuka & terunduh.`, 'success');
     }
 
     async function submitAutoWaDocAccessForm(e) {
       e.preventDefault();
       const params = window.__pendingAutoWaDocParams || {};
-      const waNumber = getElVal('autoWaReceiverPhoneInp', '').trim();
-      const purpose = getElVal('autoWaPurposeInp', '').trim();
+      const rawPass = getElVal('docVerifyPasswordInp', '').trim();
       const btn = getEl('autoWaDocSubmitBtn');
-      if (!waNumber) {
-        showToast('Masukkan nomor WhatsApp aktif terlebih dahulu.', 'warning');
+      if (!rawPass) {
+        showToast('Masukkan password login Anda terlebih dahulu.', 'warning');
         return;
       }
-      safeSetLocal(USER_SAVED_WA_NUMBER_KEY, waNumber);
 
       let sess = {};
       try { sess = JSON.parse(safeGetSession(GA_SESSION_KEY) || '{}') || {}; } catch (err) {}
-      const picName = sess.staff || resolveLoggedInCreatorIdentity().staff || 'PIC HRD / Site';
+      const picName = (getElVal('docVerifyUsernameInp', '').trim() || sess.staff || resolveLoggedInCreatorIdentity().staff || '').trim();
       const siteLabel = window.currentSiteDisplayName || sess.siteDisplayName || sess.siteName || 'Head Office';
       const bridgeUrl = getActiveGdriveBridgeUrl();
 
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ Mengambil File PDF dari Google Drive...'; }
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Memverifikasi Password & Mengambil File...'; }
 
       try {
+        const inputHash = await sha256Hex(rawPass);
+        const sessionHash = String(sess.codeHash || '').trim();
+
+        // Validasi lokal cepat terhadap akun yang tersimpan di portal / sesi aktif
+        let localVerified = Boolean(sessionHash && inputHash === sessionHash);
+        if (!localVerified && Array.isArray(gaAccounts)) {
+          const normPic = normalizeLoginUsername(picName);
+          localVerified = gaAccounts.some(acc => {
+            if (!acc || acc.codeHash !== inputHash) return false;
+            if (!normPic) return true;
+            return matchesRegisteredUsername(acc.picUsername || acc.name || '', picName);
+          });
+        }
+
         if (bridgeUrl) {
           const res = await fetch(bridgeUrl, {
             method: 'POST',
@@ -23367,19 +23440,19 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
             credentials: 'omit',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
-              action: 'REQUEST_DOC_ACCESS',
+              action: 'VERIFY_USER_AND_FETCH_FILE',
+              username: picName,
+              passcode: rawPass,
+              expectedCodeHash: sessionHash,
               ticketReqId: params.ticketReqId || '',
               docKind: params.docKind || 'ETICKET',
               docIndex: params.docIndex || 0,
               fileName: params.fileName || 'Dokumen.pdf',
               gdriveFileId: params.gdriveFileId || '',
               dataUrl: /^https?:\/\/drive\.google\.com\//i.test(String(params.dataUrl || '')) ? params.dataUrl : '',
-              requesterName: picName,
               requesterRole: currentAccessRole || sess.role || 'HRD_USER',
               requesterSite: siteLabel,
-              waNumber,
-              purpose,
-              portalUrl: window.location.href.split('?')[0].split('#')[0]
+              purpose: params.defaultPurpose || 'Preview & Download Dokumen via Password Login'
             })
           });
           const txt = await res.text();
@@ -23388,38 +23461,48 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
             if (json && json.ok) {
               const resolvedDataUrl = json.base64Data
                 ? `data:${json.mimeType || 'application/pdf'};base64,${json.base64Data}`
-                : (String(params.dataUrl || '').startsWith('data:') ? params.dataUrl : '');
+                : (json.fallbackDataUrl || (String(params.dataUrl || '').startsWith('data:') ? params.dataUrl : ''));
+              const fallbackDriveUrl = /^https?:\/\/drive\.google\.com\//i.test(String(params.dataUrl || ''))
+                ? params.dataUrl
+                : (params.gdriveFileId ? `https://drive.google.com/file/d/${params.gdriveFileId}/view` : '');
+
               closeUniversalModal();
-              await deliverRealFileAndOpenDirectWa(
+              await presentVerifiedPrivateDocument(
                 resolvedDataUrl,
                 json.fileName || params.fileName || 'Dokumen.pdf',
-                json.request?.waNumber || waNumber,
                 picName,
                 siteLabel,
-                purpose,
-                Boolean(json.gatewaySent)
+                fallbackDriveUrl
               );
+              return;
+            } else if (json && json.error && !localVerified) {
+              showToast(json.error, 'error');
               return;
             }
           }
         }
 
-        // Fallback jika offline / tanpa bridge: langsung unduh file lokal & buka aplikasi WhatsApp
+        if (!localVerified) {
+          showToast('Password login salah! Gunakan password akun login Anda.', 'error');
+          return;
+        }
+
         const localDataUrl = String(params.dataUrl || '').startsWith('data:') ? params.dataUrl : '';
+        const fallbackDriveUrl = /^https?:\/\/drive\.google\.com\//i.test(String(params.dataUrl || ''))
+          ? params.dataUrl
+          : (params.gdriveFileId ? `https://drive.google.com/file/d/${params.gdriveFileId}/view` : '');
         closeUniversalModal();
-        await deliverRealFileAndOpenDirectWa(
+        await presentVerifiedPrivateDocument(
           localDataUrl,
           params.fileName || 'Dokumen.pdf',
-          waNumber,
           picName,
           siteLabel,
-          purpose,
-          false
+          fallbackDriveUrl
         );
       } catch (err) {
-        showToast('Gagal memproses file: ' + (err?.message || err), 'error');
+        showToast('Gagal memverifikasi file: ' + (err?.message || err), 'error');
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '⚡ Download File & Kirim ke WA'; }
+        if (btn) { btn.disabled = false; btn.textContent = '🔓 Buka Preview & Download PDF'; }
       }
     }
 
@@ -23853,8 +23936,23 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       })).filter(p => p.nama.length > 0);
     }
 
+    function removeCurrentReqAttachmentAt(idx) {
+      const removed = currentReqAttachments[idx];
+      if (removed) {
+        window.__pendingGdriveFilesToDeleteOnSave = window.__pendingGdriveFilesToDeleteOnSave || [];
+        window.__pendingGdriveFilesToDeleteOnSave.push(removed);
+      }
+      currentReqAttachments.splice(idx, 1);
+      renderRequestAttachmentsList();
+    }
+
     async function replaceRequestAttachmentAt(idx, files) {
       if (!files || !files.length || !currentReqAttachments[idx]) return;
+      const prevAtt = { ...currentReqAttachments[idx] };
+      if (prevAtt.gdriveFileId || (prevAtt.dataUrl && /drive\.google\.com/i.test(prevAtt.dataUrl))) {
+        window.__pendingGdriveFilesToDeleteOnSave = window.__pendingGdriveFilesToDeleteOnSave || [];
+        window.__pendingGdriveFilesToDeleteOnSave.push(prevAtt);
+      }
       const f = files[0];
       const kind = currentReqAttachments[idx].kind || 'SURAT';
       const [rawText, storedDataUrl] = await Promise.all([
@@ -23910,12 +24008,12 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
             ${att.extractedInfo ? `<span class="text-[10px] text-emerald-700 font-semibold truncate">(${escapeHtml(att.extractedInfo)})</span>` : ''}
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            ${(att.dataUrl || att.gdriveFileId || editingReqId) ? `<button type="button" onclick="openStoredDocumentPreview(currentReqAttachments[${idx}].dataUrl || '', currentReqAttachments[${idx}].fileName || 'Lampiran.pdf', currentReqAttachments[${idx}].gdriveViewUrl || '', { ticketReqId: '${escapeHtml(editingReqId)}', docKind: 'PERDIN', docIndex: ${idx}, gdriveFileId: currentReqAttachments[${idx}].gdriveFileId || '' })" class="px-2 py-0.5 rounded ${isGa ? 'bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700'} border text-[10px] font-black">${isGa ? '👁️ Preview' : '📲 Kirim PDF ke WA'}</button>` : ''}
+            ${(att.dataUrl || att.gdriveFileId || editingReqId) ? `<button type="button" onclick="openStoredDocumentPreview(currentReqAttachments[${idx}].dataUrl || '', currentReqAttachments[${idx}].fileName || 'Lampiran.pdf', currentReqAttachments[${idx}].gdriveViewUrl || '', { ticketReqId: '${escapeHtml(editingReqId)}', docKind: 'PERDIN', docIndex: ${idx}, gdriveFileId: currentReqAttachments[${idx}].gdriveFileId || '' })" class="px-2 py-0.5 rounded ${isGa ? 'bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700'} border text-[10px] font-black">${isGa ? '👁️ Preview' : '🔓 Preview &amp; Download PDF'}</button>` : ''}
             <label class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black cursor-pointer" title="Upload ulang PDF terbaru jika salah file">
               ↻ Ganti PDF Terbaru
               <input type="file" accept="application/pdf,.pdf,image/*" onchange="replaceRequestAttachmentAt(${idx}, this.files); this.value='';" class="hidden" />
             </label>
-            <button type="button" onclick="currentReqAttachments.splice(${idx}, 1); renderRequestAttachmentsList();" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-black">✕</button>
+            <button type="button" onclick="removeCurrentReqAttachmentAt(${idx})" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-black">✕</button>
           </div>
         </div>
       `).join('');
@@ -24221,6 +24319,8 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         box.innerHTML = '';
         addRequestPassengerCard();
       }
+      window.__pendingGdriveFilesToDeleteOnSave = [];
+      setTicketingFormCoreFieldsLocked(false);
       renderRequestAttachmentsList();
       updateRequestFormRoleBanner();
     }
@@ -24270,9 +24370,45 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       }
     }
 
+    function setTicketingFormCoreFieldsLocked(locked) {
+      const fieldIds = [
+        'reqJenisLayanan', 'reqFlightTimePref', 'reqHotelName', 'reqHotelRoomSpec',
+        'reqKebutuhan', 'reqPerdinDetail', 'reqTujuan', 'reqSiteOrigin', 'reqPic',
+        'reqDepartDate', 'reqReturnDate', 'reqIsReimburseCheck',
+        'reqReimbBankName', 'reqReimbRekNo', 'reqReimbRekName', 'reqReimbNominal',
+        'reqRefundStatus', 'reqRefundNote'
+      ];
+      fieldIds.forEach(id => {
+        const el = getEl(id);
+        if (!el) return;
+        el.disabled = Boolean(locked);
+        if (locked) el.classList.add('opacity-75', 'cursor-not-allowed', 'bg-slate-100');
+        else el.classList.remove('opacity-75', 'cursor-not-allowed', 'bg-slate-100');
+      });
+      const paxBox = getEl('reqPassengersContainer');
+      if (paxBox) {
+        paxBox.querySelectorAll('input, select').forEach(inp => {
+          if (inp.type === 'file') return; // Tetap izinkan upload/ganti KTP
+          inp.disabled = Boolean(locked);
+          if (locked) inp.classList.add('opacity-75', 'cursor-not-allowed', 'bg-slate-100');
+          else inp.classList.remove('opacity-75', 'cursor-not-allowed', 'bg-slate-100');
+        });
+        paxBox.querySelectorAll('button').forEach(btn => {
+          if (btn.textContent && btn.textContent.includes('Hapus')) {
+            btn.classList.toggle('hidden', Boolean(locked));
+          }
+        });
+      }
+    }
+
     function editTicketingRequest(reqId, focusAttachment = false) {
       const req = (ticketingRequests || []).find(x => x.id === reqId);
       if (!req) return;
+      const isGa = currentAccessRole === 'GA_ADMIN';
+      const isDone = req.status === 'SELESAI ISSUED';
+      const lockCoreBecauseDone = isDone && !isGa;
+
+      window.__pendingGdriveFilesToDeleteOnSave = [];
       setElVal('reqEditingId', req.id);
       setElVal('reqJenisLayanan', req.jenisLayanan || 'FLIGHT');
       onReqJenisLayananChange();
@@ -24306,13 +24442,18 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
 
       currentReqAttachments = Array.isArray(req.attachments) ? JSON.parse(JSON.stringify(req.attachments)) : [];
       renderRequestAttachmentsList();
+      setTicketingFormCoreFieldsLocked(lockCoreBecauseDone);
 
       getEl('reqEditingModeBadge')?.classList.remove('hidden');
       getEl('reqCancelEditBtn')?.classList.remove('hidden');
-      setElText('reqSubmitBtn', '✓ Simpan Perubahan Permintaan');
-      if (focusAttachment) {
+      setElText('reqSubmitBtn', lockCoreBecauseDone
+        ? '✓ Simpan Perubahan Perdin / Cuti / KTP'
+        : '✓ Simpan Perubahan Permintaan');
+      if (focusAttachment || lockCoreBecauseDone) {
         (getEl('reqAttachmentsPreviewList') || getEl('ticketingRequestForm'))?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        showToast(`Silakan upload susulan / ganti KTP atau Surat Perdin terbaru untuk ${req.tujuan || req.id}`, 'info');
+        showToast(lockCoreBecauseDone
+          ? `Status sudah DONE: Anda hanya dapat mengedit / mengganti Form Perdin, Cuti, atau KTP untuk ${req.tujuan || req.id}.`
+          : `Silakan upload susulan / ganti KTP atau Surat Perdin terbaru untuk ${req.tujuan || req.id}`, 'info');
       } else {
         getEl('ticketingRequestForm')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         showToast(`Mode Edit aktif untuk permintaan ${req.tujuan || req.id}`, 'info');
@@ -24399,6 +24540,10 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
             refundNote,
             _updatedAt: Date.now()
           };
+          if (Array.isArray(window.__pendingGdriveFilesToDeleteOnSave) && window.__pendingGdriveFilesToDeleteOnSave.length) {
+            deleteFilesFromPrivateGdrive(window.__pendingGdriveFilesToDeleteOnSave);
+            window.__pendingGdriveFilesToDeleteOnSave = [];
+          }
           saveStorage();
           renderTicketingRequestTable();
           resetTicketingRequestForm();
@@ -24968,7 +25113,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
               ? `<div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-300 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-950">
                   <div class="flex items-center gap-1.5">
                     <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9.5px] font-black">E-TICKET TERBIT</span>
-                    <span>Klik tombol hijau <b>"📲 Kirim E-Ticket ke WA"</b> di bawah untuk mengambil file E-Ticket langsung ke WhatsApp Anda.</span>
+                    <span>Klik tombol hijau <b>"🔓 Preview &amp; Download PDF"</b> di bawah lalu masukkan <b>Password Login</b> Anda untuk membuka &amp; mengunduh file E-Ticket.</span>
                   </div>
                 </div>`
               : '');
@@ -25021,7 +25166,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
               <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100/80 border border-amber-300 text-[10px] transition">
                 <span class="font-black text-amber-950">📄 ${escapeHtml(att.kind)}:</span>
                 <span class="font-semibold text-slate-700 max-w-[160px] truncate">${escapeHtml(att.fileName)}</span>
-                <button type="button" onclick="previewAttachmentByIndex('${req.id}', ${aIdx}, false)" class="px-2 py-0.5 rounded-lg ${isGa ? 'bg-blue-600 hover:bg-blue-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white font-bold shadow-2xs">${isGa ? '👁️ Preview' : '📲 Kirim PDF ke WA'}</button>
+                <button type="button" onclick="previewAttachmentByIndex('${req.id}', ${aIdx}, false)" class="px-2 py-0.5 rounded-lg ${isGa ? 'bg-blue-600 hover:bg-blue-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white font-bold shadow-2xs">${isGa ? '👁️ Preview' : '🔓 Preview &amp; Download PDF'}</button>
               </div>
             `).join('')}
           </div>
@@ -25049,7 +25194,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
               <div class="text-[10.5px] text-blue-900">${escapeHtml(doc.summary || '')}</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="previewAttachmentByIndex('${req.id}', ${dIdx}, true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-extrabold shadow-sm">${isGa ? '👁️ Preview / Kirim WA' : '📲 Kirim E-Ticket ke WA'}</button>
+              <button type="button" onclick="previewAttachmentByIndex('${req.id}', ${dIdx}, true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-extrabold shadow-sm">${isGa ? '👁️ Preview / Download' : '🔓 Preview &amp; Download PDF'}</button>
             </div>
           </div>
         `).join('');
@@ -25119,15 +25264,23 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
                 <button type="button" onclick="openRefundModalForRequest('${req.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-[10.5px] font-extrabold">
                   💸 Catatan Refund
                 </button>
-                <button type="button" onclick="editTicketingRequest('${req.id}', false)" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[10.5px] font-extrabold">
-                  ✎ Edit Permintaan
-                </button>
+                ${(!isDone || isGa) ? `
+                  <button type="button" onclick="editTicketingRequest('${req.id}', false)" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[10.5px] font-extrabold">
+                    ✎ Edit Permintaan
+                  </button>
+                ` : ''}
                 <button type="button" onclick="editTicketingRequest('${req.id}', true)" class="px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-300 text-[10.5px] font-extrabold">
-                  📎 Upload Susulan / Ganti Perdin &amp; KTP
+                  ${isDone && !isGa ? '📎 Edit Form Perdin / Cuti &amp; KTP' : '📎 Upload Susulan / Ganti Perdin &amp; KTP'}
                 </button>
-                <button type="button" onclick="deleteTicketingRequest('${req.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 text-[10.5px] font-bold">
-                  Hapus
-                </button>
+                ${(!isDone || isGa) ? `
+                  <button type="button" onclick="deleteTicketingRequest('${req.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 text-[10.5px] font-bold">
+                    🗑️ Hapus
+                  </button>
+                ` : `
+                  <span class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-bold" title="Pemesanan sudah DONE oleh GA HO — tidak dapat dihapus, hanya dapat edit Form Perdin/Cuti atau KTP">
+                    🔒 Terkunci (DONE)
+                  </span>
+                `}
               </div>
               ${isGa ? `
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -25175,11 +25328,31 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
     }
 
     function deleteTicketingRequest(reqId) {
-      if (!confirm('Hapus permintaan tiket ini?')) return;
+      const target = (ticketingRequests || []).find(x => x.id === reqId);
+      if (!target) return;
+      const isGa = currentAccessRole === 'GA_ADMIN';
+      if (target.status === 'SELESAI ISSUED' && !isGa) {
+        showToast('Pemesanan sudah DONE oleh GA HO dan tidak dapat dihapus. Anda hanya dapat mengedit Form Perdin / Cuti atau KTP.', 'warning');
+        return;
+      }
+      if (!confirm('Hapus permintaan tiket ini beserta seluruh file lampiran (KTP / Perdin / Cuti) yang terunggah di Google Drive?')) return;
+
+      // Kumpulkan seluruh file Google Drive milik permintaan ini agar otomatis ikut terhapus (bersih di Drive & Supabase)
+      const filesToTrash = [];
+      (target.attachments || []).forEach(att => filesToTrash.push(att));
+      (target.participants || []).forEach(p => { if (p && p.ktpDataUrl) filesToTrash.push(p.ktpDataUrl); });
+      if (isGa) {
+        (target.issuedDocs || []).forEach(doc => filesToTrash.push(doc));
+      }
+      if (filesToTrash.length) {
+        deleteFilesFromPrivateGdrive(filesToTrash);
+      }
+
+      if (typeof markEntityDeleted === 'function') markEntityDeleted(reqId);
       ticketingRequests = ticketingRequests.filter(x => x.id !== reqId);
       saveStorage();
       renderTicketingRequestTable();
-      showToast('Permintaan tiket dihapus.', 'info');
+      showToast('Permintaan tiket & file terkait di Google Drive otomatis dihapus.', 'info');
     }
 
     function processRequestToBookingForm(reqId) {
