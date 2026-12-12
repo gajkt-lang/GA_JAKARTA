@@ -9602,6 +9602,11 @@ function initGaAccessGate() {
           scanPvrDoc(op.noGr, false);
         }
       });
+      // Ikut baca nomor GR yang sedang diketik/tampil di form maupun lembar PVR aktif (Ticketing & Operasional GA)
+      scanPvrDoc(getElVal('pvrNoDoc', ''), true);
+      scanPvrDoc(getEl('docPvrNo')?.textContent || '', true);
+      scanPvrDoc(getElVal('opsNoDoc', ''), true);
+      scanPvrDoc(getEl('opsDocNoDisplay')?.textContent || '', true);
 
       const nextNum = maxNum >= PVR_START_BASE ? (maxNum + 1) : PVR_START_BASE;
       const nextNumStr = String(nextNum).padStart(padLen, '0');
@@ -11150,7 +11155,6 @@ function initGaAccessGate() {
       `).join('');
 
       body.innerHTML = `
-        <tr><td></td><td colspan="${isAtk ? 5 : 4}" class="font-bold uppercase">${escapeHtml(activeRec.kategori || 'OPERASIONAL GA')}</td></tr>
         ${itemRowsHtml}
         <tr><td colspan="${isAtk ? 5 : 4}" class="text-center font-bold">SUBTOTAL</td><td id="opsDocSubtotalCell" data-val="${savedSub}" class="text-right font-bold">${formatRupiahPvr(savedSub)}</td></tr>
         <tr>
@@ -20526,6 +20530,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         setElVal('pvrDeskripsiInput', savedBatchDesc ? String(savedBatchDesc).trim() : buildSmartPvrDeskripsi(itemsForDesc, pt));
       }
       setElText('docDeskripsiText', getElVal('pvrDeskripsiInput', ''));
+      refreshAllDocSequenceHints({ skipAutoFill: true });
     }
 
     function persistCurrentTicketingPvrDeskripsi() {
