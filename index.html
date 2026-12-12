@@ -23258,8 +23258,8 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         ? `<a href="${escapeHtml(metaInfo.waSendUrl)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">📲 Buka / Kirim Ulang ke WhatsApp</a>`
         : '';
       const dlHref = metaInfo.rawDataUrl || resolvedDataUrl || '';
-      const dlBtnHtml = (String(dlHref).startsWith('data:') || String(dlHref).startsWith('blob:'))
-        ? `<a href="${dlHref}" download="${escapeHtml(fileName)}" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm">⬇️ Download File PDF / Gambar</a>`
+      const dlBtnHtml = dlHref
+        ? `<a href="${dlHref}" download="${escapeHtml(fileName)}" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm">⬇️ Download File PDF / Gambar</a>`
         : '';
 
       const viewerHtml = isPdf
@@ -23368,34 +23368,36 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
 
     async function presentVerifiedPrivateDocument(resolvedDataUrl, fileName, picName, siteLabel, fallbackDriveUrl = '') {
       const safeName = fileName || 'Dokumen_GA_GEL.pdf';
-      let viewerUrl = resolvedDataUrl || fallbackDriveUrl || '';
-      let fileObj = null;
+      let viewerUrl = '';
+      let rawDataUrl = '';
 
       if (resolvedDataUrl && String(resolvedDataUrl).startsWith('data:')) {
+        rawDataUrl = resolvedDataUrl;
         triggerDirectFileDownloadInBrowser(resolvedDataUrl, safeName);
         const blob = dataUrlToRealBlob(resolvedDataUrl);
-        if (blob) {
-          viewerUrl = URL.createObjectURL(blob);
-          try {
-            fileObj = new File([blob], safeName, { type: blob.type || 'application/pdf' });
-          } catch (e) {}
-        }
-      } else if (fallbackDriveUrl) {
+        viewerUrl = blob ? URL.createObjectURL(blob) : resolvedDataUrl;
+      } else if (fallbackDriveUrl && /^https?:\/\//i.test(String(fallbackDriveUrl))) {
         const driveIdMatch = String(fallbackDriveUrl).match(/\/d\/([a-zA-Z0-9_-]+)/) || String(fallbackDriveUrl).match(/[?&]id=([a-zA-Z0-9_-]+)/);
         const dlUrl = driveIdMatch ? `https://drive.google.com/uc?export=download&id=${driveIdMatch[1]}` : fallbackDriveUrl;
+        viewerUrl = driveIdMatch ? `https://drive.google.com/file/d/${driveIdMatch[1]}/preview` : fallbackDriveUrl;
+        rawDataUrl = dlUrl;
         triggerDirectFileDownloadInBrowser(dlUrl, safeName);
+      }
+
+      if (!viewerUrl) {
+        closeUniversalModal();
+        showToast(`⚠️ File fisik "${safeName}" belum ditemukan di Google Drive (kemungkinan terhapus atau terunggah sebelum koneksi Google Drive aktif). Silakan minta GA HO upload ulang file PDF-nya.`, 'warning');
+        return;
       }
 
       const portalShareLink = window.location.href.split('?')[0].split('#')[0];
       const waText = `*PORTAL GA GEL — DOKUMEN TIKETING / LAMPIRAN*\nHalo, dokumen *${safeName}* sudah terbit di Portal GA GEL.\nSilakan buka portal & masukkan password login Anda untuk melihat/mengunduh file:\n${portalShareLink}`;
       const waWebUrl = `https://web.whatsapp.com/send?text=${encodeURIComponent(waText)}`;
 
-      if (viewerUrl) {
-        openAuthorizedDocViewer(viewerUrl, safeName, {
-          waSendUrl: waWebUrl,
-          rawDataUrl: resolvedDataUrl || ''
-        });
-      }
+      openAuthorizedDocViewer(viewerUrl, safeName, {
+        waSendUrl: waWebUrl,
+        rawDataUrl: rawDataUrl
+      });
       showToast(`✓ Password terverifikasi! File "${safeName}" langsung terbuka & terunduh.`, 'success');
     }
 
@@ -23421,7 +23423,6 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         const inputHash = await sha256Hex(rawPass);
         const sessionHash = String(sess.codeHash || '').trim();
 
-        // Validasi lokal cepat terhadap akun yang tersimpan di portal / sesi aktif
         let localVerified = Boolean(sessionHash && inputHash === sessionHash);
         if (!localVerified && Array.isArray(gaAccounts)) {
           const normPic = normalizeLoginUsername(picName);
@@ -23432,69 +23433,114 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           });
         }
 
-        if (bridgeUrl) {
-          const res = await fetch(bridgeUrl, {
-            method: 'POST',
-            mode: 'cors',
-            redirect: 'follow',
-            credentials: 'omit',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'VERIFY_USER_AND_FETCH_FILE',
-              username: picName,
-              passcode: rawPass,
-              expectedCodeHash: sessionHash,
-              ticketReqId: params.ticketReqId || '',
-              docKind: params.docKind || 'ETICKET',
-              docIndex: params.docIndex || 0,
-              fileName: params.fileName || 'Dokumen.pdf',
-              gdriveFileId: params.gdriveFileId || '',
-              dataUrl: /^https?:\/\/drive\.google\.com\//i.test(String(params.dataUrl || '')) ? params.dataUrl : '',
-              requesterRole: currentAccessRole || sess.role || 'HRD_USER',
-              requesterSite: siteLabel,
-              purpose: params.defaultPurpose || 'Preview & Download Dokumen via Password Login'
-            })
-          });
-          const txt = await res.text();
-          if (txt && !txt.trim().startsWith('<')) {
-            const json = JSON.parse(txt);
-            if (json && json.ok) {
-              const resolvedDataUrl = json.base64Data
-                ? `data:${json.mimeType || 'application/pdf'};base64,${json.base64Data}`
-                : (json.fallbackDataUrl || (String(params.dataUrl || '').startsWith('data:') ? params.dataUrl : ''));
-              const fallbackDriveUrl = /^https?:\/\/drive\.google\.com\//i.test(String(params.dataUrl || ''))
-                ? params.dataUrl
-                : (params.gdriveFileId ? `https://drive.google.com/file/d/${params.gdriveFileId}/view` : '');
+        let resolvedDataUrl = '';
+        let resolvedFileName = params.fileName || 'Dokumen.pdf';
+        const fallbackDriveUrl = /^https?:\/\/drive\.google\.com\//i.test(String(params.dataUrl || ''))
+          ? params.dataUrl
+          : (params.gdriveFileId ? `https://drive.google.com/file/d/${params.gdriveFileId}/view` : '');
 
-              closeUniversalModal();
-              await presentVerifiedPrivateDocument(
-                resolvedDataUrl,
-                json.fileName || params.fileName || 'Dokumen.pdf',
-                picName,
-                siteLabel,
-                fallbackDriveUrl
-              );
-              return;
-            } else if (json && json.error && !localVerified) {
-              showToast(json.error, 'error');
-              return;
+        if (bridgeUrl) {
+          // 1) Coba endpoint baru VERIFY_USER_AND_FETCH_FILE
+          try {
+            const res = await fetch(bridgeUrl, {
+              method: 'POST',
+              mode: 'cors',
+              redirect: 'follow',
+              credentials: 'omit',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'VERIFY_USER_AND_FETCH_FILE',
+                username: picName,
+                passcode: rawPass,
+                expectedCodeHash: sessionHash,
+                ticketReqId: params.ticketReqId || '',
+                docKind: params.docKind || 'ETICKET',
+                docIndex: params.docIndex || 0,
+                fileName: resolvedFileName,
+                gdriveFileId: params.gdriveFileId || '',
+                dataUrl: fallbackDriveUrl,
+                requesterRole: currentAccessRole || sess.role || 'HRD_USER',
+                requesterSite: siteLabel,
+                purpose: params.defaultPurpose || 'Preview & Download Dokumen via Password Login'
+              })
+            });
+            const txt = await res.text();
+            if (txt && !txt.trim().startsWith('<')) {
+              const json = JSON.parse(txt);
+              if (json && json.ok) {
+                if (json.base64Data) {
+                  resolvedDataUrl = `data:${json.mimeType || 'application/pdf'};base64,${json.base64Data}`;
+                } else if (json.fallbackDataUrl) {
+                  resolvedDataUrl = json.fallbackDataUrl;
+                }
+                if (json.fileName) resolvedFileName = json.fileName;
+              } else if (json && json.error && /Password login salah/i.test(json.error) && !localVerified) {
+                showToast(json.error, 'error');
+                return;
+              }
             }
+          } catch (netErr1) {}
+
+          // 2) Fallback kompatibilitas jika DATA.gs belum di-deploy ulang: tarik biner file via FETCH_AUTHORIZED_FILE
+          if (!resolvedDataUrl && localVerified) {
+            try {
+              const reqRes = await fetch(bridgeUrl, {
+                method: 'POST',
+                mode: 'cors',
+                redirect: 'follow',
+                credentials: 'omit',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({
+                  action: 'REQUEST_DOC_ACCESS',
+                  ticketReqId: params.ticketReqId || '',
+                  docKind: params.docKind || 'ETICKET',
+                  docIndex: params.docIndex || 0,
+                  fileName: resolvedFileName,
+                  gdriveFileId: params.gdriveFileId || '',
+                  dataUrl: fallbackDriveUrl,
+                  requesterName: picName || 'PIC Terverifikasi',
+                  requesterRole: currentAccessRole || sess.role || 'HRD_USER',
+                  requesterSite: siteLabel,
+                  waNumber: '081200000000',
+                  purpose: 'Preview & Download Dokumen via Password Login'
+                })
+              });
+              const reqTxt = await reqRes.text();
+              if (reqTxt && !reqTxt.trim().startsWith('<')) {
+                const reqJson = JSON.parse(reqTxt);
+                if (reqJson && reqJson.ok) {
+                  if (reqJson.base64Data) {
+                    resolvedDataUrl = `data:${reqJson.mimeType || 'application/pdf'};base64,${reqJson.base64Data}`;
+                  } else if (reqJson.request?.token) {
+                    const srvFile = await fetchAuthorizedFileFromGdrive({
+                      token: reqJson.request.token,
+                      gdriveFileId: params.gdriveFileId || reqJson.request.gdriveFileId || '',
+                      dataUrl: fallbackDriveUrl,
+                      fileName: resolvedFileName
+                    });
+                    if (srvFile && srvFile.base64Data) {
+                      resolvedDataUrl = `data:${srvFile.mimeType || 'application/pdf'};base64,${srvFile.base64Data}`;
+                      if (srvFile.fileName) resolvedFileName = srvFile.fileName;
+                    }
+                  }
+                }
+              }
+            } catch (netErr2) {}
           }
         }
 
-        if (!localVerified) {
+        if (!resolvedDataUrl && !localVerified) {
           showToast('Password login salah! Gunakan password akun login Anda.', 'error');
           return;
         }
 
-        const localDataUrl = String(params.dataUrl || '').startsWith('data:') ? params.dataUrl : '';
-        const fallbackDriveUrl = /^https?:\/\/drive\.google\.com\//i.test(String(params.dataUrl || ''))
-          ? params.dataUrl
-          : (params.gdriveFileId ? `https://drive.google.com/file/d/${params.gdriveFileId}/view` : '');
-        closeUniversalModal();
+        if (!resolvedDataUrl && String(params.dataUrl || '').startsWith('data:')) {
+          resolvedDataUrl = params.dataUrl;
+        }
+
         await presentVerifiedPrivateDocument(
-          localDataUrl,
-          params.fileName || 'Dokumen.pdf',
+          resolvedDataUrl,
+          resolvedFileName,
           picName,
           siteLabel,
           fallbackDriveUrl
