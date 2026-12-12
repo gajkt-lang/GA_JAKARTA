@@ -2962,6 +2962,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                     </div>
                     <input type="text" id="pvrNoDoc" oninput="syncPvrMetaInputs()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white font-mono font-bold" />
                     <div id="pvrSeqHintText" class="text-[10px] text-blue-800 font-bold mt-0.5 truncate"></div>
+                    <div id="deletedPvrReuseBanner" class="hidden mt-1.5 p-2 rounded-xl bg-amber-50 border border-amber-400 text-[10.5px] text-amber-950 space-y-1 shadow-2xs"></div>
                   </div>
                   <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal Pengajuan</label>
@@ -6045,6 +6046,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     let currentKartuAksesType = 'NEW_JOIN';
     let pvrStateByPt = {};
     let deletedEntityIds = [];
+    let deletedPvrNumbers = [];
     let pdfQueue = [];
     let pairedSlots = { 1: null, 2: null, 3: [], slot3Parsed: null };
     let editingRecordId = null;
@@ -8091,10 +8093,160 @@ function initGaAccessGate() {
               <button type="button" onclick="exportSubmittedPvrBatchExcel('${safeKey}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold shadow-2xs transition" title="Download Excel PVR ini lengkap dengan format & Logo PT">
                 📊 Excel (.XLSX)
               </button>
+              <button type="button" onclick="deleteSubmittedPvrBatch('${safeKey}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 text-[10px] font-extrabold transition" title="Hapus hasil PVR ini & simpan nomor PVR-nya agar muncul keterangan pakai ulang saat Buka PVR">
+                🗑️ Hapus
+              </button>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    function markPvrNumberAsDeleted(docNo) {
+      const clean = String(docNo || '').trim().toUpperCase();
+      if (!clean || /GR-____/.test(clean)) return;
+      const parsed = extractNumericSeqFromDoc(clean, 'GR', true);
+      if (!parsed || !parsed.num) return;
+      if (!deletedPvrNumbers.some(x => String(x || '').trim().toUpperCase() === clean)) {
+        deletedPvrNumbers.unshift(clean);
+      }
+    }
+
+    function consumeDeletedPvrNumber(docNo) {
+      const clean = String(docNo || '').trim().toUpperCase();
+      if (!clean) return;
+      const parsed = extractNumericSeqFromDoc(clean, 'GR', true);
+      deletedPvrNumbers = (Array.isArray(deletedPvrNumbers) ? deletedPvrNumbers : []).filter(item => {
+        const up = String(item || '').trim().toUpperCase();
+        if (!up) return false;
+        if (up === clean) return false;
+        if (parsed && parsed.num) {
+          const pItem = extractNumericSeqFromDoc(up, 'GR', true);
+          if (pItem && pItem.num === parsed.num) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderDeletedPvrReuseBanner() {
+      const box = getEl('deletedPvrReuseBanner');
+      if (!box) return;
+      const activeList = (Array.isArray(deletedPvrNumbers) ? deletedPvrNumbers : []).filter(Boolean);
+      if (!activeList.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const curPt = getElVal('pvrPtSelect', 'EPM').toUpperCase();
+      const sortedList = [...activeList].sort((a, b) => {
+        const aMatch = String(a).startsWith(curPt + '/') ? 0 : 1;
+        const bMatch = String(b).startsWith(curPt + '/') ? 0 : 1;
+        return aMatch - bMatch;
+      });
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="font-black text-amber-900 flex items-center justify-between gap-1">
+          <span>♻️ Keterangan Nomor PVR Dihapus (Siap Digunakan Kembali):</span>
+        </div>
+        <div class="space-y-1">
+          ${sortedList.map(docNo => {
+            const safeDoc = escapeHtml(docNo);
+            return `
+              <div class="flex flex-wrap items-center justify-between gap-1.5 bg-white px-2 py-1 rounded-lg border border-amber-300">
+                <span class="font-mono font-black text-amber-950 text-[10.5px]">${safeDoc}</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="applyDeletedPvrNumber('${safeDoc}')" class="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-[9.5px] font-extrabold shadow-2xs transition">
+                    Gunakan Nomor Ini
+                  </button>
+                  <button type="button" onclick="dismissDeletedPvrNumber('${safeDoc}')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 text-[9.5px] font-bold" title="Abaikan keterangan nomor ini">
+                    ✕
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function applyDeletedPvrNumber(docNo) {
+      const clean = String(docNo || '').trim().toUpperCase();
+      if (!clean) return;
+      if (editingSubmittedPvrBatchKey) {
+        if (curDocNo) consumeDeletedPvrNumber(curDocNo);
+      editingSubmittedPvrBatchKey = null;
+      }
+      const ptMatch = clean.match(/^([A-Z0-9]+)\/GA\/GR-/i);
+      if (ptMatch) {
+        const ptSel = getEl('pvrPtSelect');
+        if (ptSel && Array.from(ptSel.options).some(o => o.value === ptMatch[1].toUpperCase())) {
+          ptSel.value = ptMatch[1].toUpperCase();
+        }
+      }
+      const curPt = getElVal('pvrPtSelect', 'EPM');
+      const curDt = getElVal('pvrTglPengajuan', getTodayIso());
+      const normalized = normalizePvrDocPrefixAndDate(clean, curPt, curDt, clean);
+      setElVal('pvrNoDoc', normalized);
+      setElText('docPvrNo', normalized);
+      const hint = getEl('pvrSeqHintText');
+      if (hint) {
+        hint.textContent = `♻️ Menggunakan nomor PVR yang dihapus: ${normalized}`;
+      }
+      showToast(`Nomor PVR ${normalized} diterapkan. Silakan pilih item lalu klik Terapkan/Simpan.`, 'success');
+    }
+
+    function dismissDeletedPvrNumber(docNo) {
+      consumeDeletedPvrNumber(docNo);
+      saveStorage();
+      renderDeletedPvrReuseBanner();
+    }
+
+    function deleteSubmittedPvrBatch(batchKey) {
+      const batch = __submittedPvrBatchesCache[batchKey];
+      if (!batch) {
+        showToast('Data hasil PVR tidak ditemukan.', 'warning');
+        return;
+      }
+      const hasRealNo = batch.docNo && !/GR-____/.test(batch.docNo);
+      const msg = hasRealNo
+        ? `Hapus hasil PVR ${batch.docNo} (${batch.items.length} item)?\n\nSemua item akan dikembalikan ke antrian Belum Diajukan, dan nomor PVR ${batch.docNo} akan otomatis muncul sebagai keterangan untuk digunakan kembali saat Buka PVR.`
+        : `Hapus hasil PVR ini (${batch.items.length} item) dan kembalikan item ke antrian Belum Diajukan?`;
+      if (!confirm(msg)) return;
+
+      const idSet = new Set(batch.items.map(it => it.id));
+      records.forEach(r => {
+        if (r && idSet.has(r.id)) {
+          r.statusPengajuan = 'Belum Diajukan';
+          r.pvrDocNo = '';
+          r.pvrSubmittedDate = '';
+          r.noGr = '';
+          r.pvrReimbursementHeader = '';
+          r._updatedAt = Date.now();
+        }
+      });
+
+      if (hasRealNo) {
+        markPvrNumberAsDeleted(batch.docNo);
+      }
+
+      if (editingSubmittedPvrBatchKey === batchKey) {
+        editingSubmittedPvrBatchKey = null;
+        selectedPvrRecordIds.clear();
+        pvrFilterBySelectionOnly = false;
+      }
+
+      saveStorage();
+      renderRekapTable();
+      renderSubmittedPvrArchive();
+      refreshAllDocSequenceHints({ skipAutoFill: false });
+      renderDeletedPvrReuseBanner();
+      renderPvrPreview(false);
+
+      if (hasRealNo) {
+        showToast(`Hasil PVR ${batch.docNo} dihapus. Keterangan penggunaan ulang nomor ${batch.docNo} tampil di panel Buka PVR.`, 'success');
+      } else {
+        showToast('Hasil PVR berhasil dihapus & item dikembalikan ke Belum Diajukan.', 'success');
+      }
     }
 
     function exitEditSubmittedPvrBatchMode(silent = false) {
@@ -8586,6 +8738,9 @@ function initGaAccessGate() {
       if (Array.isArray(remote.deletedEntityIds)) {
         deletedEntityIds = Array.from(new Set([...deletedEntityIds, ...remote.deletedEntityIds]));
       }
+      if (Array.isArray(remote.deletedPvrNumbers)) {
+        deletedPvrNumbers = Array.from(new Set([...deletedPvrNumbers, ...remote.deletedPvrNumbers]));
+      }
       records = mergeByKey(records, remote.records, r => r?.id || `${r?.invoice}-${r?.nama}-${r?.tanggalOrder}`);
       if (Array.isArray(remote.savedBankAccounts)) {
         savedBankAccounts = mergeByKey(savedBankAccounts, remote.savedBankAccounts, b => `${String(b?.rekNo || '').replace(/\s+/g, '')}||${String(b?.rekBank || '').trim().toUpperCase()}`);
@@ -8795,7 +8950,8 @@ function initGaAccessGate() {
           portalAccessOverrides,
           pvrStateByPt,
           cateringTowerState,
-          deletedEntityIds
+          deletedEntityIds,
+          deletedPvrNumbers
         };
         const serialized = JSON.stringify(snapshot);
         idbWriteWorkspaceSnapshot(serialized);
@@ -9934,6 +10090,7 @@ function initGaAccessGate() {
         }
         setElText('docPvrNo', getElVal('pvrNoDoc', '').trim() || pvrInfo.nextDoc);
       }
+      renderDeletedPvrReuseBanner();
 
       // 3. Operasional GA PVR (Sinkron GR dengan Ticketing)
       const opsPt = getElVal('opsPt', 'GEL');
@@ -10634,6 +10791,7 @@ function initGaAccessGate() {
         portalAccessOverrides,
         pvrStateByPt,
         cateringTowerState: compactCatering,
+        deletedPvrNumbers,
         deletedEntityIds: Array.isArray(deletedEntityIds) ? deletedEntityIds.slice(-400) : []
       };
     }
@@ -21351,6 +21509,8 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         showToast('Tidak ada item PVR aktif yang dipilih untuk diperbarui.', 'warning');
         return;
       }
+      const usedDocNo = (newNoGr || getElVal('pvrNoDoc', '').trim()).toUpperCase();
+      if (usedDocNo) consumeDeletedPvrNumber(usedDocNo);
       if (newNoGr) setElVal('pvrNoDoc', newNoGr);
       if (newKetPengajuan === 'Sudah Diajukan') {
         editingSubmittedPvrBatchKey = null;
