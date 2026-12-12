@@ -1628,50 +1628,65 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
         </div>
       </div>
     </div>
-    <!-- Layar Sambutan Transisi "Login Berhasil" di Area Login -->
-    <div id="loginSuccessWelcomeCard" class="hidden relative z-10 w-full max-w-xl rounded-3xl overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.78)] border-2 border-emerald-400/80 bg-white/95 p-7 sm:p-9 text-center space-y-5 my-auto">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-black uppercase tracking-wider">
-        <span>✓</span>
-        <span>Login Berhasil • Akses Terverifikasi</span>
-      </div>
-
-      <div class="mx-auto w-28 h-28 rounded-3xl bg-white p-3 flex items-center justify-center shadow-[0_0_35px_rgba(16,185,129,0.28)] ring-2 ring-amber-400">
-        <img id="loginSuccessLogoImg" src="https://gelgroup.co.id/images/logo-gel.png" alt="Logo Perusahaan" onerror="this.onerror=null;this.src=window.__GEL_ICON_PNG_DATA_URL || '';" class="w-full h-full object-contain" />
-      </div>
-
-      <div class="space-y-1.5">
-        <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-700">Selamat Datang di Portal Operasional</div>
-        <h2 id="loginSuccessPtName" class="text-lg sm:text-2xl font-black uppercase tracking-wide text-slate-900 leading-snug">
+        <!-- Layar Sambutan Transisi "Login Berhasil" di Area Login (Serasi Tema Gold & Dark Slate Login Utama) -->
+    <div id="loginSuccessWelcomeCard" class="hidden relative z-10 w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.78)] border border-amber-400/60 bg-slate-950/80 my-auto">
+      <!-- Panel Kiri: Identitas Perusahaan & Logo (Serasi dengan Login Utama) -->
+      <div class="lg:col-span-5 relative p-8 sm:p-10 flex flex-col items-center justify-center text-center text-white border-b lg:border-b-0 lg:border-r border-amber-400/30 bg-gradient-to-br from-slate-950/90 via-slate-900/80 to-amber-950/70">
+        <div class="w-28 h-28 rounded-3xl bg-white p-2.5 flex items-center justify-center shadow-[0_0_40px_rgba(245,158,11,0.42)] ring-2 ring-amber-400/80">
+          <img id="loginSuccessLogoImg" src="https://gelgroup.co.id/images/logo-gel.png" alt="Logo Perusahaan" onerror="this.onerror=null;this.src=window.__GEL_ICON_PNG_DATA_URL || '';" class="w-full h-full object-contain" />
+        </div>
+        <h1 id="loginSuccessPtName" class="mt-5 text-base sm:text-lg font-black uppercase tracking-wider text-white leading-snug">
           PT. GLOBAL ENERGI LESTARI
-        </h2>
-        <p id="loginSuccessPtSub" class="text-xs font-semibold text-slate-500">
+        </h1>
+        <p id="loginSuccessPtSub" class="mt-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-amber-300 leading-relaxed">
           HEAD OFFICE • JAKARTA &amp; MINING OPERATIONS
         </p>
       </div>
 
-      <div class="p-4 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-emerald-50/70 border border-amber-300 space-y-1">
-        <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Divisi / Hak Akses Aktif</div>
-        <div id="loginSuccessRoleBadge" class="text-base sm:text-lg font-black text-amber-900">
-          👷 TIM SITE
+      <!-- Panel Kanan: Konfirmasi Login Berhasil & Divisi/Role Aktif -->
+      <div class="lg:col-span-7 bg-white/95 p-6 sm:p-8 flex flex-col justify-center text-left space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-100 border border-amber-400 text-amber-950 text-[11px] font-black uppercase tracking-wider shadow-xs">
+            <span class="text-emerald-600 font-black">✓</span>
+            <span>Login Berhasil • Terverifikasi</span>
+          </span>
+          <span class="text-[11px] font-extrabold text-amber-800">GA &amp; SITE PORTAL</span>
         </div>
-        <div id="loginSuccessPicInfo" class="text-xs font-bold text-slate-700">
-          PIC: -
-        </div>
-      </div>
 
-      <div class="space-y-2.5 pt-1">
-        <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
-          <div id="loginSuccessProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-amber-500 transition-all duration-1000" style="width: 100%;"></div>
+        <div class="space-y-1">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-amber-700">Selamat Datang di Portal Operasional</div>
+          <h2 id="loginSuccessPtNameRight" class="text-lg sm:text-xl font-black text-slate-900 leading-snug">
+            PT. GLOBAL ENERGI LESTARI
+          </h2>
         </div>
-        <div class="text-[11px] font-bold text-slate-500">Membuka ruang kerja portal Anda...</div>
-        <button type="button" onclick="completeLoginWelcomeTransition()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white text-xs sm:text-sm font-black shadow-lg transition">
-          Masuk ke Ruang Kerja Sekarang →
-        </button>
+
+        <div class="p-4 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-100/80 border border-amber-300 space-y-1.5 shadow-xs">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-amber-800">Divisi / Hak Akses Aktif</div>
+          <div id="loginSuccessRoleBadge" class="text-base sm:text-lg font-black text-stone-900">
+            👷 TIM SITE
+          </div>
+          <div id="loginSuccessPicInfo" class="text-xs font-bold text-slate-700">
+            PIC Login: -
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-1">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-600">
+            <span>Membuka ruang kerja portal Anda...</span>
+            <span id="loginSuccessCountdownText" class="font-extrabold text-amber-800">4 detik</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-amber-100 border border-amber-300/70 overflow-hidden">
+            <div id="loginSuccessProgressBar" class="h-full bg-gradient-to-r from-amber-500 via-amber-600 to-stone-800 transition-all" style="width: 100%; transition-duration: 4500ms; transition-timing-function: linear;"></div>
+          </div>
+          <button type="button" onclick="completeLoginWelcomeTransition()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-700 to-stone-800 hover:from-amber-500 hover:to-stone-700 text-white text-xs sm:text-sm font-black shadow-xl shadow-amber-900/25 transition cursor-pointer">
+            Masuk ke Ruang Kerja Sekarang →
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal Pengaturan Kode Akses Departemen GA & Multi-Site (17 Site) -->
+<!-- Modal Pengaturan Kode Akses Departemen GA & Multi-Site (17 Site) -->
   <div id="gaSecurityModal" class="fixed inset-0 z-50 bg-slate-950/75 hidden items-center justify-center p-4 no-print" onclick="closeGaSecurityModal()">
     <div class="bg-white rounded-3xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-5" onclick="event.stopPropagation()">
       <div class="p-4 -mx-6 -mt-6 mb-2 rounded-t-3xl bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white flex items-start justify-between gap-3 border-b-2 border-amber-400 shadow-md">
@@ -7121,6 +7136,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
       const unitInfo = siteDisplayName || loggedSiteName || siteScope || '';
 
       setElText('loginSuccessPtName', ptMeta.fullName || 'PT. GLOBAL ENERGI LESTARI');
+      setElText('loginSuccessPtNameRight', ptMeta.fullName || 'PT. GLOBAL ENERGI LESTARI');
       setElText('loginSuccessPtSub', unitInfo ? `${ptMeta.sub || ''} • UNIT: ${unitInfo}` : (ptMeta.sub || ''));
       setElText('loginSuccessRoleBadge', roleDivisionLabel);
       setElText('loginSuccessPicInfo', `PIC Login: ${staff}${unitInfo ? ' (' + unitInfo + ')' : ''}`);
@@ -7131,9 +7147,26 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
         mainCard.classList.add('hidden');
         welcomeCard.classList.remove('hidden');
         if (window.__loginWelcomeTimer) clearTimeout(window.__loginWelcomeTimer);
+        if (window.__loginWelcomeCountdownInterval) clearInterval(window.__loginWelcomeCountdownInterval);
+
+        const pBar = getEl('loginSuccessProgressBar');
+        if (pBar) {
+          pBar.style.transition = 'none';
+          pBar.style.width = '100%';
+          void pBar.offsetWidth;
+          pBar.style.transition = 'width 4500ms linear';
+          pBar.style.width = '0%';
+        }
+        let secLeft = 4;
+        setElText('loginSuccessCountdownText', `${secLeft} detik`);
+        window.__loginWelcomeCountdownInterval = setInterval(() => {
+          secLeft = Math.max(0, secLeft - 1);
+          setElText('loginSuccessCountdownText', secLeft > 0 ? `${secLeft} detik` : 'Membuka...');
+        }, 1000);
+
         window.__loginWelcomeTimer = setTimeout(() => {
           completeLoginWelcomeTransition();
-        }, 1600);
+        }, 4500);
       } else {
         completeLoginWelcomeTransition();
       }
@@ -7145,6 +7178,10 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
       if (window.__loginWelcomeTimer) {
         clearTimeout(window.__loginWelcomeTimer);
         window.__loginWelcomeTimer = null;
+      }
+      if (window.__loginWelcomeCountdownInterval) {
+        clearInterval(window.__loginWelcomeCountdownInterval);
+        window.__loginWelcomeCountdownInterval = null;
       }
       const gateEl = getEl('gaAccessGateOverlay');
       if (gateEl) {
@@ -7164,6 +7201,10 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
       if (window.__loginWelcomeTimer) {
         clearTimeout(window.__loginWelcomeTimer);
         window.__loginWelcomeTimer = null;
+      }
+      if (window.__loginWelcomeCountdownInterval) {
+        clearInterval(window.__loginWelcomeCountdownInterval);
+        window.__loginWelcomeCountdownInterval = null;
       }
       getEl('loginSuccessWelcomeCard')?.classList.add('hidden');
       getEl('loginGateMainCard')?.classList.remove('hidden');
