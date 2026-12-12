@@ -6113,41 +6113,77 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     }
 
 
+    function normalizePersonKeyForDedupe(nameStr) {
+      return String(nameStr || '')
+        .toLowerCase()
+        .replace(/\*[^*]+\*/g, ' ')
+        .replace(/\b(mr|mrs|ms|miss|tn|ny|sdr|sdri|bpk|ibu|ir|dr|drs|dra|prof|h|hj|kh)\.?\b/gi, ' ')
+        .replace(/,?\s*(s\.hut|s\.t|st|s\.h|sh|s\.e|se|s\.kom|skom|s\.sos|ssos|s\.ip|sip|s\.pd|spd|s\.psi|spsi|m\.m|mm|m\.ba|mba|m\.sc|msc|m\.eng|meng|ph\.d|phd|a\.md|amd)\.?\b/gi, ' ')
+        .replace(/[^a-z]/g, '');
+    }
+
+    function splitMultiPersonNamesSmart(rawStr) {
+      const s = String(rawStr || '').replace(/\*[^*]+\*/g, ' ').trim();
+      if (!s) return [];
+      const protectedStr = s.replace(/,\s*(S\.Hut|ST|S\.T|SH|S\.H|SE|S\.E|S\.Kom|SKom|S\.Sos|SSos|S\.IP|SIP|S\.Pd|SPd|S\.Psi|SPsi|MM|M\.M|MBA|M\.BA|M\.Sc|MSc|M\.Eng|MEng|Ph\.D|PhD|A\.Md|AMd)\.?\b/gi, ' __DEG_$1__');
+      return protectedStr
+        .split(/\s*(?:,|;|&|\/|\bdan\b|\n)+\s*/i)
+        .map(part => part.replace(/__DEG_([A-Za-z.]+)__/g, ', $1').trim())
+        .filter(Boolean);
+    }
+
     function extractAllPersonNamesFromRecord(r) {
       const names = [];
       const pushClean = (raw) => {
         const cleaned = toTitleCaseName(
           String(raw || '')
-            .replace(/\*[^*]+\*/g, '')
-            .replace(/\b(MR|MRS|MS|TN|NY|SDR|SDRI|BPK|IBU)\.?\s+/gi, '')
+            .replace(/\*[^*]+\*/g, ' ')
+            .replace(/\b(MR|MRS|MS|MISS|TN|NY|SDR|SDRI|BPK|IBU|IR|DR|DRS|DRA|PROF|H|HJ|KH)\.?\s+/gi, '')
+            .replace(/,?\s*(S\.Hut|ST|S\.T|SH|S\.H|SE|S\.E|S\.Kom|SKom|S\.Sos|SSos|S\.IP|SIP|S\.Pd|SPd|S\.Psi|SPsi|MM|M\.M|MBA|M\.BA|M\.Sc|MSc|M\.Eng|MEng|Ph\.D|PhD|A\.Md|AMd)\.?\b/gi, '')
             .replace(/[^A-Za-z\s'.-]/g, ' ')
             .replace(/\s+/g, ' ')
             .trim()
         );
-        if (!cleaned) return;
-        const normNew = cleaned.toLowerCase().replace(/[^a-z]/g, '');
-        if (!normNew) return;
-        const exists = names.some(x => {
-          const normOld = x.toLowerCase().replace(/[^a-z]/g, '');
+        if (!cleaned || cleaned.length < 2) return;
+        const normNew = normalizePersonKeyForDedupe(cleaned);
+        if (!normNew || normNew.length < 2) return;
+        const existsIdx = names.findIndex(x => {
+          const normOld = normalizePersonKeyForDedupe(x);
           return normOld === normNew || (normOld.length >= 6 && normNew.length >= 6 && (normOld.includes(normNew) || normNew.includes(normOld)));
         });
-        if (!exists) {
+        if (existsIdx < 0) {
           names.push(cleaned);
+        } else if (cleaned.length > names[existsIdx].length) {
+          names[existsIdx] = cleaned;
         }
       };
+
       if (Array.isArray(r.passengers) && r.passengers.length) {
         r.passengers.forEach(p => { if (p && p.name) pushClean(p.name); });
       }
-      if (!names.length && r.nama) {
-        String(r.nama).split(/[,;&]+/).forEach(part => pushClean(part));
+      if (r.nama) {
+        splitMultiPersonNamesSmart(r.nama).forEach(part => pushClean(part));
       }
-      if (!names.length && r.pvrKeterangan) {
+      if (r.pvrKeterangan) {
         const anMatch = String(r.pvrKeterangan).match(/a\/n\s+([\s\S]+?)(?=\s+(?:Garuda|Batik|Super|Citilink|Lion|Sriwijaya|Pelita|Wings|NAM|TransNusa|Singapore|Scoot|AirAsia|Malaysia|Hotel|Whiz|Santika|Swiss|Aston|Harris|Mercure|Novotel|Ibis|Citadines|BW|The\s+Alts|Favehotel|Aryaduta|Grand|Premiere|KAI|Bluebird|Grab|GoCar|tanggal|rute|\n|$))/i);
         if (anMatch) {
-          anMatch[1].split(/[,;&]+/).forEach(part => pushClean(part));
+          splitMultiPersonNamesSmart(anMatch[1]).forEach(part => pushClean(part));
         }
       }
       return names;
+    }
+
+    function detectPvrItemCategoryFlags(r) {
+      const jenisRaw = String(r?.jenis || '').toUpperCase().trim();
+      const ketAndMeta = `${String(r?.pvrKeterangan || '')} ${String(r?.maskapaiHotel || '')} ${String(r?.rute || '')}`.toLowerCase();
+      const isHotel = jenisRaw === 'HOTEL' ||
+        /\b(biaya\s+hotel|voucher\s+hotel|hotel|room|malam|check[-\s]?in|check[-\s]?out|citadines|aryaduta|whiz|santika|aston|harris|mercure|novotel|ibis|favehotel|swiss-bel)\b/i.test(ketAndMeta);
+      const isFlight = jenisRaw === 'FLIGHT' ||
+        /\b(tiket\s+pesawat|pesawat|flight|garuda|batik\s+air|super\s+air|citilink|lion\s+air|sriwijaya|pelita\s+air|wings\s+air|nam\s+air|transnusa|scoot|airasia|singapore\s+airlines|malaysia\s+airlines|originating|departure|arrival)\b/i.test(ketAndMeta);
+      return {
+        isHotel,
+        isFlight: isFlight || (!isHotel && jenisRaw !== 'HOTEL')
+      };
     }
 
     function formatPeriodRangeIndo(startIso, endIso) {
@@ -6175,8 +6211,14 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
         return `Pembayaran Biaya Tiket Perjalanan Dinas / Hotel PT ${ptFallback}`;
       }
       const sorted = [...items].sort(comparePvrRecordsByDate);
-      const hasFlight = sorted.some(r => String(r.jenis || 'FLIGHT').toUpperCase() !== 'HOTEL');
-      const hasHotel = sorted.some(r => String(r.jenis || '').toUpperCase() === 'HOTEL');
+      let hasFlight = false;
+      let hasHotel = false;
+      sorted.forEach(r => {
+        const flags = detectPvrItemCategoryFlags(r);
+        if (flags.isFlight) hasFlight = true;
+        if (flags.isHotel) hasHotel = true;
+      });
+
       let jenisText = 'tiket perjalanan dinas';
       if (hasFlight && hasHotel) jenisText = 'tiket pesawat dan hotel';
       else if (hasHotel) jenisText = 'hotel';
@@ -6186,9 +6228,10 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
       const groupedForDesc = sortPvrRecordsGroupedByPerson(sorted);
       groupedForDesc.forEach(r => {
         extractAllPersonNamesFromRecord(r).forEach(nm => {
-          const normNm = nm.toLowerCase().replace(/[^a-z]/g, '');
+          const normNm = normalizePersonKeyForDedupe(nm);
+          if (!normNm) return;
           const alreadyIdx = allNames.findIndex(x => {
-            const normX = x.toLowerCase().replace(/[^a-z]/g, '');
+            const normX = normalizePersonKeyForDedupe(x);
             return normX === normNm || (normX.length >= 6 && normNm.length >= 6 && (normX.includes(normNm) || normNm.includes(normX)));
           });
           if (alreadyIdx < 0) {
@@ -6207,7 +6250,9 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
       sorted.forEach(r => {
         const kep = String(r.keperluan || 'Perjalanan Dinas').trim();
         const label = /^perdin$/i.test(kep) ? 'perjalanan dinas' : kep.toLowerCase();
-        if (label && !keperluanParts.includes(label)) keperluanParts.push(label);
+        if (label && !keperluanParts.some(existing => existing.toLowerCase() === label.toLowerCase())) {
+          keperluanParts.push(label);
+        }
       });
       const keperluanText = keperluanParts.length ? keperluanParts.join(' & ') : 'perjalanan dinas';
 
@@ -9756,34 +9801,32 @@ function initGaAccessGate() {
         let maxNum = 0;
         let lastDoc = '';
         let padLen = 3;
-        const scanPpcDoc = (docStr, allowBare = false) => {
-          const parsed = extractNumericSeqFromDoc(docStr, 'PPC', allowBare);
-          if (parsed && parsed.num >= maxNum) {
+        const scanPpcDoc = (docStr) => {
+          const parsed = extractNumericSeqFromDoc(docStr, 'PPC', false);
+          if (parsed && parsed.num > maxNum) {
             maxNum = parsed.num;
             lastDoc = String(docStr || '').trim();
             padLen = Math.max(3, parsed.len);
           }
         };
         (Array.isArray(ppcRecords) ? ppcRecords : []).forEach(r => {
-          if (r) scanPpcDoc(r.noDoc, false);
+          if (r) scanPpcDoc(r.noDoc);
         });
-        scanPpcDoc(getElVal('ppcNoDoc', ''), true);
-        scanPpcDoc(getEl('ppcDocNoDisplay')?.textContent || '', true);
 
         const nextNumStr = String(maxNum + 1).padStart(padLen, '0');
         const nextDoc = `${pt}/GA-III/PPC-${nextNumStr}/${rMonth}/${rYear}`;
-        return { lastDoc, nextDoc, nextNumStr, hasHistory: maxNum > 0 };
+        return { lastDoc, lastNum: maxNum, nextNum: maxNum + 1, nextDoc, nextNumStr, hasHistory: maxNum > 0 };
       }
 
-      // PVR (nomor GR bersama: sinkron antara Operasional GA & PVR Tiketing, START awal = 1630)
+      // PVR (nomor GR bersama: sinkron 100% antara Operasional GA & PVR Tiketing, START awal = 1630)
       const PVR_START_BASE = 1630;
       let maxNum = 0;
       let lastDoc = '';
       let padLen = 4;
-      const scanPvrDoc = (docStr, allowBare = false) => {
-        const parsed = extractNumericSeqFromDoc(docStr, 'GR', allowBare);
+      const scanPvrDoc = (docStr) => {
+        const parsed = extractNumericSeqFromDoc(docStr, 'GR', false);
         // Abaikan nomor GR sisa bug tahun (2024..2035) agar tidak melompat ke 2029
-        if (parsed && parsed.num >= PVR_START_BASE && !(parsed.num >= 2024 && parsed.num <= 2035) && parsed.num >= maxNum) {
+        if (parsed && parsed.num >= PVR_START_BASE && !(parsed.num >= 2024 && parsed.num <= 2035) && parsed.num > maxNum) {
           maxNum = parsed.num;
           lastDoc = String(docStr || '').trim();
           padLen = Math.max(4, parsed.len);
@@ -9791,26 +9834,33 @@ function initGaAccessGate() {
       };
       (Array.isArray(records) ? records : []).forEach(r => {
         if (r) {
-          scanPvrDoc(r.pvrDocNo, false);
-          scanPvrDoc(r.noGr, false);
+          scanPvrDoc(r.pvrDocNo);
+          scanPvrDoc(r.noGr);
         }
       });
       (Array.isArray(opsGelRecords) ? opsGelRecords : []).forEach(op => {
         if (op) {
-          scanPvrDoc(op.pvrDocNo, false);
-          scanPvrDoc(op.noGr, false);
+          scanPvrDoc(op.pvrDocNo);
+          scanPvrDoc(op.noGr);
         }
       });
-      // Ikut baca nomor GR yang sedang diketik/tampil di form maupun lembar PVR aktif (Ticketing & Operasional GA)
-      scanPvrDoc(getElVal('pvrNoDoc', ''), true);
-      scanPvrDoc(getEl('docPvrNo')?.textContent || '', true);
-      scanPvrDoc(getElVal('opsNoDoc', ''), true);
-      scanPvrDoc(getEl('opsDocNoDisplay')?.textContent || '', true);
 
       const nextNum = maxNum >= PVR_START_BASE ? (maxNum + 1) : PVR_START_BASE;
       const nextNumStr = String(nextNum).padStart(padLen, '0');
       const nextDoc = `${pt}/GA/GR-${nextNumStr}/${rMonth}/${rYear}`;
       return { lastDoc, lastNum: maxNum, nextNum, nextDoc, nextNumStr, hasHistory: maxNum >= PVR_START_BASE };
+    }
+
+    function normalizePvrDocPrefixAndDate(curDocStr, ptCode, isoDate, fallbackDoc) {
+      const pt = String(ptCode || 'GEL').trim().toUpperCase();
+      const dt = String(isoDate || getTodayIso()).slice(0, 10);
+      const parts = dt.split('-');
+      const rMonth = parts.length === 3 ? (ROMAN_MONTHS[parseInt(parts[1], 10) - 1] || ROMAN_MONTHS[new Date().getMonth()]) : ROMAN_MONTHS[new Date().getMonth()];
+      const rYear = parts.length === 3 ? parts[0] : String(new Date().getFullYear());
+      const parsed = extractNumericSeqFromDoc(curDocStr, 'GR', true);
+      if (!parsed || !parsed.num) return fallbackDoc;
+      const numStr = String(parsed.num).padStart(Math.max(4, parsed.len), '0');
+      return `${pt}/GA/GR-${numStr}/${rMonth}/${rYear}`;
     }
 
     function refreshAllDocSequenceHints(options = {}) {
@@ -9827,12 +9877,13 @@ function initGaAccessGate() {
       if (ppcSheetBtn) ppcSheetBtn.textContent = `⚡ Next: PPC-${ppcInfo.nextNumStr}`;
       if (ppcHint) {
         ppcHint.textContent = ppcInfo.hasHistory
-          ? `Aktif/Terakhir: ${ppcInfo.lastDoc} → Berikutnya: ${ppcInfo.nextDoc}`
+          ? `Terakhir tersimpan: ${ppcInfo.lastDoc} → Berikutnya: ${ppcInfo.nextDoc}`
           : `Nomor awal (${ppcPt}): ${ppcInfo.nextDoc}`;
       }
       if (!skipAutoFill && (typeof activePpcPreviewIdx === 'undefined' || activePpcPreviewIdx < 0)) {
         const curPpcVal = getElVal('ppcNoDoc', '').trim();
-        if (!curPpcVal || /PPC-____/.test(curPpcVal)) {
+        const curPpcParsed = extractNumericSeqFromDoc(curPpcVal, 'PPC', true);
+        if (!curPpcVal || /PPC-____/.test(curPpcVal) || (curPpcParsed && curPpcParsed.num <= ppcInfo.lastNum)) {
           setElVal('ppcNoDoc', ppcInfo.nextDoc);
         }
       }
@@ -9856,6 +9907,9 @@ function initGaAccessGate() {
         const curPvrParsed = extractNumericSeqFromDoc(curPvrVal, 'GR', true);
         if (!curPvrVal || /GR-____/.test(curPvrVal) || (curPvrParsed && curPvrParsed.num <= pvrInfo.lastNum)) {
           setElVal('pvrNoDoc', pvrInfo.nextDoc);
+        } else {
+          // Pastikan prefix PT dan Bulan/Tahun Romawi selalu sinkron dengan PT & Tanggal Pengajuan aktif
+          setElVal('pvrNoDoc', normalizePvrDocPrefixAndDate(curPvrVal, pvrPt, pvrDt, pvrInfo.nextDoc));
         }
         setElText('docPvrNo', getElVal('pvrNoDoc', '').trim() || pvrInfo.nextDoc);
       }
@@ -9880,6 +9934,8 @@ function initGaAccessGate() {
         const curOpsParsed = extractNumericSeqFromDoc(curOpsVal, 'GR', true);
         if (!curOpsVal || /GR-____/.test(curOpsVal) || (curOpsParsed && curOpsParsed.num <= opsInfo.lastNum)) {
           setElVal('opsNoDoc', opsInfo.nextDoc);
+        } else {
+          setElVal('opsNoDoc', normalizePvrDocPrefixAndDate(curOpsVal, opsPt, opsDt, opsInfo.nextDoc));
         }
         setElText('opsDocNoDisplay', getElVal('opsNoDoc', '').trim() || opsInfo.nextDoc);
       }
@@ -20693,6 +20749,9 @@ function initGaAccessGate() {
       editingSubmittedPvrBatchKey = null;
       pvrFilterBySelectionOnly = false;
       customPvrDeskripsiEdited = false;
+      const pt = getElVal('pvrPtSelect', 'EPM');
+      const nextPvr = computeNextDocSequenceInfo('PVR', pt, getElVal('pvrTglPengajuan', getTodayIso()));
+      setElVal('pvrNoDoc', nextPvr.nextDoc);
       populatePvrRabDropdown();
       renderPvrPreview(false);
     }
@@ -20722,6 +20781,7 @@ function initGaAccessGate() {
         else selectedPvrRecordIds.delete(r.id);
       });
       pvrFilterBySelectionOnly = true;
+      customPvrDeskripsiEdited = false;
       renderPvrPreview(false);
     }
 
@@ -20777,7 +20837,7 @@ function initGaAccessGate() {
           <div class="p-2 rounded-xl bg-white border ${isPaid ? 'border-emerald-300 bg-emerald-50/40' : (isSudah ? 'border-blue-300 bg-blue-50/30' : 'border-amber-200')} text-xs space-y-1">
             <div class="flex items-center justify-between gap-2">
               <label class="flex items-center gap-2 min-w-0 cursor-pointer">
-                <input type="checkbox" ${(!pvrFilterBySelectionOnly || selectedPvrRecordIds.has(r.id)) ? 'checked' : ''} onchange="if(!pvrFilterBySelectionOnly){ptItemsForInit('${pt}');}pvrFilterBySelectionOnly=true;if(this.checked)selectedPvrRecordIds.add('${r.id}');else selectedPvrRecordIds.delete('${r.id}');renderPvrPreview(false);" class="accent-amber-600 shrink-0" />
+                <input type="checkbox" ${(!pvrFilterBySelectionOnly || selectedPvrRecordIds.has(r.id)) ? 'checked' : ''} onchange="if(!pvrFilterBySelectionOnly){ptItemsForInit('${pt}');}pvrFilterBySelectionOnly=true;customPvrDeskripsiEdited=false;if(this.checked)selectedPvrRecordIds.add('${r.id}');else selectedPvrRecordIds.delete('${r.id}');renderPvrPreview(false);" class="accent-amber-600 shrink-0" />
                 <span class="font-bold truncate">${escapeHtml(r.nama)} — ${escapeHtml(r.rute)} <span class="text-[10px] text-blue-700 font-extrabold">(${formatDateShort(getRecordChronologicalDateKey(r))})</span></span>
               </label>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -20808,7 +20868,7 @@ function initGaAccessGate() {
           return `
           <tr data-rec-id="${escapeHtml(r.id)}" data-total="${lineTotal}">
             <td class="text-center">${idx + 1}</td>
-            <td contenteditable="true" class="whitespace-pre-line">${escapeHtml(sanitizePvrKeteranganText(r.pvrKeterangan || `${r.invoice} - Biaya ${r.jenis} a/n ${r.nama} (${r.rute})
+            <td contenteditable="true" oninput="onPvrKeteranganCellInput(this)" onblur="saveStorage()" class="whitespace-pre-line">${escapeHtml(sanitizePvrKeteranganText(r.pvrKeterangan || `${r.invoice} - Biaya ${r.jenis} a/n ${r.nama} (${r.rute})
 Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? ' (' + r.perdinDetail + ')' : '') : r.keperluan}`))}${r.rabBudgetId ? `
 [Mata Budget RAB: ${escapeHtml(r.rabBudgetId)}${r.rabBudgetLabel ? ' - ' + escapeHtml(r.rabBudgetLabel) : ''}]` : ''}</td>
             <td class="text-center pvr-line-qty" contenteditable="true" oninput="onPvrLineCellInput(this, 'qty')" onblur="onPvrLineQtyOrPriceBlur(this, 'qty')">${qty}</td>
@@ -20917,10 +20977,20 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       if (!customPvrDeskripsiEdited) {
         const pt = getElVal('pvrPtSelect', 'EPM');
         const itemsForDesc = Array.isArray(activeItemsOverride) ? activeItemsOverride : getActivePvrSortedItems();
-        const savedBatchDesc = itemsForDesc.find(x => x && x.pvrDeskripsi && String(x.pvrDeskripsi).trim())?.pvrDeskripsi;
-        setElVal('pvrDeskripsiInput', savedBatchDesc ? String(savedBatchDesc).trim() : buildSmartPvrDeskripsi(itemsForDesc, pt));
+        setElVal('pvrDeskripsiInput', buildSmartPvrDeskripsi(itemsForDesc, pt));
       }
       setElText('docDeskripsiText', getElVal('pvrDeskripsiInput', ''));
+      if (!editingSubmittedPvrBatchKey) {
+        const ptNow = getElVal('pvrPtSelect', 'EPM');
+        const dtNow = getElVal('pvrTglPengajuan', getTodayIso());
+        const nextInfo = computeNextDocSequenceInfo('PVR', ptNow, dtNow);
+        const curNo = getElVal('pvrNoDoc', '').trim();
+        const syncedNo = normalizePvrDocPrefixAndDate(curNo, ptNow, dtNow, nextInfo.nextDoc);
+        if (syncedNo && syncedNo !== curNo) {
+          setElVal('pvrNoDoc', syncedNo);
+          setElText('docPvrNo', syncedNo);
+        }
+      }
       refreshAllDocSequenceHints({ skipAutoFill: true });
     }
 
@@ -20971,6 +21041,27 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       onPvrBankPresetChange();
     }
     function regeneratePvrDeskripsiBtn() { customPvrDeskripsiEdited = false; syncPvrMetaInputs(); }
+
+    function onPvrKeteranganCellInput(cell) {
+      const tr = cell?.closest('tr');
+      if (!tr) return;
+      const recId = tr.dataset.recId;
+      const rec = recId ? records.find(x => x.id === recId) : null;
+      if (rec) {
+        const rawText = String(cell.innerText || cell.textContent || '')
+          .replace(/\n?\[Mata Budget RAB:[^\]]+\]/gi, '')
+          .trim();
+        rec.pvrKeterangan = rawText;
+        rec._updatedAt = Date.now();
+      }
+      if (!customPvrDeskripsiEdited) {
+        const pt = getElVal('pvrPtSelect', 'EPM');
+        const activeItems = getActivePvrSortedItems();
+        const autoDesc = buildSmartPvrDeskripsi(activeItems, pt);
+        setElVal('pvrDeskripsiInput', autoDesc);
+        setElText('docDeskripsiText', autoDesc);
+      }
+    }
 
     function onPvrLineCellInput(cell, field) {
       const tr = cell?.closest('tr');
@@ -21436,6 +21527,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       }
       r._updatedAt = Date.now();
 
+      customPvrDeskripsiEdited = false;
       saveStorage();
       closeUniversalModal();
       renderRekapTable();
