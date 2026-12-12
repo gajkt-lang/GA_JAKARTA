@@ -772,6 +772,24 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
 
 .max-h-40{max-height:10.0rem;}
 .transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+
+.sticky{position:sticky;}
+.top-0{top:0px;}
+.z-10{z-index:10;}
+.z-20{z-index:20;}
+.z-30{z-index:30;}
+.z-40{z-index:40;}
+.z-50{z-index:50;}
+.bg-amber-950{background-color:#451a03;}
+.to-stone-950{--tw-gradient-to:#0c0a09;}
+.from-slate-900{--tw-gradient-from:#0f172a;--tw-gradient-to:rgb(15 23 42 / 0);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to);}
+.bg-amber-950\/10{background-color:rgba(69,26,3,0.1);}
+.bg-amber-200\/80{background-color:rgba(253,230,138,0.8);}
+.border-amber-400\/60{border-color:rgba(251,191,36,0.6);}
+.border-t-2{border-top-width:2px;}
+.max-h-\[340px\]{max-height:340px;}
+.max-h-\[380px\]{max-height:380px;}
+
 </style>
 <script>
     window.loginGateMode = window.loginGateMode || 'SITE';
@@ -2093,21 +2111,6 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
 
       <!-- MAIN CONTENT CONTAINER -->
       <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5">
-        <!-- Quick-Jump Top Module Bar (Otomatis menyesuaikan role akun yang login agar pindah modul 1x klik) -->
-        <div id="quickJumpModuleBar" class="no-print mb-4 flex flex-wrap items-center gap-1.5 bg-white border border-amber-200 rounded-2xl p-2 shadow-sm">
-          <span class="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-amber-900">⚡ Menu Cepat:</span>
-          <button type="button" id="quickBtn-dashboard" onclick="switchPrimaryModule('dashboard')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">📊 Dashboard</button>
-          <button type="button" id="quickBtn-rab" onclick="switchPrimaryModule('rab')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">💰 RAB</button>
-          <button type="button" id="quickBtn-ticketing" onclick="switchPrimaryModule('ticketing')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">✈️ Ticketing</button>
-          <button type="button" id="quickBtn-opsga" onclick="switchPrimaryModule('opsga')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">🏢 Ops GA</button>
-          <button type="button" id="quickBtn-ppc" onclick="switchPrimaryModule('ppc')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">💵 PPC Cash</button>
-          <button type="button" id="quickBtn-fasilitas" onclick="switchPrimaryModule('fasilitas')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">💼 Fasilitas</button>
-          <button type="button" id="quickBtn-kartuakses" onclick="switchPrimaryModule('kartuakses')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">🪪 Kartu Akses</button>
-          <button type="button" id="quickBtn-stnk" onclick="switchPrimaryModule('stnk')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">🚗 STNK</button>
-          <button type="button" id="quickBtn-sewalv" onclick="switchPrimaryModule('sewalv')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">🚙 Sewa LV</button>
-          <button type="button" id="quickBtn-catering" onclick="switchPrimaryModule('catering')" class="quick-mod-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 hover:bg-amber-100 text-slate-800 transition">🍱 Katering</button>
-        </div>
-
         <!-- =====================================================================
              MODUL 0: EXECUTIVE MASTER DASHBOARD (RINGKASAN TERPADU 8 MODUL GA)
         ====================================================================== -->
@@ -5446,32 +5449,66 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
 
               <!-- Database Kartu Akses Gedung (Backup GA HO — Nomor Kartu T-... Hanya Diisi GA HO) -->
               <div class="px-4 sm:px-5 pb-4 space-y-2.5">
-                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50/95 to-white border-2 border-amber-300 space-y-2.5">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="rounded-2xl bg-white border-2 border-amber-400 shadow-md overflow-hidden">
+                  <!-- Header Standout -->
+                  <div class="px-4 py-3 bg-gradient-to-r from-slate-900 via-amber-950 to-stone-900 text-white flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h4 class="text-xs font-black text-amber-950">🗄️ Database Kartu Akses Gedung (Backup Resmi GA HO)</h4>
-                      <p class="text-[10.5px] text-slate-600">Berisi Nama, Departemen, <b>Nomor Kartu (awalan T-...)</b>, dan Akses Lantai. <b>Hanya GA HO</b> yang dapat mengisi/mengubah Nomor Kartu.</p>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9.5px] font-black uppercase tracking-wider">BACKUP RESMI GA HO</span>
+                        <span id="kaDbStatsPill" class="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-amber-200 text-[9.5px] font-extrabold">0 Terdaftar</span>
+                      </div>
+                      <h4 class="text-xs sm:text-sm font-black text-white mt-1">🗄️ Database Kartu Akses Gedung (Nomor Kartu T-...)</h4>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
-                      <input type="text" id="kaDbSearchInput" oninput="renderKartuAksesDatabaseTable()" placeholder="🔍 Cari nama / dept / T-..." class="h-8 px-2.5 text-[11px] border border-slate-300 rounded-xl bg-white font-semibold" />
-                      <button type="button" onclick="exportKartuAksesDatabaseExcel()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-extrabold shadow-xs">📊 Export Backup Excel</button>
-                      <button type="button" id="kaDbAddBtn" onclick="addManualKartuAksesDbRow()" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[10.5px] font-extrabold shadow-xs">+ Tambah Data</button>
+                      <button type="button" onclick="exportKartuAksesDatabaseExcel()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-extrabold shadow-xs transition">📊 Export Excel</button>
+                      <button type="button" id="kaDbAddBtn" onclick="openAddKartuAksesDbModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[10.5px] font-black shadow-xs transition">+ Tambah Data</button>
                     </div>
                   </div>
-                  <div class="overflow-x-auto rounded-xl border border-amber-200 bg-white">
+
+                  <!-- Filter & Kontrol Halaman Ringkas -->
+                  <div class="p-3 bg-amber-50/80 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5 flex-1 min-w-[200px]">
+                      <input type="text" id="kaDbSearchInput" oninput="kaDbCurrentPage=1;renderKartuAksesDatabaseTable()" placeholder="🔍 Cari nama / dept / No. Kartu T-..." class="flex-1 min-w-[150px] h-8 px-2.5 text-[11px] border border-amber-300 rounded-xl bg-white font-semibold text-slate-900" />
+                      <select id="kaDbStatusFilter" onchange="kaDbCurrentPage=1;renderKartuAksesDatabaseTable()" class="h-8 px-2 text-[10.5px] border border-amber-300 rounded-xl bg-white font-extrabold text-slate-800">
+                        <option value="ALL">Semua Status</option>
+                        <option value="HAS_CARD">✓ Sudah Ada Kartu (T-)</option>
+                        <option value="NO_CARD">⏳ Belum Ada Kartu</option>
+                      </select>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[10px] font-bold text-slate-600">Tampil:</span>
+                      <select id="kaDbPageSize" onchange="kaDbCurrentPage=1;renderKartuAksesDatabaseTable()" class="h-8 px-2 text-[10px] border border-slate-300 rounded-xl bg-white font-extrabold text-slate-800">
+                        <option value="8" selected>8 Baris</option>
+                        <option value="15">15 Baris</option>
+                        <option value="30">30 Baris</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- Kontainer Tabel Ringkas (Tidak Memanjang ke Bawah) -->
+                  <div class="overflow-x-auto max-h-[340px] overflow-y-auto bg-white">
                     <table class="w-full text-left border-collapse text-[11px]">
-                      <thead>
+                      <thead class="sticky top-0 z-10">
                         <tr class="bg-slate-800 text-white text-[10px] font-extrabold uppercase">
-                          <th class="py-2 px-2.5 text-center w-10">No</th>
-                          <th class="py-2 px-2.5">Nama Karyawan</th>
-                          <th class="py-2 px-2.5">Departemen</th>
-                          <th class="py-2 px-2.5">Nomor Kartu (T-...)</th>
-                          <th class="py-2 px-2.5">Akses Lantai</th>
-                          <th class="py-2 px-2.5 text-center">Aksi</th>
+                          <th class="py-2 px-2 text-center w-9">No</th>
+                          <th class="py-2 px-2.5">Nama &amp; Departemen</th>
+                          <th class="py-2 px-2">Nomor Kartu (T-...)</th>
+                          <th class="py-2 px-2">Akses Lantai</th>
+                          <th class="py-2 px-2.5 text-center w-28">Aksi</th>
                         </tr>
                       </thead>
                       <tbody id="kartuAksesDatabaseBody" class="divide-y divide-slate-200 bg-white"></tbody>
                     </table>
+                  </div>
+
+                  <!-- Footer Paginasi -->
+                  <div class="px-3.5 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
+                    <span id="kaDbPageInfoText" class="font-bold text-slate-600">Menampilkan 0–0 dari 0 data</span>
+                    <div class="flex items-center gap-1">
+                      <button type="button" id="kaDbPrevBtn" onclick="changeKaDbPage(-1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-slate-300 font-extrabold text-slate-800 disabled:opacity-50">‹ Prev</button>
+                      <span id="kaDbPageBadge" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-black">Hal 1 / 1</span>
+                      <button type="button" id="kaDbNextBtn" onclick="changeKaDbPage(1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-slate-300 font-extrabold text-slate-800 disabled:opacity-50">Next ›</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -6930,7 +6967,6 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
         setRoleElementVisible(`navGroup-${mod}`, isGa);
         setRoleElementVisible(`modBtn-${mod}`, isGa);
         setRoleElementVisible(`mobBtn-${mod}`, isGa);
-        setRoleElementVisible(`quickBtn-${mod}`, isGa);
       });
 
       // 2. Ticketing: GA HO (akses penuh), HR HO & HR Site (HANYA Form Permintaan Tiket). Tim Site tidak akses.
@@ -6964,7 +7000,6 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
         setRoleElementVisible(`navGroup-${mod}`, canAccessSiteOps);
         setRoleElementVisible(`modBtn-${mod}`, canAccessSiteOps);
         setRoleElementVisible(`mobBtn-${mod}`, canAccessSiteOps);
-        setRoleElementVisible(`quickBtn-${mod}`, canAccessSiteOps);
         if (!canAccessSiteOps) {
           setRoleElementVisible(`subDrop-${mod}`, false);
           setRoleElementVisible(`moduleWrapper${mod.charAt(0).toUpperCase() + mod.slice(1)}`, false);
@@ -8075,7 +8110,6 @@ function initGaAccessGate() {
           setRoleElementVisible(`navGroup-${m}`, false);
           setRoleElementVisible(`modBtn-${m}`, false);
           setRoleElementVisible(`mobBtn-${m}`, false);
-          setRoleElementVisible(`quickBtn-${m}`, false);
         });
         if (!['fasilitas', 'ticketing'].includes(modName)) modName = 'ticketing';
       }
@@ -8084,7 +8118,6 @@ function initGaAccessGate() {
           setRoleElementVisible(`navGroup-${m}`, false);
           setRoleElementVisible(`modBtn-${m}`, false);
           setRoleElementVisible(`mobBtn-${m}`, false);
-          setRoleElementVisible(`quickBtn-${m}`, false);
         });
         modName = 'ticketing';
       }
@@ -8107,14 +8140,7 @@ function initGaAccessGate() {
       Object.keys(wrappers).forEach(k => {
         getEl(wrappers[k])?.classList.toggle('hidden', k !== modName);
         getEl(`modBtn-${k}`)?.classList.toggle('active', k === modName);
-        const qb = getEl(`quickBtn-${k}`);
-        if (qb) {
-          qb.classList.toggle('bg-amber-600', k === modName);
-          qb.classList.toggle('text-white', k === modName);
-          qb.classList.toggle('shadow-xs', k === modName);
-          qb.classList.toggle('bg-slate-100', k !== modName);
-          qb.classList.toggle('text-slate-800', k !== modName);
-        }
+
       });
 
       const dropIds = ['ticketing', 'ppc', 'kartuakses', 'fasilitas', 'rab', 'sewalv', 'catering'];
@@ -16366,11 +16392,18 @@ function initGaAccessGate() {
       showToast(`Membuka surat ${rec.nomorSurat} pada lembar A4 kanan.`, 'info');
     }
 
+    let kaDbCurrentPage = 1;
+
     function formatPrefixTCardNumber(raw) {
       const val = String(raw || '').trim().toUpperCase();
       if (!val) return '';
       const stripped = val.replace(/^T[\s\-]*/i, '').trim();
       return stripped ? ('T-' + stripped) : '';
+    }
+
+    function changeKaDbPage(delta) {
+      kaDbCurrentPage = Math.max(1, (kaDbCurrentPage || 1) + delta);
+      renderKartuAksesDatabaseTable();
     }
 
     function updateKartuAksesCardNumberGaOnly(dbId, rawVal) {
@@ -16389,29 +16422,153 @@ function initGaAccessGate() {
       showToast(`Nomor Kartu ${kartuAksesDatabase[idx].nama} disimpan: ${formatted || '(kosong)'}`, 'success');
     }
 
-    function addManualKartuAksesDbRow() {
+    function openAddKartuAksesDbModal() {
       if (currentAccessRole !== 'GA_ADMIN') {
         showToast('Hanya GA HO yang dapat menambah data ke Database Kartu Akses.', 'warning');
         return;
       }
-      const nama = prompt('Masukkan Nama Karyawan:');
-      if (!nama || !nama.trim()) return;
-      const dept = prompt('Masukkan Departemen (contoh: OPERASIONAL / HRD / FAT):', 'OPERASIONAL') || '-';
-      const rawCard = prompt('Masukkan Nomor Kartu Akses (awalan T-, contoh: 8613 atau T-8613):', 'T-') || '';
-      const aksesLantai = prompt('Masukkan Akses Lantai Gedung:', 'LT 6, 26, 29, 30') || 'LT 6, 26, 29, 30';
+      openUniversalModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b pb-2.5">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10px] font-black">DATABASE KARTU AKSES GA HO</span>
+              <h3 class="text-base font-black text-slate-900 mt-0.5">+ Tambah Data Pemegang Kartu Akses Gedung</h3>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+          </div>
+          <form onsubmit="saveAddKartuAksesDbModal(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Karyawan *</label>
+                <input type="text" id="addKaDbNama" required placeholder="Nama lengkap..." class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Departemen *</label>
+                <input type="text" id="addKaDbDept" required value="OPERASIONAL" placeholder="OPERASIONAL / HRD / FAT" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-emerald-800 mb-1">Nomor Kartu Akses (Awalan T-)</label>
+                <input type="text" id="addKaDbCard" placeholder="T-8613 (kosongkan jika belum terbit)" class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-emerald-50/40 font-mono font-black text-emerald-950 uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Akses Lantai Gedung *</label>
+                <input type="text" id="addKaDbLantai" required value="LT 6, 26, 29, 30" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Surat Pengajuan</label>
+                <input type="text" id="addKaDbSurat" value="-" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal</label>
+                <input type="date" id="addKaDbTanggal" value="${getTodayIso()}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t">
+              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow">✓ Simpan ke Database</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function saveAddKartuAksesDbModal(e) {
+      e.preventDefault();
+      const nama = getElVal('addKaDbNama', '').trim();
+      if (!nama) return;
       kartuAksesDatabase.unshift({
         id: 'KADB-' + Date.now(),
-        nama: nama.trim(),
-        dept: dept.trim().toUpperCase(),
-        nomorKartu: formatPrefixTCardNumber(rawCard),
-        aksesLantai: aksesLantai.trim().toUpperCase(),
-        noSurat: '-',
-        tanggalSurat: getTodayIso(),
+        nama,
+        dept: getElVal('addKaDbDept', '-').trim().toUpperCase(),
+        nomorKartu: formatPrefixTCardNumber(getElVal('addKaDbCard', '')),
+        aksesLantai: getElVal('addKaDbLantai', 'LT 6, 26, 29, 30').trim().toUpperCase(),
+        noSurat: getElVal('addKaDbSurat', '-').trim(),
+        tanggalSurat: getElVal('addKaDbTanggal', getTodayIso()),
         _updatedAt: Date.now()
       });
+      kaDbCurrentPage = 1;
       saveStorage();
+      closeUniversalModal();
       renderKartuAksesDatabaseTable();
-      showToast(`Data Kartu Akses ${nama.trim()} ditambahkan ke Database GA HO!`, 'success');
+      showToast(`Data Kartu Akses ${nama} ditambahkan ke Database GA HO!`, 'success');
+    }
+
+    function openEditKartuAksesDbModal(dbId) {
+      if (currentAccessRole !== 'GA_ADMIN') {
+        showToast('Hanya GA HO yang dapat mengedit Database Kartu Akses.', 'warning');
+        return;
+      }
+      const item = (kartuAksesDatabase || []).find(x => x && x.id === dbId);
+      if (!item) return;
+      openUniversalModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b pb-2.5">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10px] font-black">EDIT DATABASE KARTU AKSES</span>
+              <h3 class="text-base font-black text-slate-900 mt-0.5">✎ Edit Data Pemegang Kartu Akses Gedung</h3>
+              <p class="text-xs text-slate-500">Perbarui Nama Karyawan, Departemen, Nomor Kartu (T-), atau Akses Lantai.</p>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+          </div>
+          <form onsubmit="saveEditKartuAksesDbModal(event, '${escapeHtml(item.id)}')" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Karyawan *</label>
+                <input type="text" id="editKaDbNama" required value="${escapeHtml(item.nama || '')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-extrabold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Departemen *</label>
+                <input type="text" id="editKaDbDept" required value="${escapeHtml(item.dept || '-')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-emerald-800 mb-1">Nomor Kartu Akses (Awalan T-)</label>
+                <input type="text" id="editKaDbCard" value="${escapeHtml(item.nomorKartu || '')}" placeholder="T-8613" class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-emerald-50/40 font-mono font-black text-emerald-950 uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Akses Lantai Gedung *</label>
+                <input type="text" id="editKaDbLantai" required value="${escapeHtml(item.aksesLantai || 'LT 6, 26, 29, 30')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-bold uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Surat Pengajuan</label>
+                <input type="text" id="editKaDbSurat" value="${escapeHtml(item.noSurat || '-')}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal</label>
+                <input type="date" id="editKaDbTanggal" value="${escapeHtml(String(item.tanggalSurat || getTodayIso()).slice(0, 10))}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t">
+              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow">✓ Simpan Perubahan</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function saveEditKartuAksesDbModal(e, dbId) {
+      e.preventDefault();
+      const idx = (kartuAksesDatabase || []).findIndex(x => x && x.id === dbId);
+      if (idx < 0) return;
+      const old = kartuAksesDatabase[idx];
+      kartuAksesDatabase[idx] = {
+        ...old,
+        nama: getElVal('editKaDbNama', old.nama).trim(),
+        dept: getElVal('editKaDbDept', old.dept || '-').trim().toUpperCase(),
+        nomorKartu: formatPrefixTCardNumber(getElVal('editKaDbCard', '')),
+        aksesLantai: getElVal('editKaDbLantai', old.aksesLantai || 'LT 6, 26, 29, 30').trim().toUpperCase(),
+        noSurat: getElVal('editKaDbSurat', old.noSurat || '-').trim(),
+        tanggalSurat: getElVal('editKaDbTanggal', old.tanggalSurat || getTodayIso()),
+        _updatedAt: Date.now()
+      };
+      saveStorage();
+      closeUniversalModal();
+      renderKartuAksesDatabaseTable();
+      showToast(`✓ Data Kartu Akses ${kartuAksesDatabase[idx].nama} berhasil diperbarui!`, 'success');
+    }
+
+    function addManualKartuAksesDbRow() {
+      openAddKartuAksesDbModal();
     }
 
     function renderKartuAksesDatabaseTable() {
@@ -16430,7 +16587,7 @@ function initGaAccessGate() {
           kartuAksesDatabase.push({
             id: 'KADB-FAS-' + (emp.id || Date.now()),
             nama: String(emp.nama).trim(),
-            dept: String(emp.dept || '-').trim(),
+            dept: String(emp.departement || emp.dept || '-').trim(),
             nomorKartu: '',
             aksesLantai: String(emp.aksesLantai || 'LT 6, 26, 29, 30').trim(),
             noSurat: '-',
@@ -16442,35 +16599,73 @@ function initGaAccessGate() {
       });
       if (addedNew) saveStorage();
 
+      const allDb = Array.isArray(kartuAksesDatabase) ? kartuAksesDatabase : [];
+      const hasCardTotal = allDb.filter(x => x && String(x.nomorKartu || '').trim()).length;
+      setElText('kaDbStatsPill', `${allDb.length} Total • ${hasCardTotal} Punya Kartu`);
+
       const q = getElVal('kaDbSearchInput', '').trim().toLowerCase();
-      const rows = (kartuAksesDatabase || []).filter(r => {
+      const stFilter = getElVal('kaDbStatusFilter', 'ALL');
+      const filteredRows = allDb.filter(r => {
+        if (!r) return false;
+        const hasCard = Boolean(String(r.nomorKartu || '').trim());
+        if (stFilter === 'HAS_CARD' && !hasCard) return false;
+        if (stFilter === 'NO_CARD' && hasCard) return false;
         if (!q) return true;
         return [r.nama, r.dept, r.nomorKartu, r.aksesLantai].some(v => String(v || '').toLowerCase().includes(q));
       });
 
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-5 text-center text-slate-400">Belum ada data pada Database Kartu Akses Gedung.</td></tr>`;
+      const pageSize = Math.max(5, parseInt(getElVal('kaDbPageSize', '8'), 10) || 8);
+      const totalItems = filteredRows.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+      if (kaDbCurrentPage > totalPages) kaDbCurrentPage = totalPages;
+      if (kaDbCurrentPage < 1) kaDbCurrentPage = 1;
+
+      const startIdx = (kaDbCurrentPage - 1) * pageSize;
+      const endIdx = Math.min(startIdx + pageSize, totalItems);
+      const pageRows = filteredRows.slice(startIdx, endIdx);
+
+      setElText('kaDbPageInfoText', totalItems > 0 ? `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} data` : 'Menampilkan 0–0 dari 0 data');
+      setElText('kaDbPageBadge', `Hal ${kaDbCurrentPage} / ${totalPages}`);
+      const prevBtn = getEl('kaDbPrevBtn');
+      const nextBtn = getEl('kaDbNextBtn');
+      if (prevBtn) prevBtn.disabled = kaDbCurrentPage <= 1;
+      if (nextBtn) nextBtn.disabled = kaDbCurrentPage >= totalPages;
+
+      if (!pageRows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400 italic">Tidak ada data pada Database Kartu Akses Gedung untuk filter ini.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = rows.map((r, idx) => `
-        <tr class="hover:bg-amber-50/40">
-          <td class="py-2 px-2.5 text-center font-bold text-slate-600">${idx + 1}</td>
-          <td class="py-2 px-2.5 font-extrabold text-slate-900">${escapeHtml(r.nama || '-')}</td>
-          <td class="py-2 px-2.5 font-bold text-blue-900">${escapeHtml(r.dept || '-')}</td>
+      tbody.innerHTML = pageRows.map((r, idx) => {
+        const globalNo = startIdx + idx + 1;
+        const hasCard = Boolean(String(r.nomorKartu || '').trim());
+        return `
+        <tr class="hover:bg-amber-50/50 transition">
+          <td class="py-2 px-2 text-center font-bold text-slate-500">${globalNo}</td>
           <td class="py-2 px-2.5">
-            ${isGa
-              ? `<input type="text" value="${escapeHtml(r.nomorKartu || '')}" placeholder="T-XXXX" onchange="updateKartuAksesCardNumberGaOnly('${r.id}', this.value)" class="w-28 h-7 px-2 text-xs font-mono font-black text-emerald-900 bg-emerald-50 border border-emerald-400 rounded-lg uppercase" />`
-              : `<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 font-mono font-black text-slate-800">${escapeHtml(r.nomorKartu || 'Menunggu GA HO')}</span>`}
+            <div class="font-extrabold text-slate-900 leading-tight">${escapeHtml(r.nama || '-')}</div>
+            <div class="mt-0.5 flex flex-wrap items-center gap-1">
+              <span class="px-1.5 py-0.2 rounded bg-blue-50 border border-blue-200 text-blue-900 text-[9.5px] font-extrabold">${escapeHtml(r.dept || '-')}</span>
+              ${r.noSurat && r.noSurat !== '-' ? `<span class="text-[9.5px] font-mono text-slate-500">${escapeHtml(r.noSurat)}</span>` : ''}
+            </div>
           </td>
-          <td class="py-2 px-2.5 font-semibold text-slate-700">${escapeHtml(r.aksesLantai || '-')}</td>
-          <td class="py-2 px-2.5 text-center">
+          <td class="py-2 px-2">
             ${isGa
-              ? `<button type="button" onclick="markEntityDeleted('${r.id}');kartuAksesDatabase=kartuAksesDatabase.filter(x=>x.id!=='${r.id}');saveStorage();renderKartuAksesDatabaseTable();" class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">Hapus</button>`
+              ? `<input type="text" value="${escapeHtml(r.nomorKartu || '')}" placeholder="T-XXXX" onchange="updateKartuAksesCardNumberGaOnly('${escapeHtml(r.id)}', this.value)" class="w-24 h-7 px-2 text-[11px] font-mono font-black ${hasCard ? 'text-emerald-950 bg-emerald-50 border-emerald-400' : 'text-slate-800 bg-amber-50/50 border-amber-300'} border rounded-lg uppercase" />`
+              : `<span class="px-2 py-0.5 rounded ${hasCard ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-slate-100 border-slate-300 text-slate-600'} border font-mono font-black text-[10.5px]">${escapeHtml(r.nomorKartu || 'Menunggu GA')}</span>`}
+          </td>
+          <td class="py-2 px-2 font-semibold text-slate-700 text-[10.5px]">${escapeHtml(r.aksesLantai || '-')}</td>
+          <td class="py-2 px-2.5 text-center whitespace-nowrap">
+            ${isGa
+              ? `<div class="inline-flex items-center gap-1">
+                  <button type="button" onclick="openEditKartuAksesDbModal('${escapeHtml(r.id)}')" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10px] font-extrabold shadow-2xs" title="Edit Data Karyawan, Departemen, No. Kartu & Lantai">✎ Edit</button>
+                  <button type="button" onclick="markEntityDeleted('${escapeHtml(r.id)}');kartuAksesDatabase=kartuAksesDatabase.filter(x=>x.id!=='${escapeHtml(r.id)}');saveStorage();renderKartuAksesDatabaseTable();" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-extrabold" title="Hapus Data">🗑️</button>
+                </div>`
               : `<span class="text-[10px] text-slate-400 font-semibold">Read-Only</span>`}
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function exportKartuAksesDatabaseExcel() {
