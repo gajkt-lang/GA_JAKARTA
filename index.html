@@ -6997,6 +6997,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
         } catch (modErr) {}
       }
       try { window.scrollTo(0, 0); } catch (scrollErr) {}
+      setTimeout(() => { handleDocTokenFromUrl(); }, 400);
       showToast(
         verifiedRole === 'GA_ADMIN'
           ? `Selamat datang ${staff} — Kontrol Penuh GA HO aktif.`
@@ -7579,6 +7580,7 @@ function initGaAccessGate() {
           if (parsed && parsed.role) {
             getEl('gaAccessGateOverlay')?.classList.add('hidden');
             applyRoleVisibility(parsed.role, parsed.staff, parsed.siteScope || 'ALL', parsed.siteDisplayName || '');
+            setTimeout(() => { handleDocTokenFromUrl(); }, 400);
             return;
           }
         }
@@ -22564,7 +22566,8 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
             uploadDateFolder,
             docTypeFolder,
             siteFolder,
-            docCategory
+            docCategory,
+            isEticket: /E-TICKET|ETICKET|VOUCHER HOTEL|TICKET/i.test(String(docCategory || ''))
           })
         });
         const rawText = await res.text();
@@ -22622,6 +22625,22 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
               <label class="block text-xs font-bold text-slate-700 mb-1">URL Google Apps Script Web App (<code class="font-mono text-blue-700">https://script.google.com/macros/s/.../exec</code>)</label>
               <input type="url" id="gdriveBridgeUrlInp" value="${escapeHtml(curUrl)}" ${canEdit ? '' : 'readonly'} placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl font-mono ${canEdit ? 'bg-white' : 'bg-slate-100'}" />
             </div>
+            ${currentAccessRole === 'GA_ADMIN' ? `
+              <div class="p-3 rounded-2xl bg-emerald-50/80 border border-emerald-200 space-y-2">
+                <div class="text-xs font-black text-emerald-950">📲 Pengaturan WhatsApp Gateway Otomatis (Opsional — Fonnte / Wablas / WA API)</div>
+                <p class="text-[11px] text-emerald-900">Jika diisi, server Google Apps Script otomatis mengirim pesan WhatsApp langsung ke nomor WA HRD HO / Site saat mereka mengakses E-Ticket, KTP, atau Surat Perdin.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">Endpoint URL WA Gateway</label>
+                    <input type="url" id="waGatewayUrlInp" value="${escapeHtml(portalAccessOverrides?.waGatewayUrl || '')}" placeholder="https://api.fonnte.com/send" class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl font-mono bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">API Token / Authorization Key</label>
+                    <input type="password" id="waGatewayTokenInp" value="${escapeHtml(portalAccessOverrides?.waGatewayToken || '')}" placeholder="Token API WhatsApp..." class="w-full h-9 px-2.5 text-xs border border-slate-300 rounded-xl font-mono bg-white" />
+                  </div>
+                </div>
+              </div>
+            ` : ''}
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <button type="button" onclick="downloadGoogleAppsScriptFile()" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-extrabold">
                 📄 Download Skrip Google Drive (.gs)
@@ -22642,7 +22661,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
     }
 
     function downloadGoogleAppsScriptFile() {
-      const gsContent = '/**\n * ============================================================================\n * GOOGLE APPS SCRIPT WEB APP — SERVER AUTH & ARSIP DOKUMEN PRIVAT PT GEL\n * ============================================================================\n * Fitur Utama:\n * 1. Validasi Login Server-Side (action: \'LOGIN\') via PropertiesService\n *    (Daftar akun & password dinamis — tidak ada di index.html / Inspect Element).\n * 2. Sinkronisasi Daftar Akun Dinamis dari GA HO Admin (action: \'SYNC_ACCOUNTS\').\n * 3. Pengarsipan Google Drive Privat terpisah otomatis menjadi folder:\n *      GA_GEL_DOKUMEN_PRIVAT_PERUSAHAAN / <YYYY-MM-DD (Tanggal Upload)> / KTP / <Site>\n *      GA_GEL_DOKUMEN_PRIVAT_PERUSAHAAN / <YYYY-MM-DD (Tanggal Upload)> / PDF / <Site>\n */\n\nconst ROOT_FOLDER_NAME = \'GA_GEL_DOKUMEN_PRIVAT_PERUSAHAAN\';\nconst PROP_ACCOUNTS_KEY = \'PORTAL_AUTH_ACCOUNTS_JSON\';\nconst PROP_HR_PIN_KEY = \'PORTAL_HR_TICKETING_PIN\';\n\nfunction doGet(e) {\n  return ContentService.createTextOutput(JSON.stringify({\n    ok: true,\n    status: \'ONLINE\',\n    message: \'Google Drive & Server Auth Bridge PT GEL Aktif\'\n  })).setMimeType(ContentService.MimeType.JSON);\n}\n\n/**\n * Jalankan fungsi ini SEKALI di editor Apps Script (Run -> initDefaultPortalAccounts)\n * untuk membuat 1 akun awal GA HO Admin di Script Properties server.\n * Setelah login sebagai GA HO Admin di portal, Anda dapat menambah/mengubah/menghapus\n * akun Site, HRD HO, HRD Site, dan GA HO kapan saja secara dinamis.\n */\nfunction initDefaultPortalAccounts() {\n  const props = PropertiesService.getScriptProperties();\n  if (!props.getProperty(PROP_ACCOUNTS_KEY)) {\n    const initialAccounts = [\n      {\n        id: \'ACC-GA-MASTER\',\n        role: \'GA_ADMIN\',\n        code: \'DEPT-GA\',\n        siteCode: \'ALL\',\n        siteName: \'Head Office Jakarta\',\n        ptCode: \'GEL\',\n        picUsername: \'Admin GA HO\',\n        name: \'GA HO Jakarta (Kontrol Penuh)\',\n        codeHash: sha256Server_(\'GEL-GA-2026\')\n      }\n    ];\n    props.setProperty(PROP_ACCOUNTS_KEY, JSON.stringify(initialAccounts));\n  }\n  if (!props.getProperty(PROP_HR_PIN_KEY)) {\n    props.setProperty(PROP_HR_PIN_KEY, sha256Server_(\'HRGEL2026\'));\n  }\n  Logger.log(\'Inisialisasi akun master GA HO di Script Properties selesai.\');\n}\n\nfunction getServerAccounts_() {\n  const props = PropertiesService.getScriptProperties();\n  const raw = props.getProperty(PROP_ACCOUNTS_KEY);\n  if (!raw) {\n    initDefaultPortalAccounts();\n    return JSON.parse(props.getProperty(PROP_ACCOUNTS_KEY) || \'[]\');\n  }\n  try {\n    return JSON.parse(raw) || [];\n  } catch (e) {\n    return [];\n  }\n}\n\nfunction normUser_(u) {\n  return String(u || \'\').trim().replace(/\\s+/g, \' \').toUpperCase();\n}\n\nfunction sha256Server_(str) {\n  const rawHash = Utilities.computeDigest(\n    Utilities.DigestAlgorithm.SHA_256,\n    String(str || \'\'),\n    Utilities.Charset.UTF_8\n  );\n  return rawHash.map(function(b) {\n    const v = (b < 0) ? b + 256 : b;\n    return (v < 16 ? \'0\' : \'\') + v.toString(16);\n  }).join(\'\');\n}\n\nfunction getOrCreatePrivateSubfolder_(parentFolder, folderName) {\n  const cleanName = String(folderName || \'UMUM\').trim().replace(/[^a-zA-Z0-9._-]/g, \'_\') || \'UMUM\';\n  const it = parentFolder.getFoldersByName(cleanName);\n  const folder = it.hasNext() ? it.next() : parentFolder.createFolder(cleanName);\n  try {\n    folder.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);\n  } catch (e) {}\n  return folder;\n}\n\nfunction doPost(e) {\n  try {\n    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : \'{}\';\n    const payload = JSON.parse(raw);\n\n    // 1. TES KONEKSI\n    if (payload.action === \'PING\') {\n      return ContentService.createTextOutput(JSON.stringify({\n        ok: true,\n        message: \'Google Drive & Server Auth Bridge Aktif\'\n      })).setMimeType(ContentService.MimeType.JSON);\n    }\n\n    // 2. VALIDASI LOGIN SERVER-SIDE (ANTI INSPECT ELEMENT)\n    if (payload.action === \'LOGIN\') {\n      const staff = String(payload.username || \'\').trim();\n      const rawPass = String(payload.passcode || \'\').trim();\n      const mode = String(payload.mode || \'SITE\').trim().toUpperCase();\n\n      if (!staff || !rawPass) {\n        return ContentService.createTextOutput(JSON.stringify({\n          ok: false,\n          error: \'Username dan Password wajib diisi.\'\n        })).setMimeType(ContentService.MimeType.JSON);\n      }\n\n      const expectedRole = mode === \'GA\'\n        ? \'GA_ADMIN\'\n        : (mode === \'HRD\' ? \'HRD_USER\' : (mode === \'HRD_SITE\' ? \'HRD_SITE\' : \'SITE_USER\'));\n\n      const normStaff = normUser_(staff);\n      const inputHash = sha256Server_(rawPass);\n      const accounts = getServerAccounts_();\n\n      let matched = null;\n      for (let i = 0; i < accounts.length; i++) {\n        const acc = accounts[i];\n        if (!acc || acc.role !== expectedRole) continue;\n\n        const accHash = acc.codeHash || (acc.passcode ? sha256Server_(acc.passcode) : \'\');\n        if (!accHash || accHash !== inputHash) continue;\n\n        const regUser = normUser_(acc.picUsername);\n        let userOk = (regUser && regUser === normStaff);\n        if (!userOk && expectedRole === \'GA_ADMIN\' && [\'GA_ADMIN\', \'GA HO\', \'ADMIN GA\', \'DEPT-GA\'].indexOf(normStaff) !== -1) userOk = true;\n        if (!userOk && expectedRole === \'HRD_USER\' && [\'HRD_USER\', \'HRD_HO\', \'HRD HO\', \'DEPT-HRD\'].indexOf(normStaff) !== -1) userOk = true;\n        if (!userOk && expectedRole === \'HRD_SITE\' && [\'HRD_SITE\', \'HRD SITE\'].indexOf(normStaff) !== -1) userOk = true;\n\n        if (userOk) {\n          matched = acc;\n          break;\n        }\n      }\n\n      if (!matched) {\n        return ContentService.createTextOutput(JSON.stringify({\n          ok: false,\n          error: \'Username atau Password salah / belum terdaftar di server.\'\n        })).setMimeType(ContentService.MimeType.JSON);\n      }\n\n      return ContentService.createTextOutput(JSON.stringify({\n        ok: true,\n        role: matched.role,\n        staff: staff,\n        siteScope: matched.role === \'GA_ADMIN\' ? \'ALL\' : (matched.role === \'HRD_USER\' ? \'HO\' : (matched.siteCode || matched.code || \'ALL\')),\n        siteName: matched.siteName || \'Head Office Jakarta\',\n        ptCode: matched.ptCode || \'GEL\',\n        siteDisplayName: matched.name || staff,\n        codeHash: inputHash\n      })).setMimeType(ContentService.MimeType.JSON);\n    }\n\n    // 3. SINKRONISASI AKUN DINAMIS DARI GA HO ADMIN KE SERVER\n    if (payload.action === \'SYNC_ACCOUNTS\') {\n      const adminHash = String(payload.adminCodeHash || \'\').trim();\n      const accounts = getServerAccounts_();\n\n      const isAuthorizedGa = accounts.some(function(acc) {\n        if (!acc || acc.role !== \'GA_ADMIN\') return false;\n        const h = acc.codeHash || (acc.passcode ? sha256Server_(acc.passcode) : \'\');\n        return h && h === adminHash;\n      });\n\n      if (!isAuthorizedGa) {\n        return ContentService.createTextOutput(JSON.stringify({\n          ok: false,\n          error: \'Akses ditolak: Hanya akun GA HO aktif yang dapat memperbarui daftar akun.\'\n        })).setMimeType(ContentService.MimeType.JSON);\n      }\n\n      const incoming = Array.isArray(payload.accounts) ? payload.accounts : [];\n      const sanitizedForServer = incoming.map(function(a) {\n        return {\n          id: a.id || a.code || (\'ACC-\' + Date.now()),\n          role: a.role || \'SITE_USER\',\n          code: a.code || \'\',\n          siteCode: a.siteCode || a.code || \'ALL\',\n          siteName: a.siteName || \'\',\n          ptCode: a.ptCode || \'GEL\',\n          picUsername: a.picUsername || \'\',\n          name: a.name || \'\',\n          codeHash: a.codeHash || (a.passcode ? sha256Server_(a.passcode) : \'\')\n        };\n      });\n\n      const props = PropertiesService.getScriptProperties();\n      props.setProperty(PROP_ACCOUNTS_KEY, JSON.stringify(sanitizedForServer));\n      if (payload.hrTicketingPinHash) {\n        props.setProperty(PROP_HR_PIN_KEY, String(payload.hrTicketingPinHash));\n      }\n\n      return ContentService.createTextOutput(JSON.stringify({\n        ok: true,\n        count: sanitizedForServer.length,\n        message: \'Daftar akun berhasil disinkronkan ke server Google Apps Script.\'\n      })).setMimeType(ContentService.MimeType.JSON);\n    }\n\n    // 4. UPLOAD ARSIP DOKUMEN PRIVAT KE GOOGLE DRIVE\n    // Struktur Akumulasi Harian:\n    // GA_GEL_DOKUMEN_PRIVAT_PERUSAHAAN / <YYYY-MM-DD> / <KTP atau PDF> / <SITE> / <File>\n    const rootFolders = DriveApp.getFoldersByName(ROOT_FOLDER_NAME);\n    const rootFolder = rootFolders.hasNext() ? rootFolders.next() : DriveApp.createFolder(ROOT_FOLDER_NAME);\n    rootFolder.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);\n\n    // Folder tanggal upload harian (YYYY-MM-DD, zona waktu Asia/Jakarta)\n    const todayStr = Utilities.formatDate(new Date(), \'Asia/Jakarta\', \'yyyy-MM-dd\');\n    const dateFolderName = String(payload.uploadDateFolder || todayStr).replace(/[^0-9-]/g, \'\') || todayStr;\n    const dateFolder = getOrCreatePrivateSubfolder_(rootFolder, dateFolderName);\n\n    // Pisahkan secara tegas menjadi folder \'KTP\' dan folder \'PDF\'\n    const rawCat = String(payload.docCategory || \'\').toUpperCase();\n    const rawFile = String(payload.fileName || \'\').toUpperCase();\n    const rawMime = String(payload.mimeType || \'\').toLowerCase();\n    const isKtpDoc = (\n      rawCat.indexOf(\'KTP\') !== -1 ||\n      rawFile.indexOf(\'KTP\') === 0 ||\n      rawFile.indexOf(\'_KTP\') !== -1\n    );\n    const typeFolderName = isKtpDoc ? \'KTP\' : \'PDF\';\n    const typeFolder = getOrCreatePrivateSubfolder_(dateFolder, typeFolderName);\n\n    // Subfolder asal Site / Unit di dalam KTP atau PDF\n    const siteName = String(payload.siteFolder || \'HO_UMUM\').replace(/[^a-zA-Z0-9_-]/g, \'_\') || \'HO_UMUM\';\n    const targetFolder = getOrCreatePrivateSubfolder_(typeFolder, siteName);\n\n    const bytes = Utilities.base64Decode(payload.base64Data || \'\');\n    const safeName = String(payload.fileName || (\'Lampiran_\' + Date.now())).replace(/[\\\\/:*?"<>|]/g, \'_\');\n    const blob = Utilities.newBlob(bytes, payload.mimeType || (isKtpDoc ? \'image/jpeg\' : \'application/pdf\'), safeName);\n    const file = targetFolder.createFile(blob);\n    file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);\n\n    const fileId = file.getId();\n    return ContentService.createTextOutput(JSON.stringify({\n      ok: true,\n      fileId: fileId,\n      docTypeFolder: typeFolderName,\n      uploadDateFolder: dateFolderName,\n      viewUrl: \'https://drive.google.com/file/d/\' + fileId + \'/view\',\n      previewUrl: \'https://drive.google.com/file/d/\' + fileId + \'/preview\',\n      downloadUrl: \'https://drive.google.com/uc?export=download&id=\' + fileId,\n      folderPath: ROOT_FOLDER_NAME + \'/\' + dateFolderName + \'/\' + typeFolderName + \'/\' + siteName\n    })).setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))\n      .setMimeType(ContentService.MimeType.JSON);\n  }\n}\n';
+      const gsContent = '/**\n * ============================================================================\n * GOOGLE APPS SCRIPT WEB APP — SERVER AUTH, ARSIP PRIVAT & AUTO-KIRIM WA\n * ============================================================================\n * Fitur Utama:\n * 1. Validasi Login Server-Side (action: \'LOGIN\') & Akun Dinamis (SYNC_ACCOUNTS).\n * 2. Pengarsipan Google Drive Privat terpisah otomatis:\n *    - E-Ticketing / Hotel PDF:\n *      GA_GEL_DOKUMEN_PRIVAT_PERUSAHAAN / E_TICKETING / <YYYY-MM_Minggu-W> / <YYYY-MM-DD> / <Site>\n *    - KTP & PDF Harian Lainnya:\n *      GA_GEL_DOKUMEN_PRIVAT_PERUSAHAAN / <YYYY-MM-DD> / <KTP atau PDF> / <Site>\n * 3. Akses Otomatis E-Ticket, KTP & Surat Perdin + Kirim Otomatis ke WA:\n *    - User HRD HO / Site yang sudah login sesuai akunnya cukup mengisi Nomor WA aktif.\n *    - Sistem langsung memberikan izin otomatis, mencatat log audit lengkap,\n *      mengirim tautan akses ke WhatsApp pemohon, dan mengalirkan file langsung\n *      dari server ke browser (user TIDAK PERLU membuka Google Drive).\n * 4. Robot Backup Otomatis Setiap Jumat Sore pukul 17:00 WIB ke Google Drive Privat.\n */\n\nconst ROOT_FOLDER_NAME = \'GA_GEL_DOKUMEN_PRIVAT_PERUSAHAAN\';\nconst PROP_ACCOUNTS_KEY = \'PORTAL_AUTH_ACCOUNTS_JSON\';\nconst PROP_HR_PIN_KEY = \'PORTAL_HR_TICKETING_PIN\';\nconst PROP_DOC_ACCESS_KEY = \'PORTAL_DOC_ACCESS_REQUESTS_JSON\';\nconst PROP_WA_CFG_KEY = \'PORTAL_WA_GATEWAY_CONFIG_JSON\';\n\nfunction doGet(e) {\n  return ContentService.createTextOutput(JSON.stringify({\n    ok: true,\n    status: \'ONLINE\',\n    message: \'Google Drive, Server Auth & Auto-WA Bridge PT GEL Aktif\'\n  })).setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction initDefaultPortalAccounts() {\n  const props = PropertiesService.getScriptProperties();\n  const existing = getServerAccounts_();\n  const nonMasterAccounts = existing.filter(function(a) {\n    return a && a.role !== \'GA_ADMIN\';\n  });\n\n  const masterGaAccount = {\n    id: \'ACC-GA-MASTER\',\n    role: \'GA_ADMIN\',\n    code: \'DEPT-GA\',\n    siteCode: \'ALL\',\n    siteName: \'Head Office Jakarta\',\n    ptCode: \'GEL\',\n    picUsername: \'GA_ADMIN\',\n    name: \'GA HO — GA_ADMIN\',\n    codeHash: sha256Server_(\'GAJKT2026!\')\n  };\n\n  props.setProperty(PROP_ACCOUNTS_KEY, JSON.stringify([masterGaAccount].concat(nonMasterAccounts)));\n  if (!props.getProperty(PROP_HR_PIN_KEY)) {\n    props.setProperty(PROP_HR_PIN_KEY, sha256Server_(\'HRGEL2026\'));\n  }\n  Logger.log(\'Akun master GA_ADMIN (GAJKT2026!) berhasil disimpan ke Script Properties.\');\n}\n\nfunction getServerAccounts_() {\n  const props = PropertiesService.getScriptProperties();\n  const raw = props.getProperty(PROP_ACCOUNTS_KEY);\n  if (!raw) {\n    initDefaultPortalAccounts();\n    return JSON.parse(props.getProperty(PROP_ACCOUNTS_KEY) || \'[]\');\n  }\n  try {\n    return JSON.parse(raw) || [];\n  } catch (e) {\n    return [];\n  }\n}\n\nfunction getDocAccessRequests_() {\n  const props = PropertiesService.getScriptProperties();\n  try {\n    return JSON.parse(props.getProperty(PROP_DOC_ACCESS_KEY) || \'[]\') || [];\n  } catch (e) {\n    return [];\n  }\n}\n\nfunction saveDocAccessRequests_(list) {\n  const props = PropertiesService.getScriptProperties();\n  const trimmed = (Array.isArray(list) ? list : []).slice(0, 300);\n  props.setProperty(PROP_DOC_ACCESS_KEY, JSON.stringify(trimmed));\n}\n\nfunction getWaGatewayConfig_() {\n  const props = PropertiesService.getScriptProperties();\n  try {\n    return JSON.parse(props.getProperty(PROP_WA_CFG_KEY) || \'{}\') || {};\n  } catch (e) {\n    return {};\n  }\n}\n\nfunction normalizeWaPhone_(rawPhone) {\n  let digits = String(rawPhone || \'\').replace(/[^0-9]/g, \'\');\n  if (!digits) return \'\';\n  if (digits.indexOf(\'0\') === 0) {\n    digits = \'62\' + digits.slice(1);\n  } else if (digits.indexOf(\'8\') === 0) {\n    digits = \'62\' + digits;\n  }\n  return digits;\n}\n\nfunction sendAutomatedWhatsappViaGateway_(waPhone, messageText) {\n  const cfg = getWaGatewayConfig_();\n  const phone = normalizeWaPhone_(waPhone);\n  if (!phone || !cfg.gatewayUrl) {\n    return { sent: false, reason: \'NO_GATEWAY_CONFIGURED\' };\n  }\n  try {\n    const url = String(cfg.gatewayUrl).trim();\n    const token = String(cfg.gatewayToken || \'\').trim();\n    const headers = { \'Content-Type\': \'application/json\' };\n    if (token) headers[\'Authorization\'] = token;\n\n    const res = UrlFetchApp.fetch(url, {\n      method: \'post\',\n      headers: headers,\n      payload: JSON.stringify({\n        target: phone,\n        phone: phone,\n        number: phone,\n        message: messageText,\n        text: messageText\n      }),\n      muteHttpExceptions: true\n    });\n    const code = res.getResponseCode();\n    return { sent: code >= 200 && code < 300, code: code, body: res.getContentText().slice(0, 200) };\n  } catch (err) {\n    return { sent: false, reason: String(err) };\n  }\n}\n\nfunction normUser_(u) {\n  return String(u || \'\').trim().replace(/\\s+/g, \' \').toUpperCase();\n}\n\nfunction sha256Server_(str) {\n  const rawHash = Utilities.computeDigest(\n    Utilities.DigestAlgorithm.SHA_256,\n    String(str || \'\'),\n    Utilities.Charset.UTF_8\n  );\n  return rawHash.map(function(b) {\n    const v = (b < 0) ? b + 256 : b;\n    return (v < 16 ? \'0\' : \'\') + v.toString(16);\n  }).join(\'\');\n}\n\nfunction getOrCreatePrivateSubfolder_(parentFolder, folderName) {\n  const cleanName = String(folderName || \'UMUM\').trim().replace(/[^a-zA-Z0-9._-]/g, \'_\') || \'UMUM\';\n  const it = parentFolder.getFoldersByName(cleanName);\n  const folder = it.hasNext() ? it.next() : parentFolder.createFolder(cleanName);\n  try {\n    folder.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);\n  } catch (e) {}\n  return folder;\n}\n\nfunction extractDriveFileIdFromUrl_(urlOrId) {\n  const s = String(urlOrId || \'\').trim();\n  if (!s) return \'\';\n  if (/^[a-zA-Z0-9_-]{20,}$/.test(s)) return s;\n  const m1 = s.match(/\\/file\\/d\\/([a-zA-Z0-9_-]+)/);\n  if (m1) return m1[1];\n  const m2 = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);\n  if (m2) return m2[1];\n  return \'\';\n}\n\nfunction doPost(e) {\n  try {\n    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : \'{}\';\n    const payload = JSON.parse(raw);\n\n    // 1. TES KONEKSI\n    if (payload.action === \'PING\') {\n      const waCfg = getWaGatewayConfig_();\n      return ContentService.createTextOutput(JSON.stringify({\n        ok: true,\n        waGatewayActive: Boolean(waCfg && waCfg.gatewayUrl),\n        message: \'Google Drive, Server Auth & Auto-WA Bridge PT GEL Aktif\'\n      })).setMimeType(ContentService.MimeType.JSON);\n    }\n\n    // 2. VALIDASI LOGIN SERVER-SIDE\n    if (payload.action === \'LOGIN\') {\n      const staff = String(payload.username || \'\').trim();\n      const rawPass = String(payload.passcode || \'\').trim();\n      const mode = String(payload.mode || \'SITE\').trim().toUpperCase();\n\n      if (!staff || !rawPass) {\n        return ContentService.createTextOutput(JSON.stringify({\n          ok: false,\n          error: \'Username dan Password wajib diisi.\'\n        })).setMimeType(ContentService.MimeType.JSON);\n      }\n\n      const expectedRole = mode === \'GA\'\n        ? \'GA_ADMIN\'\n        : (mode === \'HRD\' ? \'HRD_USER\' : (mode === \'HRD_SITE\' ? \'HRD_SITE\' : \'SITE_USER\'));\n\n      const normStaff = normUser_(staff);\n      const inputHash = sha256Server_(rawPass);\n      const accounts = getServerAccounts_();\n\n      let matched = null;\n      for (let i = 0; i < accounts.length; i++) {\n        const acc = accounts[i];\n        if (!acc || acc.role !== expectedRole) continue;\n\n        const accHash = acc.codeHash || (acc.passcode ? sha256Server_(acc.passcode) : \'\');\n        if (!accHash || accHash !== inputHash) continue;\n\n        const regUser = normUser_(acc.picUsername);\n        let userOk = (regUser && regUser === normStaff);\n        if (!userOk && expectedRole === \'GA_ADMIN\' && [\'GA_ADMIN\', \'GA HO\', \'ADMIN GA\', \'DEPT-GA\'].indexOf(normStaff) !== -1) userOk = true;\n        if (!userOk && expectedRole === \'HRD_USER\' && [\'HRD_USER\', \'HRD_HO\', \'HRD HO\', \'DEPT-HRD\'].indexOf(normStaff) !== -1) userOk = true;\n        if (!userOk && expectedRole === \'HRD_SITE\' && [\'HRD_SITE\', \'HRD SITE\'].indexOf(normStaff) !== -1) userOk = true;\n\n        if (userOk) {\n          matched = acc;\n          break;\n        }\n      }\n\n      if (!matched) {\n        return ContentService.createTextOutput(JSON.stringify({\n          ok: false,\n          error: \'Username atau Password salah / belum terdaftar di server.\'\n        })).setMimeType(ContentService.MimeType.JSON);\n      }\n\n      return ContentService.createTextOutput(JSON.stringify({\n        ok: true,\n        role: matched.role,\n        staff: staff,\n        siteScope: matched.role === \'GA_ADMIN\' ? \'ALL\' : (matched.role === \'HRD_USER\' ? \'HO\' : (matched.siteCode || matched.code || \'ALL\')),\n        siteName: matched.siteName || \'Head Office Jakarta\',\n        ptCode: matched.ptCode || \'GEL\',\n        siteDisplayName: matched.name || staff,\n        codeHash: inputHash\n      })).setMimeType(ContentService.MimeType.JSON);\n    }\n\n    // 3. SINKRONISASI AKUN DINAMIS DARI GA HO ADMIN KE SERVER\n    if (payload.action === \'SYNC_ACCOUNTS\') {\n      const adminHash = String(payload.adminCodeHash || \'\').trim();\n      const accounts = getServerAccounts_();\n\n      const isAuthorizedGa = accounts.some(function(acc) {\n        if (!acc || acc.role !== \'GA_ADMIN\') return false;\n        const h = acc.codeHash || (acc.passcode ? sha256Server_(acc.passcode) : \'\');\n        return h && h === adminHash;\n      });\n\n      if (!isAuthorizedGa) {\n        return ContentService.createTextOutput(JSON.stringify({\n          ok: false,\n          error: \'Akses ditolak: Hanya akun GA HO aktif yang dapat memperbarui daftar akun.\'\n        })).setMimeType(ContentService.MimeType.JSON);\n      }\n\n      const incoming = Array.isArray(payload.accounts) ? payload.accounts : [];\n      const sanitizedForServer = incoming.map(function(a) {\n        return {\n          id: a.id || a.code || (\'ACC-\' + Date.now()),\n          role: a.role || \'SITE_USER\',\n          code: a.code || \'\',\n          siteCode: a.siteCode || a.code || \'ALL\',\n          siteName: a.siteName || \'\',\n          ptCode: a.ptCode || \'GEL\',\n          picUsername: a.picUsername || \'\',\n          name: a.name || \'\',\n          codeHash: a.codeHash || (a.passcode ? sha256Server_(a.passcode) : \'\')\n        };\n      });\n\n      const props = PropertiesService.getScriptProperties();\n      props.setProperty(PROP_ACCOUNTS_KEY, JSON.stringify(sanitizedForServer));\n      if (payload.hrTicketingPinHash) {\n        props.setProperty(PROP_HR_PIN_KEY, String(payload.hrTicketingPinHash));\n      }\n\n      return ContentService.createTextOutput(JSON.stringify({\n        ok: true,\n        count: sanitizedForServer.length,\n        message: \'Daftar akun berhasil disinkronkan ke server Google Apps Script.\'\n      })).setMimeType(ContentService.MimeType.JSON);\n    }\n\n    // 3B. SIMPAN PENGATURAN WHATSAPP GATEWAY API (OPSIONAL UNTUK KIRIM WA SERVER OTOMATIS)\n    if (payload.action === \'SAVE_WA_CONFIG\') {\n      const adminHash = String(payload.adminCodeHash || \'\').trim();\n      const accounts = getServerAccounts_();\n      const isAuthorizedGa = accounts.some(function(acc) {\n        if (!acc || acc.role !== \'GA_ADMIN\') return false;\n        const h = acc.codeHash || (acc.passcode ? sha256Server_(acc.passcode) : \'\');\n        return h && h === adminHash;\n      });\n      if (!isAuthorizedGa) {\n        return ContentService.createTextOutput(JSON.stringify({\n          ok: false,\n          error: \'Akses ditolak: Hanya GA HO yang dapat mengubah pengaturan WhatsApp.\'\n        })).setMimeType(ContentService.MimeType.JSON);\n      }\n      const props = PropertiesService.getScriptProperties();\n      props.setProperty(PROP_WA_CFG_KEY, JSON.stringify({\n        gatewayUrl: String(payload.gatewayUrl || \'\').trim(),\n        gatewayToken: String(payload.gatewayToken || \'\').trim()\n      }));\n      return ContentService.createTextOutput(JSON.stringify({\n        ok: true,\n        message: \'Konfigurasi WhatsApp Gateway berhasil disimpan di server.\'\n      })).setMimeType(ContentService.MimeType.JSON);\n    }\n\n    // 3C. IZIN AKSES OTOMATIS & KIRIM KE WHATSAPP PEMOHON (E-TICKET, KTP, SURAT PERDIN)\n    // Karena HRD HO / Site sudah login sesuai akun terdaftar, izin langsung APPROVED otomatis\n    // tanpa perlu menunggu persetujuan manual GA HO, lalu link akses dikirim ke WA pemohon\n    // dan file langsung dialirkan ke browser tanpa perlu membuka Google Drive.\n    if (payload.action === \'REQUEST_DOC_ACCESS\') {\n      const waPhone = normalizeWaPhone_(payload.waNumber || \'\');\n      if (!waPhone || waPhone.length < 10) {\n        return ContentService.createTextOutput(JSON.stringify({\n          ok: false,\n          error: \'Nomor WhatsApp aktif wajib diisi dengan benar (contoh: 081234567890).\'\n        })).setMimeType(ContentService.MimeType.JSON);\n      }\n\n      const token = \'GEL-\' + Utilities.getUuid().replace(/-/g, \'\').slice(0, 8).toUpperCase();\n      const reqId = \'DOCREQ-\' + Date.now();\n      const nowStr = Utilities.formatDate(new Date(), \'Asia/Jakarta\', \'yyyy-MM-dd HH:mm:ss\');\n      const portalBaseUrl = String(payload.portalUrl || \'\').split(\'?\')[0].split(\'#\')[0];\n      const directPortalLink = portalBaseUrl\n        ? (portalBaseUrl + \'?docToken=\' + encodeURIComponent(token))\n        : \'\';\n\n      const recordObj = {\n        requestId: reqId,\n        token: token,\n        ticketReqId: String(payload.ticketReqId || \'\'),\n        docKind: String(payload.docKind || \'ETICKET\').toUpperCase(),\n        docIndex: Number(payload.docIndex || 0),\n        fileName: String(payload.fileName || \'Dokumen_Privat.pdf\'),\n        gdriveFileId: extractDriveFileIdFromUrl_(payload.gdriveFileId || payload.dataUrl || \'\'),\n        dataUrl: String(payload.dataUrl || \'\'),\n        requesterName: String(payload.requesterName || \'PIC HRD / Site\'),\n        requesterRole: String(payload.requesterRole || \'HRD_USER\'),\n        requesterSite: String(payload.requesterSite || \'Head Office\'),\n        waNumber: waPhone,\n        purpose: String(payload.purpose || \'Keperluan Operasional / Perjalanan Dinas\'),\n        status: \'APPROVED\',\n        createdAt: nowStr,\n        approvedAt: nowStr,\n        approvedBy: \'AUTO-VERIFIED LOGIN (\' + String(payload.requesterName || \'USER\') + \')\',\n        directPortalLink: directPortalLink\n      };\n\n      const list = getDocAccessRequests_();\n      list.unshift(recordObj);\n      saveDocAccessRequests_(list);\n\n      const waMsgToRequester =\n        \'*PORTAL GA GEL — AKSES DOKUMEN PRIVAT OTOMATIS*\\n\' +\n        \'Halo *\' + recordObj.requesterName + \'* (\' + recordObj.requesterSite + \'),\\n\\n\' +\n        \'Akses dokumen Anda telah terverifikasi otomatis sesuai akun login:\\n\' +\n        \'• *Jenis Dokumen:* \' + recordObj.docKind + \'\\n\' +\n        \'• *Nama File:* \' + recordObj.fileName + \'\\n\' +\n        \'• *Keperluan:* \' + recordObj.purpose + \'\\n\' +\n        \'• *Kode Akses:* `\' + token + \'`\\n\\n\' +\n        \'Klik tautan berikut untuk langsung *Download / Preview* file di Portal GA GEL (tanpa perlu buka Google Drive):\\n\' +\n        directPortalLink;\n\n      const gwResult = sendAutomatedWhatsappViaGateway_(waPhone, waMsgToRequester);\n      const waSendUrl = \'https://api.whatsapp.com/send?phone=\' + encodeURIComponent(waPhone) + \'&text=\' + encodeURIComponent(waMsgToRequester);\n\n      // Sekaligus ambil file dari Google Drive privat agar langsung tampil & bisa didownload di portal\n      let fileBase64 = \'\';\n      let fileMime = \'application/pdf\';\n      let resolvedName = recordObj.fileName;\n      if (recordObj.gdriveFileId) {\n        try {\n          const driveFile = DriveApp.getFileById(recordObj.gdriveFileId);\n          const blob = driveFile.getBlob();\n          fileMime = blob.getContentType() || \'application/pdf\';\n          fileBase64 = Utilities.base64Encode(blob.getBytes());\n          resolvedName = driveFile.getName() || resolvedName;\n        } catch (driveErr) {}\n      }\n\n      return ContentService.createTextOutput(JSON.stringify({\n        ok: true,\n        request: recordObj,\n        autoApproved: true,\n        gatewaySent: gwResult.sent,\n        waSendUrl: waSendUrl,\n        fileName: resolvedName,\n        mimeType: fileMime,\n        base64Data: fileBase64,\n        fallbackDataUrl: recordObj.dataUrl,\n        message: \'Akses otomatis aktif & tautan dikirim ke WhatsApp +\' + waPhone\n      })).setMimeType(ContentService.MimeType.JSON);\n    }\n\n    // 3D. LOG AUDIT AKSES DOKUMEN (UNTUK PEMANTAUAN GA HO)\n    if (payload.action === \'LIST_DOC_ACCESS_REQUESTS\') {\n      const list = getDocAccessRequests_().map(function(item) {\n        return {\n          requestId: item.requestId,\n          token: item.token,\n          ticketReqId: item.ticketReqId,\n          docKind: item.docKind,\n          docIndex: item.docIndex,\n          fileName: item.fileName,\n          requesterName: item.requesterName,\n          requesterRole: item.requesterRole,\n          requesterSite: item.requesterSite,\n          waNumber: item.waNumber,\n          purpose: item.purpose,\n          status: item.status,\n          createdAt: item.createdAt,\n          directPortalLink: item.directPortalLink\n        };\n      });\n      return ContentService.createTextOutput(JSON.stringify({\n        ok: true,\n        requests: list\n      })).setMimeType(ContentService.MimeType.JSON);\n    }\n\n    // 3E. AMBIL FILE LANGSUNG DARI GOOGLE DRIVE PRIVAT VIA TOKEN WA / SESI LOGIN (TANPA BUKA GOOGLE DRIVE)\n    if (payload.action === \'FETCH_AUTHORIZED_FILE\') {\n      const token = String(payload.token || \'\').trim();\n      const adminHash = String(payload.adminCodeHash || \'\').trim();\n      const accounts = getServerAccounts_();\n      const isAuthorizedGa = adminHash && accounts.some(function(acc) {\n        if (!acc || acc.role !== \'GA_ADMIN\') return false;\n        const h = acc.codeHash || (acc.passcode ? sha256Server_(acc.passcode) : \'\');\n        return h && h === adminHash;\n      });\n\n      let fileId = extractDriveFileIdFromUrl_(payload.gdriveFileId || payload.dataUrl || \'\');\n      let fileName = String(payload.fileName || \'Dokumen_GA_GEL.pdf\');\n      let docMeta = null;\n\n      if (!isAuthorizedGa) {\n        const list = getDocAccessRequests_();\n        docMeta = list.find(function(x) {\n          return x && x.token === token && x.status === \'APPROVED\';\n        });\n        if (!docMeta) {\n          return ContentService.createTextOutput(JSON.stringify({\n            ok: false,\n            error: \'Kode akses dokumen tidak ditemukan atau belum diverifikasi.\'\n          })).setMimeType(ContentService.MimeType.JSON);\n        }\n        if (!fileId && docMeta.gdriveFileId) fileId = docMeta.gdriveFileId;\n        if (docMeta.fileName) fileName = docMeta.fileName;\n      }\n\n      if (!fileId) {\n        return ContentService.createTextOutput(JSON.stringify({\n          ok: true,\n          fallbackDataUrl: (docMeta && docMeta.dataUrl) ? docMeta.dataUrl : String(payload.dataUrl || \'\'),\n          fileName: fileName,\n          request: docMeta\n        })).setMimeType(ContentService.MimeType.JSON);\n      }\n\n      const driveFile = DriveApp.getFileById(fileId);\n      const blob = driveFile.getBlob();\n      const mimeType = blob.getContentType() || \'application/pdf\';\n      const base64Data = Utilities.base64Encode(blob.getBytes());\n\n      return ContentService.createTextOutput(JSON.stringify({\n        ok: true,\n        fileName: driveFile.getName() || fileName,\n        mimeType: mimeType,\n        base64Data: base64Data,\n        request: docMeta\n      })).setMimeType(ContentService.MimeType.JSON);\n    }\n\n    // 4. UPLOAD ARSIP DOKUMEN PRIVAT KE GOOGLE DRIVE\n    const rootFolders = DriveApp.getFoldersByName(ROOT_FOLDER_NAME);\n    const rootFolder = rootFolders.hasNext() ? rootFolders.next() : DriveApp.createFolder(ROOT_FOLDER_NAME);\n    rootFolder.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);\n\n    const now = new Date();\n    const todayStr = Utilities.formatDate(now, \'Asia/Jakarta\', \'yyyy-MM-dd\');\n    const dateFolderName = String(payload.uploadDateFolder || todayStr).replace(/[^0-9-]/g, \'\') || todayStr;\n    const yearMonthStr = dateFolderName.slice(0, 7) || Utilities.formatDate(now, \'Asia/Jakarta\', \'yyyy-MM\');\n    const dayNum = parseInt(dateFolderName.slice(8, 10) || \'1\', 10) || 1;\n    const weekOfMonth = Math.min(5, Math.ceil(dayNum / 7));\n    const weeklyFolderName = yearMonthStr + \'_Minggu-\' + weekOfMonth;\n\n    const rawCat = String(payload.docCategory || \'\').toUpperCase();\n    const rawFile = String(payload.fileName || \'\').toUpperCase();\n    const isEticketDoc = Boolean(payload.isEticket) ||\n      rawCat.indexOf(\'E-TICKET\') !== -1 ||\n      rawCat.indexOf(\'ETICKET\') !== -1 ||\n      rawCat.indexOf(\'VOUCHER HOTEL\') !== -1 ||\n      rawCat.indexOf(\'TICKET\') !== -1;\n\n    const isKtpDoc = !isEticketDoc && (\n      rawCat.indexOf(\'KTP\') !== -1 ||\n      rawFile.indexOf(\'KTP\') === 0 ||\n      rawFile.indexOf(\'_KTP\') !== -1\n    );\n\n    const siteName = String(payload.siteFolder || \'HO_UMUM\').replace(/[^a-zA-Z0-9_-]/g, \'_\') || \'HO_UMUM\';\n    let targetFolder = null;\n    let folderPathStr = \'\';\n    let docTypeFolder = \'PDF\';\n\n    if (isEticketDoc) {\n      // Folder Khusus E-Ticketing dikelompokkan Mingguan & Harian:\n      // GA_GEL_DOKUMEN_PRIVAT_PERUSAHAAN / E_TICKETING / <YYYY-MM_Minggu-W> / <YYYY-MM-DD> / <SITE>\n      docTypeFolder = \'E_TICKETING\';\n      const eticketBase = getOrCreatePrivateSubfolder_(rootFolder, \'E_TICKETING\');\n      const weekFolder = getOrCreatePrivateSubfolder_(eticketBase, weeklyFolderName);\n      const dayFolder = getOrCreatePrivateSubfolder_(weekFolder, dateFolderName);\n      targetFolder = getOrCreatePrivateSubfolder_(dayFolder, siteName);\n      folderPathStr = ROOT_FOLDER_NAME + \'/E_TICKETING/\' + weeklyFolderName + \'/\' + dateFolderName + \'/\' + siteName;\n    } else {\n      // Akumulasi Harian terpisah tegas antara folder KTP dan folder PDF:\n      // GA_GEL_DOKUMEN_PRIVAT_PERUSAHAAN / <YYYY-MM-DD> / <KTP atau PDF> / <SITE>\n      docTypeFolder = isKtpDoc ? \'KTP\' : \'PDF\';\n      const dateFolder = getOrCreatePrivateSubfolder_(rootFolder, dateFolderName);\n      const typeFolder = getOrCreatePrivateSubfolder_(dateFolder, docTypeFolder);\n      targetFolder = getOrCreatePrivateSubfolder_(typeFolder, siteName);\n      folderPathStr = ROOT_FOLDER_NAME + \'/\' + dateFolderName + \'/\' + docTypeFolder + \'/\' + siteName;\n    }\n\n    const bytes = Utilities.base64Decode(payload.base64Data || \'\');\n    const safeName = String(payload.fileName || (\'Lampiran_\' + Date.now())).replace(/[\\\\/:*?"<>|]/g, \'_\');\n    const blob = Utilities.newBlob(bytes, payload.mimeType || (isKtpDoc ? \'image/jpeg\' : \'application/pdf\'), safeName);\n    const file = targetFolder.createFile(blob);\n    file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);\n\n    const fileId = file.getId();\n    return ContentService.createTextOutput(JSON.stringify({\n      ok: true,\n      fileId: fileId,\n      docTypeFolder: docTypeFolder,\n      weeklyFolder: weeklyFolderName,\n      uploadDateFolder: dateFolderName,\n      viewUrl: \'https://drive.google.com/file/d/\' + fileId + \'/view\',\n      previewUrl: \'https://drive.google.com/file/d/\' + fileId + \'/preview\',\n      downloadUrl: \'https://drive.google.com/uc?export=download&id=\' + fileId,\n      folderPath: folderPathStr\n    })).setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))\n      .setMimeType(ContentService.MimeType.JSON);\n  }\n}\n\n/**\n * ============================================================================\n * ROBOT BACKUP OTOMATIS SETIAP JUMAT SORE KE GOOGLE DRIVE PRIVAT\n * ============================================================================\n */\nconst SUPABASE_PROJECT_URL = \'https://csjwucqeubcvhudnrlnd.supabase.co\';\nconst SUPABASE_ANON_KEY_BACKUP = \'sb_publishable_0BunSQZJkI0paWn3fyqXCw_Cc-7e1tq\';\nconst BACKUP_ROOT_SUBFOLDER = \'BACKUP_OTOMATIS_JUMAT\';\n\nfunction setupFridayBackupTrigger() {\n  const triggers = ScriptApp.getProjectTriggers();\n  for (let i = 0; i < triggers.length; i++) {\n    if (triggers[i].getHandlerFunction() === \'autoWeeklyFridayBackup\') {\n      ScriptApp.deleteTrigger(triggers[i]);\n    }\n  }\n  ScriptApp.newTrigger(\'autoWeeklyFridayBackup\')\n    .timeBased()\n    .onWeekDay(ScriptApp.WeekDay.FRIDAY)\n    .atHour(17)\n    .inTimezone(\'Asia/Jakarta\')\n    .create();\n  Logger.log(\'Jadwal Backup Otomatis setiap Jumat pukul 17:00 WIB berhasil diaktifkan!\');\n}\n\nfunction autoWeeklyFridayBackup() {\n  const now = new Date();\n  const dateStamp = Utilities.formatDate(now, \'Asia/Jakarta\', \'yyyy-MM-dd_HHmm\');\n  const monthFolder = Utilities.formatDate(now, \'Asia/Jakarta\', \'yyyy-MM\');\n\n  const endpoint = SUPABASE_PROJECT_URL + \'/rest/v1/ga_portal_state?select=*&limit=1\';\n  const res = UrlFetchApp.fetch(endpoint, {\n    method: \'get\',\n    headers: {\n      \'apikey\': SUPABASE_ANON_KEY_BACKUP,\n      \'Authorization\': \'Bearer \' + SUPABASE_ANON_KEY_BACKUP,\n      \'Content-Type\': \'application/json\'\n    },\n    muteHttpExceptions: true\n  });\n\n  if (res.getResponseCode() !== 200) {\n    throw new Error(\'Gagal menarik data Supabase (\' + res.getResponseCode() + \'): \' + res.getContentText());\n  }\n\n  const rows = JSON.parse(res.getContentText() || \'[]\');\n  if (!rows.length) {\n    Logger.log(\'Belum ada data di Supabase untuk dibackup.\');\n    return;\n  }\n\n  const row = rows[0];\n  const state = (row.state && typeof row.state === \'object\')\n    ? row.state\n    : (typeof row.data === \'object\' ? row.data : row);\n\n  const rootIt = DriveApp.getFoldersByName(ROOT_FOLDER_NAME);\n  const rootFolder = rootIt.hasNext() ? rootIt.next() : DriveApp.createFolder(ROOT_FOLDER_NAME);\n  try { rootFolder.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (e) {}\n\n  const backupBase = getOrCreatePrivateSubfolder_(rootFolder, BACKUP_ROOT_SUBFOLDER);\n  const periodBackupFolder = getOrCreatePrivateSubfolder_(backupBase, monthFolder);\n\n  const jsonBlob = Utilities.newBlob(\n    JSON.stringify(state, null, 2),\n    \'application/json\',\n    \'BACKUP_SISTEM_GA_GEL_\' + dateStamp + \'.json\'\n  );\n  const jsonFile = periodBackupFolder.createFile(jsonBlob);\n  try { jsonFile.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (e) {}\n\n  const ssTitle = \'REKAP_BACKUP_GA_GEL_\' + dateStamp;\n  const ss = SpreadsheetApp.create(ssTitle);\n  const ssFile = DriveApp.getFileById(ss.getId());\n  periodBackupFolder.addFile(ssFile);\n  try { DriveApp.getRootFolder().removeFile(ssFile); } catch (e) {}\n  try { ssFile.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (e) {}\n\n  const writeArrayToSheet_ = function(sheetName, arr, preferredCols) {\n    const list = Array.isArray(arr) ? arr : [];\n    const sh = ss.insertSheet(sheetName);\n    if (!list.length) {\n      sh.getRange(1, 1).setValue(\'Belum ada data pada modul \' + sheetName + \' (\' + dateStamp + \')\');\n      return;\n    }\n    const cols = preferredCols && preferredCols.length\n      ? preferredCols\n      : Object.keys(list[0]).filter(function(k) { return typeof list[0][k] !== \'object\'; }).slice(0, 18);\n    const matrix = [cols];\n    for (let i = 0; i < list.length; i++) {\n      const item = list[i] || {};\n      matrix.push(cols.map(function(c) {\n        const v = item[c];\n        if (v === null || v === undefined) return \'\';\n        return (typeof v === \'object\') ? JSON.stringify(v) : String(v);\n      }));\n    }\n    sh.getRange(1, 1, matrix.length, cols.length).setValues(matrix);\n    sh.getRange(1, 1, 1, cols.length).setFontWeight(\'bold\').setBackground(\'#fef3c7\');\n    sh.setFrozenRows(1);\n  };\n\n  writeArrayToSheet_(\'1_TIKETING_PVR\', state.records || [], [\'id\', \'pt\', \'pvrDocNo\', \'status\', \'payStatus\', \'passengerName\', \'route\', \'departDate\', \'vendor\', \'total\', \'rekNo\', \'rekName\', \'rekBank\']);\n  writeArrayToSheet_(\'2_PERMINTAAN_TIKET\', state.ticketingRequests || [], [\'id\', \'siteOrigin\', \'ptCode\', \'kebutuhan\', \'tujuan\', \'departDate\', \'status\', \'createdBy\', \'createdAt\']);\n  writeArrayToSheet_(\'3_OPERASIONAL_GA\', state.opsGelRecords || [], [\'id\', \'pt\', \'pvrDocNo\', \'date\', \'dueDate\', \'title\', \'kategori\', \'status\', \'total\', \'rekNo\', \'rekName\', \'rekBank\']);\n  writeArrayToSheet_(\'4_RAB_BULANAN\', state.rabRecords || [], [\'id\', \'pt\', \'bulan\', \'tahun\', \'kodeBudget\', \'namaItem\', \'pagu\', \'realisasi\', \'sisa\']);\n  writeArrayToSheet_(\'5_SEWA_KENDARAAN\', state.sewaLvRecords || [], [\'id\', \'pt\', \'user\', \'noPo\', \'unit\', \'nopol\', \'vendor\', \'hargaSewa\', \'status\']);\n  writeArrayToSheet_(\'6_STNK_UNIT\', state.stnkRecords || [], [\'id\', \'pt\', \'site\', \'nopol\', \'jenisUnit\', \'masaBerlaku\', \'status\']);\n  writeArrayToSheet_(\'7_PPC_CASH\', state.ppcRecords || [], [\'id\', \'pt\', \'noDoc\', \'tanggal\', \'keperluan\', \'nominal\', \'status\']);\n  writeArrayToSheet_(\'8_FASILITAS_PEGAWAI\', state.fasilitasRecords || [], [\'id\', \'nama\', \'nik\', \'pt\', \'kantor\', \'posisi\', \'level\', \'bulanJoin\']);\n\n  const defaultSheet = ss.getSheetByName(\'Sheet1\');\n  if (defaultSheet && ss.getSheets().length > 1) {\n    ss.deleteSheet(defaultSheet);\n  }\n\n  Logger.log(\'Backup otomatis Jumat berhasil disimpan di: \' + ROOT_FOLDER_NAME + \'/\' + BACKUP_ROOT_SUBFOLDER + \'/\' + monthFolder + \'/\' + ssTitle);\n}\n';
       const blob = new Blob([gsContent], { type: 'text/plain;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -22650,7 +22669,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       document.body.appendChild(a);
       a.click();
       a.remove();
-      showToast('File skrip DATA.gs (Server Auth + Folder KTP & PDF Harian) berhasil diunduh!', 'success');
+      showToast('File skrip DATA.gs (E-Ticketing Mingguan/Harian + Auto-WA) berhasil diunduh!', 'success');
     }
 
     async function testGdriveBridgeConnection() {
@@ -22826,43 +22845,406 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       }
     }
 
-    function saveGdriveConfigForm(e) {
+    async function saveGdriveConfigForm(e) {
       e.preventDefault();
       const url = getElVal('gdriveBridgeUrlInp', '').trim();
+      const waGatewayUrl = getElVal('waGatewayUrlInp', '').trim();
+      const waGatewayToken = getElVal('waGatewayTokenInp', '').trim();
       safeSetLocal(GDRIVE_BRIDGE_LOCAL_KEY, url);
       portalAccessOverrides = {
         ...portalAccessOverrides,
         gdriveBridgeUrl: url,
+        waGatewayUrl,
+        waGatewayToken,
         _updatedAt: Date.now()
       };
       saveStorage(true);
       refreshGdriveStatusBadge();
+      if (url && currentAccessRole === 'GA_ADMIN') {
+        try {
+          let sess = {};
+          try { sess = JSON.parse(safeGetSession(GA_SESSION_KEY) || '{}') || {}; } catch (err) {}
+          await fetch(url, {
+            method: 'POST',
+            mode: 'cors',
+            redirect: 'follow',
+            credentials: 'omit',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'SAVE_WA_CONFIG',
+              adminCodeHash: sess.codeHash || '',
+              gatewayUrl: waGatewayUrl,
+              gatewayToken: waGatewayToken
+            })
+          });
+        } catch (err) {}
+      }
       closeUniversalModal();
-      showToast(url ? 'Auto-Upload Google Drive Privat diaktifkan & disinkronkan ke seluruh tim!' : 'URL Google Drive dikosongkan (mode penyimpanan lokal).', 'success');
+      showToast(url ? 'Auto-Upload Google Drive Privat & Konfigurasi WA diaktifkan!' : 'URL Google Drive dikosongkan.', 'success');
     }
 
-    function previewAttachmentByIndex(reqId, attIdx, isIssuedDoc = false) {
+    const USER_SAVED_WA_NUMBER_KEY = 'ga_gel_user_saved_wa_v1';
+
+    function base64ToBlobDataUrl(base64Data, mimeType) {
+      return `data:${mimeType || 'application/pdf'};base64,${base64Data}`;
+    }
+
+    function triggerDirectFileDownloadInBrowser(dataUrl, fileName) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = fileName || 'Dokumen_GA_GEL.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function openAuthorizedDocViewer(resolvedDataUrl, fileName, metaInfo = {}) {
+      const isPdf = String(resolvedDataUrl).startsWith('data:application/pdf') || /\.pdf$/i.test(fileName || '');
+      const waBtnHtml = metaInfo.waSendUrl
+        ? `<a href="${escapeHtml(metaInfo.waSendUrl)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">📲 Buka / Kirim Ulang ke WhatsApp</a>`
+        : '';
+      const dlBtnHtml = String(resolvedDataUrl).startsWith('data:')
+        ? `<button type="button" onclick="triggerDirectFileDownloadInBrowser('${resolvedDataUrl}', '${escapeHtml(fileName)}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm">⬇️ Download File Langsung</button>`
+        : '';
+
+      const viewerHtml = isPdf
+        ? `<div class="w-full h-[68vh] rounded-2xl border border-slate-300 bg-slate-100 overflow-hidden"><iframe src="${resolvedDataUrl}" class="w-full h-full border-0"></iframe></div>`
+        : `<div class="flex items-center justify-center bg-slate-900/5 rounded-2xl p-3 border border-slate-200 max-h-[68vh] overflow-auto"><img src="${resolvedDataUrl}" alt="${escapeHtml(fileName)}" class="max-h-[64vh] w-auto object-contain rounded-xl shadow" /></div>`;
+
+      openUniversalModal(`
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+            <div class="min-w-0">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-black uppercase">✅ TERVERIFIKASI OTOMATIS • AKSES LANGSUNG TANPA GOOGLE DRIVE</span>
+              <h3 class="text-sm font-black text-slate-900 truncate mt-1">📄 ${escapeHtml(fileName || 'Dokumen Privat')}</h3>
+              ${metaInfo.token ? `<div class="text-[10.5px] text-slate-600">Kode Akses: <b class="font-mono text-blue-800">${escapeHtml(metaInfo.token)}</b> • Dikirim ke WA: <b>+${escapeHtml(metaInfo.waNumber || '-')}</b></div>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${waBtnHtml}
+              ${dlBtnHtml}
+              <button type="button" onclick="closeUniversalModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-black">✕</button>
+            </div>
+          </div>
+          ${viewerHtml}
+        </div>
+      `);
+    }
+
+    async function fetchFileDirectlyFromAppsScriptServer(opts = {}) {
+      const bridgeUrl = getActiveGdriveBridgeUrl();
+      if (!bridgeUrl) return null;
+      let sess = {};
+      try { sess = JSON.parse(safeGetSession(GA_SESSION_KEY) || '{}') || {}; } catch (e) {}
+      try {
+        const res = await fetch(bridgeUrl, {
+          method: 'POST',
+          mode: 'cors',
+          redirect: 'follow',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'FETCH_AUTHORIZED_FILE',
+            token: opts.token || '',
+            adminCodeHash: sess.codeHash || '',
+            gdriveFileId: opts.gdriveFileId || '',
+            dataUrl: opts.dataUrl || '',
+            fileName: opts.fileName || 'Dokumen_GA_GEL.pdf'
+          })
+        });
+        const txt = await res.text();
+        if (!txt || txt.trim().startsWith('<')) return null;
+        return JSON.parse(txt);
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function openAutoWaDocAccessModal(params) {
+      let sess = {};
+      try { sess = JSON.parse(safeGetSession(GA_SESSION_KEY) || '{}') || {}; } catch (e) {}
+      const picName = sess.staff || resolveLoggedInCreatorIdentity().staff || 'PIC HRD / Site';
+      const siteLabel = window.currentSiteDisplayName || sess.siteDisplayName || sess.siteName || 'Head Office';
+      const savedWa = safeGetLocal(USER_SAVED_WA_NUMBER_KEY) || '';
+      const docKindLabel = params.docKind === 'ETICKET'
+        ? 'E-Ticket / Voucher Hotel PDF'
+        : (params.docKind === 'KTP' ? 'Scan KTP Peserta' : 'Surat Perdin / Lampiran PDF');
+
+      window.__pendingAutoWaDocParams = params;
+      openUniversalModal(`
+        <form onsubmit="submitAutoWaDocAccessForm(event)" class="space-y-4">
+          <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-black uppercase">📲 AKSES OTOMATIS &amp; KIRIM KE WHATSAPP</span>
+              <h3 class="text-base font-black text-slate-900 mt-1">Konfirmasi Nomor WhatsApp untuk Preview &amp; Download</h3>
+              <p class="text-xs text-slate-600 mt-0.5">Identitas akun login Anda sudah terverifikasi otomatis. Masukkan nomor WhatsApp aktif untuk menerima tautan dokumen &amp; langsung membuka/mengunduh file tanpa perlu ke Google Drive.</p>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-black">✕</button>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+            <div><b>Jenis Dokumen:</b> <span class="text-blue-900 font-extrabold">${escapeHtml(docKindLabel)}</span></div>
+            <div><b>Nama File:</b> <span class="font-mono text-slate-800">${escapeHtml(params.fileName || 'Dokumen.pdf')}</span></div>
+            <div><b>Akun Pemohon Terverifikasi:</b> <span class="font-extrabold text-emerald-900">${escapeHtml(picName)}</span> (${escapeHtml(siteLabel)})</div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp Penerima *</label>
+              <input type="tel" id="autoWaReceiverPhoneInp" required value="${escapeHtml(savedWa)}" placeholder="Contoh: 081234567890" class="w-full h-10 px-3 text-xs border border-emerald-400 rounded-xl font-mono font-bold bg-white focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Keperluan Akses *</label>
+              <input type="text" id="autoWaPurposeInp" required value="${escapeHtml(params.defaultPurpose || 'Keperluan Perjalanan Dinas / Operasional Site')}" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl bg-white" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" onclick="closeUniversalModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700">Batal</button>
+            <button type="submit" id="autoWaDocSubmitBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow">
+              📲 Kirim Otomatis ke WA &amp; Buka / Download File
+            </button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function submitAutoWaDocAccessForm(e) {
+      e.preventDefault();
+      const params = window.__pendingAutoWaDocParams || {};
+      const waNumber = getElVal('autoWaReceiverPhoneInp', '').trim();
+      const purpose = getElVal('autoWaPurposeInp', '').trim();
+      const btn = getEl('autoWaDocSubmitBtn');
+      if (!waNumber) {
+        showToast('Masukkan nomor WhatsApp aktif terlebih dahulu.', 'warning');
+        return;
+      }
+      safeSetLocal(USER_SAVED_WA_NUMBER_KEY, waNumber);
+
+      let sess = {};
+      try { sess = JSON.parse(safeGetSession(GA_SESSION_KEY) || '{}') || {}; } catch (err) {}
+      const picName = sess.staff || resolveLoggedInCreatorIdentity().staff || 'PIC HRD / Site';
+      const siteLabel = window.currentSiteDisplayName || sess.siteDisplayName || sess.siteName || 'Head Office';
+      const bridgeUrl = getActiveGdriveBridgeUrl();
+
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Mengirim ke WhatsApp & Menyiapkan File...'; }
+
+      try {
+        if (bridgeUrl) {
+          const res = await fetch(bridgeUrl, {
+            method: 'POST',
+            mode: 'cors',
+            redirect: 'follow',
+            credentials: 'omit',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'REQUEST_DOC_ACCESS',
+              ticketReqId: params.ticketReqId || '',
+              docKind: params.docKind || 'ETICKET',
+              docIndex: params.docIndex || 0,
+              fileName: params.fileName || 'Dokumen.pdf',
+              gdriveFileId: params.gdriveFileId || '',
+              dataUrl: params.dataUrl || '',
+              requesterName: picName,
+              requesterRole: currentAccessRole || sess.role || 'HRD_USER',
+              requesterSite: siteLabel,
+              waNumber,
+              purpose,
+              portalUrl: window.location.href.split('?')[0].split('#')[0]
+            })
+          });
+          const txt = await res.text();
+          if (txt && !txt.trim().startsWith('<')) {
+            const json = JSON.parse(txt);
+            if (json && json.ok) {
+              if (!json.gatewaySent && json.waSendUrl) {
+                try { window.open(json.waSendUrl, '_blank', 'noopener'); } catch (popErr) {}
+              }
+              const resolvedDataUrl = json.base64Data
+                ? base64ToBlobDataUrl(json.base64Data, json.mimeType)
+                : (json.fallbackDataUrl || params.dataUrl || '');
+
+              showToast(
+                json.gatewaySent
+                  ? `✓ Tautan dokumen otomatis terkirim ke WhatsApp +${json.request?.waNumber || waNumber}!`
+                  : `✓ Akses terverifikasi! Pesan WhatsApp disiapkan untuk +${json.request?.waNumber || waNumber} & file siap diunduh.`,
+                'success'
+              );
+              openAuthorizedDocViewer(resolvedDataUrl, json.fileName || params.fileName, {
+                token: json.request?.token || '',
+                waNumber: json.request?.waNumber || waNumber,
+                waSendUrl: json.waSendUrl || ''
+              });
+              return;
+            }
+          }
+        }
+
+        if (params.dataUrl) {
+          openAuthorizedDocViewer(params.dataUrl, params.fileName, { waNumber });
+        } else {
+          showToast('Koneksi server Google Apps Script belum aktif.', 'warning');
+        }
+      } catch (err) {
+        showToast('Gagal memproses akses dokumen: ' + (err?.message || err), 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '📲 Kirim Otomatis ke WA & Buka / Download File'; }
+      }
+    }
+
+    async function handleDocTokenFromUrl() {
+      try {
+        const urlParams = new URLSearchParams(window.location.search || '');
+        const docToken = (urlParams.get('docToken') || '').trim();
+        if (!docToken) return;
+        showToast(`⏳ Memverifikasi kode akses WhatsApp (${docToken})...`, 'info');
+        const res = await fetchFileDirectlyFromAppsScriptServer({ token: docToken });
+        if (res && res.ok) {
+          const resolvedDataUrl = res.base64Data
+            ? base64ToBlobDataUrl(res.base64Data, res.mimeType)
+            : (res.fallbackDataUrl || '');
+          if (resolvedDataUrl) {
+            openAuthorizedDocViewer(resolvedDataUrl, res.fileName || 'Dokumen_GA_GEL.pdf', {
+              token: docToken,
+              waNumber: res.request?.waNumber || ''
+            });
+          } else {
+            showToast('File dokumen tidak ditemukan di server.', 'warning');
+          }
+        } else if (res && res.error) {
+          showToast(res.error, 'error');
+        }
+      } catch (e) {}
+    }
+
+    async function openDocAccessAuditModal() {
+      const bridgeUrl = getActiveGdriveBridgeUrl();
+      if (!bridgeUrl) {
+        showToast('URL Google Apps Script belum diatur.', 'warning');
+        return;
+      }
+      showToast('⏳ Memuat log akses dokumen & kiriman WhatsApp...', 'info');
+      try {
+        const res = await fetch(bridgeUrl, {
+          method: 'POST',
+          mode: 'cors',
+          redirect: 'follow',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'LIST_DOC_ACCESS_REQUESTS' })
+        });
+        const txt = await res.text();
+        const json = JSON.parse(txt);
+        const rows = (json && Array.isArray(json.requests)) ? json.requests : [];
+        openUniversalModal(`
+          <div class="space-y-4">
+            <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 text-[10px] font-black uppercase">AUDIT KEAMANAN DOKUMEN PRIVAT</span>
+                <h3 class="text-base font-black text-slate-900 mt-1">📋 Riwayat Akses E-Ticket, KTP &amp; Surat Perdin (Auto-WA)</h3>
+                <p class="text-xs text-slate-600">Seluruh akses HRD HO &amp; Tim Site tercatat otomatis beserta nomor WhatsApp tujuan dan kode tokennya.</p>
+              </div>
+              <button type="button" onclick="closeUniversalModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-black">✕</button>
+            </div>
+            <div class="max-h-[60vh] overflow-auto rounded-xl border border-slate-200">
+              <table class="min-w-full text-[11px] divide-y divide-slate-200">
+                <thead class="bg-slate-100 font-extrabold text-slate-800">
+                  <tr>
+                    <th class="py-2 px-3 text-left">Waktu</th>
+                    <th class="py-2 px-3 text-left">Pemohon &amp; Site</th>
+                    <th class="py-2 px-3 text-left">No. WA</th>
+                    <th class="py-2 px-3 text-left">Jenis &amp; File</th>
+                    <th class="py-2 px-3 text-left">Keperluan</th>
+                    <th class="py-2 px-3 text-left">Kode Akses</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white">
+                  ${rows.length ? rows.map(r => `
+                    <tr>
+                      <td class="py-2 px-3 whitespace-nowrap font-mono text-[10px]">${escapeHtml(r.createdAt || '-')}</td>
+                      <td class="py-2 px-3"><b>${escapeHtml(r.requesterName || '-')}</b><div class="text-[10px] text-slate-500">${escapeHtml(r.requesterSite || '-')}</div></td>
+                      <td class="py-2 px-3 font-mono font-bold text-emerald-800">+${escapeHtml(r.waNumber || '-')}</td>
+                      <td class="py-2 px-3"><span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-900 text-[9.5px] font-black">${escapeHtml(r.docKind || '-')}</span> <span class="font-semibold">${escapeHtml(r.fileName || '-')}</span></td>
+                      <td class="py-2 px-3 text-slate-600">${escapeHtml(r.purpose || '-')}</td>
+                      <td class="py-2 px-3 font-mono font-black text-blue-900">${escapeHtml(r.token || '-')}</td>
+                    </tr>
+                  `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400 italic">Belum ada riwayat akses dokumen tercatat.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `);
+      } catch (err) {
+        showToast('Gagal memuat log akses: ' + (err?.message || err), 'error');
+      }
+    }
+
+    async function previewPaxKtpWithAutoWa(reqId, paxIdx) {
+      const req = (ticketingRequests || []).find(x => x.id === reqId);
+      if (!req || !Array.isArray(req.participants) || !req.participants[paxIdx]) return;
+      const p = req.participants[paxIdx];
+      const fileName = p.ktpFileName || `KTP_${p.nama || 'Peserta'}.jpg`;
+
+      if (currentAccessRole === 'GA_ADMIN') {
+        const srv = await fetchFileDirectlyFromAppsScriptServer({
+          dataUrl: p.ktpDataUrl,
+          fileName
+        });
+        const resolved = (srv && srv.base64Data)
+          ? base64ToBlobDataUrl(srv.base64Data, srv.mimeType)
+          : p.ktpDataUrl;
+        openAuthorizedDocViewer(resolved, fileName, {});
+        return;
+      }
+
+      openAutoWaDocAccessModal({
+        ticketReqId: req.id,
+        docKind: 'KTP',
+        docIndex: paxIdx,
+        fileName,
+        dataUrl: p.ktpDataUrl || '',
+        defaultPurpose: `Verifikasi KTP Peserta (${p.nama || '-'}) — ${req.tujuan || 'Perdin'}`
+      });
+    }
+
+    async function previewAttachmentByIndex(reqId, attIdx, isIssuedDoc = false) {
       const req = (ticketingRequests || []).find(x => x.id === reqId);
       if (!req) return;
       const arr = isIssuedDoc ? (req.issuedDocs || []) : (req.attachments || []);
       const att = arr[attIdx];
-      if (!att || !att.dataUrl) {
+      if (!att || (!att.dataUrl && !att.gdriveFileId)) {
         showToast('File dokumen tidak tersimpan atau hanya berupa metadata.', 'warning');
         return;
       }
-      openStoredDocumentPreview(att.dataUrl, att.fileName || 'Dokumen');
+      const fileName = att.fileName || (isIssuedDoc ? 'E-Ticket_GA_GEL.pdf' : 'Surat_Perdin.pdf');
+
+      if (currentAccessRole === 'GA_ADMIN') {
+        const srv = await fetchFileDirectlyFromAppsScriptServer({
+          gdriveFileId: att.gdriveFileId || '',
+          dataUrl: att.dataUrl || '',
+          fileName
+        });
+        const resolved = (srv && srv.base64Data)
+          ? base64ToBlobDataUrl(srv.base64Data, srv.mimeType)
+          : (att.dataUrl || '');
+        openAuthorizedDocViewer(resolved, fileName, {});
+        return;
+      }
+
+      openAutoWaDocAccessModal({
+        ticketReqId: req.id,
+        docKind: isIssuedDoc ? 'ETICKET' : 'PERDIN',
+        docIndex: attIdx,
+        fileName,
+        gdriveFileId: att.gdriveFileId || '',
+        dataUrl: att.dataUrl || '',
+        defaultPurpose: isIssuedDoc
+          ? `Download / Preview E-Ticket (${req.tujuan || '-'})`
+          : `Preview Surat Perdin / Lampiran (${req.tujuan || '-'})`
+      });
     }
 
     function downloadAttachmentByIndex(reqId, attIdx, isIssuedDoc = false) {
-      const req = (ticketingRequests || []).find(x => x.id === reqId);
-      if (!req) return;
-      const arr = isIssuedDoc ? (req.issuedDocs || []) : (req.attachments || []);
-      const att = arr[attIdx];
-      if (!att || !att.dataUrl) {
-        showToast('File dokumen tidak tersedia untuk diunduh.', 'warning');
-        return;
-      }
-      downloadStoredDocument(att.fileName || 'Dokumen_Tiket.pdf', att.dataUrl);
+      previewAttachmentByIndex(reqId, attIdx, isIssuedDoc);
     }
 
     function addRequestPassengerCard(def = {}) {
@@ -24126,7 +24508,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
             </div>
             <div class="flex items-center gap-2">
               <span class="font-mono text-[10.5px] text-slate-600">${p.nik ? `NIK: ${escapeHtml(p.nik)}` : 'NIK: -'}</span>
-              ${p.ktpDataUrl ? `<button type="button" onclick="openStoredDocumentPreview('${p.ktpDataUrl}', '${escapeHtml(p.ktpFileName || 'KTP_' + p.nama)}')" class="px-1.5 py-0.5 rounded bg-blue-100 hover:bg-blue-200 text-blue-900 text-[9.5px] font-black">🪪 KTP</button>` : ''}
+              ${p.ktpDataUrl ? `<button type="button" onclick="previewPaxKtpWithAutoWa('${req.id}', ${idx})" class="px-1.5 py-0.5 rounded bg-blue-100 hover:bg-blue-200 text-blue-900 text-[9.5px] font-black">🪪 KTP</button>` : ''}
             </div>
           </div>
         `).join('');
@@ -24170,7 +24552,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               ${doc.dataUrl ? `
-                <button type="button" onclick="previewAttachmentByIndex('${req.id}', ${dIdx}, true)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold">👁️ Preview Dokumen</button>
+                <button type="button" onclick="previewAttachmentByIndex('${req.id}', ${dIdx}, true)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold">📲 Kirim WA &amp; Download / Preview</button>
               ` : ''}
             </div>
           </div>
@@ -24956,4 +25338,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
     }
   </script>
 </body>
-</html>
+</html><button type="button" onclick="openDocAccessAuditModal()" class="px-3 py-1.5 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-950 border border-blue-300 text-xs font-extrabold shadow-sm flex items-center gap-1.5 shrink-0" title="Lihat log audit akses E-Ticket, KTP & Perdin via WhatsApp">
+                      📋 Log Akses WA
+                    </button>
+                    
