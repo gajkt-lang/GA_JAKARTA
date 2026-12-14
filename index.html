@@ -4575,7 +4575,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                   </div>
                 </div>
 
-                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
                   <table class="w-full text-left border-collapse whitespace-nowrap text-xs">
                     <thead>
                       <tr class="bg-sky-500 text-white text-[10px] font-extrabold uppercase">
@@ -4589,6 +4589,14 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                     </thead>
                     <tbody id="ppcTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
                   </table>
+                  <div class="px-3.5 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span id="ppcPageInfoText" class="font-bold text-slate-600">Menampilkan 0–0 dari 0 data</span>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" id="ppcPrevBtn" onclick="changePpcPage(-1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-slate-300 font-extrabold text-slate-800 disabled:opacity-50">‹ Prev</button>
+                      <span id="ppcPageBadge" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-black">Hal 1 / 1</span>
+                      <button type="button" id="ppcNextBtn" onclick="changePpcPage(1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-slate-300 font-extrabold text-slate-800 disabled:opacity-50">Next ›</button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -14713,6 +14721,7 @@ function initGaAccessGate() {
         try { saveStorage(true); } catch (err) {}
         try { if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true); } catch (err) {}
         activePpcPreviewIdx = -1;
+        if (existingPpcIdx < 0) ppcCurrentPage = 1;
         try { resetPpcForm(false); } catch (err) {}
         try { renderPpcTable(); } catch (err) {}
         try { renderPettyCashLedger(); } catch (err) {}
@@ -14821,13 +14830,7 @@ function initGaAccessGate() {
         rec.total = totals.grandTotal;
         rec._updatedAt = Date.now();
         saveStorage();
-        const tbody = getEl('ppcTableBody');
-        if (tbody && tbody.children[activePpcPreviewIdx]) {
-          const totalTd = tbody.children[activePpcPreviewIdx].children[3];
-          if (totalTd) {
-            totalTd.innerHTML = `<div>${formatRupiah(rec.total)}</div>${Number(rec.adminFee) > 0 ? `<div class="text-[9.5px] text-blue-700 font-bold">+Admin ${formatRupiah(rec.adminFee)}</div>` : ''}`;
-          }
-        }
+        renderPpcTable();
       } else {
         setElVal('ppcAdminFee', totals.adm);
         setElVal('ppcPpn11', totals.ppn);
@@ -15175,8 +15178,17 @@ function initGaAccessGate() {
       }
     }
 
+    let ppcCurrentPage = 1;
+    const PPC_PAGE_SIZE = 8;
+
+    function changePpcPage(delta) {
+      ppcCurrentPage = Math.max(1, ppcCurrentPage + delta);
+      renderPpcTable();
+    }
+
     function onPpcPeriodFilterChange() {
       activePpcPreviewIdx = -1;
+      ppcCurrentPage = 1;
       renderPpcTable(); renderPettyCashLedger();
     }
 
@@ -15211,7 +15223,28 @@ function initGaAccessGate() {
         badgeEl.textContent = `${indexedFiltered.length} PPC • ${formatRupiah(sumTotal)}`;
       }
 
-      tbody.innerHTML = indexedFiltered.map(({ r, origIdx }, rowNum) => {
+      const totalItems = indexedFiltered.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / PPC_PAGE_SIZE));
+      if (ppcCurrentPage > totalPages) ppcCurrentPage = totalPages;
+      if (ppcCurrentPage < 1) ppcCurrentPage = 1;
+      const startIdx = (ppcCurrentPage - 1) * PPC_PAGE_SIZE;
+      const endIdx = Math.min(startIdx + PPC_PAGE_SIZE, totalItems);
+      const pageItems = indexedFiltered.slice(startIdx, endIdx);
+
+      setElText('ppcPageInfoText', totalItems > 0 ? `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} data` : 'Menampilkan 0–0 dari 0 data');
+      setElText('ppcPageBadge', `Hal ${ppcCurrentPage} / ${totalPages}`);
+      const prevBtn = getEl('ppcPrevBtn');
+      const nextBtn = getEl('ppcNextBtn');
+      if (prevBtn) prevBtn.disabled = ppcCurrentPage <= 1;
+      if (nextBtn) nextBtn.disabled = ppcCurrentPage >= totalPages;
+
+      if (!pageItems.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400 font-semibold">Belum ada data PPC pada periode ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = pageItems.map(({ r, origIdx }, pageRowIdx) => {
+        const rowNum = startIdx + pageRowIdx;
         const isPaid = r.statusBayar === 'PAID';
         const paidDateLabel = r.paidDate ? formatDateShort(r.paidDate) : '';
         return `
