@@ -8952,10 +8952,18 @@ function initGaAccessGate() {
       }
     }
 
+    let deletedCustomPtCodes = [];
     function recoverOriginal17PtLogos() {
       try {
         const saved = JSON.parse(safeGetLocal('ga_permanent_17_pt_logos_v1') || '{}');
         if (saved && typeof saved === 'object') ptCustomLogos = { ...saved, ...ptCustomLogos };
+      } catch (e) {}
+      try {
+        const savedPts = JSON.parse(safeGetLocal('ga_permanent_custom_pt_entities_v1') || '{}');
+        if (savedPts && typeof savedPts === 'object') {
+          customPtEntities = { ...savedPts, ...customPtEntities };
+          applyCustomPtEntitiesToMaster();
+        }
       } catch (e) {}
     }
 
@@ -9090,9 +9098,24 @@ function initGaAccessGate() {
       if (!getEl('gaSecurityModal')?.classList.contains('hidden')) {
         renderSiteAccessCodesTable();
       }
+      if (Array.isArray(remote.deletedCustomPtCodes)) {
+        deletedCustomPtCodes = Array.from(new Set([...deletedCustomPtCodes, ...remote.deletedCustomPtCodes]));
+      }
       if (remote.customPtEntities && typeof remote.customPtEntities === 'object') {
-        customPtEntities = { ...customPtEntities, ...remote.customPtEntities };
+        const delPtSet = new Set(deletedCustomPtCodes || []);
+        Object.entries(remote.customPtEntities).forEach(([k, v]) => {
+          const code = String(k || '').trim().toUpperCase();
+          if (code && v && !delPtSet.has(code)) {
+            customPtEntities[code] = v;
+          }
+        });
+        delPtSet.forEach(code => {
+          delete customPtEntities[code];
+          delete PT_FULL_INFO[code];
+          delete RAB_PT_MASTER[code];
+        });
         applyCustomPtEntitiesToMaster();
+        populateAllPtDropdowns();
       }
       if (remote.ptCustomLogos && typeof remote.ptCustomLogos === 'object') {
         ptCustomLogos = { ...remote.ptCustomLogos, ...ptCustomLogos };
@@ -9247,7 +9270,8 @@ function initGaAccessGate() {
           cateringTowerState,
           deletedEntityIds,
           deletedPvrNumbers,
-        pettyCashLedgerRecords,
+          deletedCustomPtCodes,
+          pettyCashLedgerRecords,
           pettyCashLedgerRecords
         };
         const serialized = JSON.stringify(snapshot);
@@ -9269,6 +9293,7 @@ function initGaAccessGate() {
           } catch (e2) {}
         }
         safeSetLocal('ga_permanent_17_pt_logos_v1', JSON.stringify(ptCustomLogos));
+        safeSetLocal('ga_permanent_custom_pt_entities_v1', JSON.stringify(customPtEntities));
       } catch (e) {
         console.warn('saveStorage warning:', e);
       }
@@ -11942,6 +11967,7 @@ function initGaAccessGate() {
         records,
         ptCustomLogos,
         customPtEntities,
+        deletedCustomPtCodes,
         savedBankAccounts,
         opsGelRecords,
         ppcRecords,
@@ -19230,10 +19256,15 @@ function initGaAccessGate() {
       if (!files || !files.length) return;
       compressImageToDataUrl(files[0], url => {
         ptCustomLogos[ptCode] = url;
-        saveStorage();
+        saveStorage(true);
+        if (typeof pushStateToSupabase === 'function' && supabaseClient) {
+          pushStateToSupabase(false, true).catch(() => {});
+        }
         renderPvrPreview(false);
+        if (typeof renderOpsGelPvrSheet === 'function') renderOpsGelPvrSheet(-1);
+        if (typeof renderPpcDraftPreview === 'function') renderPpcDraftPreview();
         openLogoManagerModal();
-        showToast(`Logo ${ptCode} berhasil disimpan permanen.`, 'success');
+        showToast(`✓ Logo ${ptCode} langsung tersimpan permanen.`, 'success');
       }, 640, 0.85);
     }
 
@@ -21718,27 +21749,35 @@ function initGaAccessGate() {
         showToast(`Kode PT "${rawCode}" sudah ada di daftar bawaan.`, 'warning');
         return;
       }
-      customPtEntities[rawCode] = { fullName, sub, sektor };
+      deletedCustomPtCodes = (deletedCustomPtCodes || []).filter(c => c !== rawCode);
+      customPtEntities[rawCode] = { fullName, sub, sektor, _updatedAt: Date.now() };
       applyCustomPtEntitiesToMaster();
       populateAllPtDropdowns();
       saveStorage(true);
+      if (typeof pushStateToSupabase === 'function' && supabaseClient) {
+        pushStateToSupabase(false, true).catch(() => {});
+      }
       renderExecutiveDashboard();
       if (typeof renderRabViews === 'function') renderRabViews();
       openMasterPtManagerModal();
-      showToast(`Entitas ${rawCode} (${fullName}) ditambahkan ke seluruh modul!`, 'success');
+      showToast(`✓ Entitas ${rawCode} (${fullName}) langsung tersimpan permanen & aktif di seluruh modul!`, 'success');
     }
 
     function deleteCustomMasterPtEntity(code) {
       if (!customPtEntities[code]) return;
+      if (!deletedCustomPtCodes.includes(code)) deletedCustomPtCodes.push(code);
       delete customPtEntities[code];
       delete PT_FULL_INFO[code];
       delete RAB_PT_MASTER[code];
       populateAllPtDropdowns();
       saveStorage(true);
+      if (typeof pushStateToSupabase === 'function' && supabaseClient) {
+        pushStateToSupabase(false, true).catch(() => {});
+      }
       renderExecutiveDashboard();
       if (typeof renderRabViews === 'function') renderRabViews();
       openMasterPtManagerModal();
-      showToast(`Entitas custom ${code} dihapus.`, 'info');
+      showToast(`Entitas custom ${code} dihapus permanen.`, 'info');
     }
 
     function formatDateShortMonthEn(iso) {
@@ -27835,8 +27874,8 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       if (window.__gaGelBooted) return;
       window.__gaGelBooted = true;
       try { ensureInitialClosedModals(); } catch (e) {}
-      try { populateAllPtDropdowns(); } catch (e) {}
       try { loadStorage(); } catch (e) {}
+      try { populateAllPtDropdowns(); } catch (e) {}
       try { initGaAccessGate(); } catch (e) {}
       try { resetBookingForm(); } catch (e) {}
       try { resetTicketingRequestForm(); } catch (e) {}
