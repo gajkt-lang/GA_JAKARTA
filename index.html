@@ -24605,12 +24605,14 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       const outFileName = `PVR_${periodTag}${ptTag}.xlsx`;
 
       const buf = await wb.xlsx.writeBuffer();
+      const blobUrl = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      a.href = blobUrl;
       a.download = outFileName;
       document.body.appendChild(a);
       a.click();
       a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
       closeUniversalModal();
       showToast(`✓ Berhasil menarik ${vouchers.length} PVR (Tiketing + Operasional) ke ${outFileName}!`, 'success');
     }
@@ -24626,6 +24628,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         right: { style: 'thin', color: { argb: 'FF000000' } }
       };
       const rupiahFmt = '"Rp"\\ #,##0;"Rp"\\ (#,##0);"Rp"\\ -';
+      const rupiahDashFmt = rupiahFmt;
       const rupiahTaxFmt = '"Rp"\\ #,##0;"Rp"\\ (#,##0);""';
 
       const ws = wb.addWorksheet(sheetName, {
