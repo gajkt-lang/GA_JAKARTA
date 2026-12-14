@@ -25202,21 +25202,35 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       }
     }
 
-    function compressImageToDataUrl(file, cb, maxDim = 960, quality = 0.78) {
+    function compressImageFile(file, maxDim = 1000, quality = 0.75, cb) {
+      if (!file) { if (typeof cb === 'function') cb(''); return; }
       const reader = new FileReader();
+      reader.onerror = () => { if (typeof cb === 'function') cb(''); };
       reader.onload = ev => {
+        const rawUrl = String(ev?.target?.result || '');
         const img = new Image();
+        img.onerror = () => { if (typeof cb === 'function') cb(rawUrl); };
         img.onload = () => {
-          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-          const c = document.createElement('canvas');
-          c.width = Math.round(img.width * scale);
-          c.height = Math.round(img.height * scale);
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          cb(c.toDataURL('image/jpeg', quality));
+          try {
+            const w = img.width || 1;
+            const h = img.height || 1;
+            const scale = Math.min(1, maxDim / Math.max(w, h));
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(w * scale));
+            c.height = Math.max(1, Math.round(h * scale));
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            if (typeof cb === 'function') cb(c.toDataURL('image/jpeg', quality));
+          } catch (err) {
+            if (typeof cb === 'function') cb(rawUrl);
+          }
         };
-        img.src = ev.target.result;
+        img.src = rawUrl;
       };
       reader.readAsDataURL(file);
+    }
+
+    function compressImageToDataUrl(file, cb, maxDim = 960, quality = 0.78) {
+      compressImageFile(file, maxDim, quality, cb);
     }
 
     function openUniversalModal(innerHtml) {
@@ -26665,64 +26679,75 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       const kindLabels = { KTP: 'KTP', SURAT: 'SURAT PERDIN/CUTI', ETICKET_REIMBURSE: 'E-TICKET/HOTEL', BUKTI_BAYAR: 'BUKTI BAYAR' };
       const catLabel = kindLabels[kind] || kind || 'SURAT';
       let gdriveSuccessCount = 0;
+      let attachedCount = 0;
 
-      for (let i = 0; i < list.length; i++) {
-        const f = list[i];
-        setElText('reqUploadStatusBadge', `📎 Melampirkan ${catLabel} (${i + 1}/${list.length})...`);
-        const storedDataUrl = await readFileAsStoredDataUrl(f);
+      try {
+        for (let i = 0; i < list.length; i++) {
+          const f = list[i];
+          setElText('reqUploadStatusBadge', `📎 Melampirkan ${catLabel} (${i + 1}/${list.length})...`);
+          const storedDataUrl = await readFileAsStoredDataUrl(f);
+          if (!storedDataUrl) continue;
 
-        const cards = Array.from(document.querySelectorAll('#reqPassengersContainer .req-pax-card'));
-        let targetCard = null;
-        if (isKtpAttach) {
-          targetCard = cards.find(c => !c.dataset.ktpDataUrl) || cards[i] || cards[0] || null;
-          if (targetCard && storedDataUrl) {
-            const prevBtn = targetCard.querySelector('.req-pax-preview-btn');
-            const kBadge = targetCard.querySelector('.req-pax-ktp-badge');
-            targetCard.dataset.ktpDataUrl = storedDataUrl;
-            targetCard.dataset.ktpFileName = f.name;
-            if (prevBtn) prevBtn.classList.remove('hidden');
-            if (kBadge) kBadge.textContent = '✓ ' + f.name;
-          }
-        }
-
-        let finalStoredUrl = storedDataUrl;
-        let gdriveMeta = null;
-        if (getActiveGdriveBridgeUrl() && storedDataUrl) {
-          setElText('reqUploadStatusBadge', `☁️ Menyimpan ke Google Drive (${i + 1}/${list.length})...`);
-          gdriveMeta = await uploadDataUrlToPrivateGdrive(storedDataUrl, f.name, catLabel);
-          if (gdriveMeta && gdriveMeta.previewUrl) {
-            finalStoredUrl = gdriveMeta.previewUrl;
-            gdriveSuccessCount++;
-            if (isKtpAttach && targetCard) {
-              targetCard.dataset.ktpDataUrl = gdriveMeta.previewUrl;
+          const cards = Array.from(document.querySelectorAll('#reqPassengersContainer .req-pax-card'));
+          let targetCard = null;
+          if (isKtpAttach) {
+            targetCard = cards.find(c => !c.dataset.ktpDataUrl) || cards[i] || cards[0] || null;
+            if (targetCard) {
+              const prevBtn = targetCard.querySelector('.req-pax-preview-btn');
+              const kBadge = targetCard.querySelector('.req-pax-ktp-badge');
+              targetCard.dataset.ktpDataUrl = storedDataUrl;
+              targetCard.dataset.ktpFileName = f.name;
+              if (prevBtn) prevBtn.classList.remove('hidden');
+              if (kBadge) kBadge.textContent = '✓ ' + f.name;
             }
-          } else if (window.__lastGdriveError) {
-            showToast('⚠️ Google Drive: ' + window.__lastGdriveError, 'warning');
           }
+
+          let finalStoredUrl = storedDataUrl;
+          let gdriveMeta = null;
+          if (getActiveGdriveBridgeUrl() && storedDataUrl) {
+            setElText('reqUploadStatusBadge', `☁️ Menyimpan ke Google Drive (${i + 1}/${list.length})...`);
+            gdriveMeta = await uploadDataUrlToPrivateGdrive(storedDataUrl, f.name, catLabel);
+            if (gdriveMeta && gdriveMeta.previewUrl) {
+              finalStoredUrl = gdriveMeta.previewUrl;
+              gdriveSuccessCount++;
+              if (isKtpAttach && targetCard) {
+                targetCard.dataset.ktpDataUrl = gdriveMeta.previewUrl;
+              }
+            } else if (window.__lastGdriveError) {
+              showToast('⚠️ Google Drive: ' + window.__lastGdriveError, 'warning');
+            }
+          }
+
+          const infoSummary = [
+            `Lampiran ${catLabel}`,
+            gdriveMeta ? '🔐 Tersimpan di Google Drive' : ''
+          ].filter(Boolean).join(' • ');
+
+          currentReqAttachments.push({
+            kind: catLabel,
+            fileName: f.name,
+            extractedInfo: infoSummary,
+            dataUrl: finalStoredUrl,
+            gdriveFileId: gdriveMeta?.fileId || '',
+            gdriveViewUrl: gdriveMeta?.viewUrl || ''
+          });
+          attachedCount++;
         }
-
-        const infoSummary = [
-          `Lampiran ${catLabel}`,
-          gdriveMeta ? '🔐 Tersimpan di Google Drive' : ''
-        ].filter(Boolean).join(' • ');
-
-        currentReqAttachments.push({
-          kind: catLabel,
-          fileName: f.name,
-          extractedInfo: infoSummary,
-          dataUrl: finalStoredUrl,
-          gdriveFileId: gdriveMeta?.fileId || '',
-          gdriveViewUrl: gdriveMeta?.viewUrl || ''
-        });
+        if (attachedCount > 0) {
+          showToast(gdriveSuccessCount > 0
+            ? `✅ ${attachedCount} file ${catLabel} berhasil diupload & tersimpan langsung ke Google Drive!`
+            : `✅ ${attachedCount} file ${catLabel} berhasil dilampirkan!`, 'success');
+        }
+      } catch (err) {
+        console.error('Upload attachment error:', err);
+        showToast('⚠️ Gagal memproses lampiran: ' + (err?.message || err), 'error');
+      } finally {
+        renderRequestAttachmentsList();
+        if (getEl('reqKtpFilesInput')) getEl('reqKtpFilesInput').value = '';
+        if (getEl('reqDocFilesInput')) getEl('reqDocFilesInput').value = '';
+        if (getEl('reqReimbEticketFilesInput')) getEl('reqReimbEticketFilesInput').value = '';
+        if (getEl('reqReimbProofFilesInput')) getEl('reqReimbProofFilesInput').value = '';
       }
-      renderRequestAttachmentsList();
-      if (getEl('reqKtpFilesInput')) getEl('reqKtpFilesInput').value = '';
-      if (getEl('reqDocFilesInput')) getEl('reqDocFilesInput').value = '';
-      if (getEl('reqReimbEticketFilesInput')) getEl('reqReimbEticketFilesInput').value = '';
-      if (getEl('reqReimbProofFilesInput')) getEl('reqReimbProofFilesInput').value = '';
-      showToast(gdriveSuccessCount > 0
-        ? `✅ ${list.length} file ${catLabel} berhasil diupload & tersimpan langsung ke Google Drive!`
-        : `✅ ${list.length} file ${catLabel} berhasil dilampirkan!`, 'success');
     }
 
     async function getActiveHrTicketingPinHash() {
