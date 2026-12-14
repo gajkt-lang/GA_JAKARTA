@@ -3658,7 +3658,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span class="text-[11px] font-black uppercase tracking-wider text-amber-950">3. Upload Lampiran (KTP &amp; Surat Perdin / Cuti / Resign)</span>
-                        <p class="text-[10.5px] text-amber-800">Mendukung banyak file sekaligus (PDF, JPG, PNG) — KTP langsung dilampirkan; Surat Perdin otomatis baca Nama &amp; Jabatan.</p>
+                        <p class="text-[10.5px] text-amber-800">Mendukung banyak file sekaligus (PDF, JPG, PNG) — langsung dilampirkan &amp; otomatis tersimpan ke Google Drive tanpa proses baca.</p>
                       </div>
                       <span id="reqUploadStatusBadge" class="px-2.5 py-0.5 rounded-full bg-white border border-amber-300 text-[10px] font-extrabold text-amber-900">0 Lampiran</span>
                     </div>
@@ -26607,43 +26607,30 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       }
       const f = files[0];
       const kind = currentReqAttachments[idx].kind || 'SURAT';
-      const [rawText, storedDataUrl] = await Promise.all([
-        extractTextFromPdfFile(f),
-        readFileAsStoredDataUrl(f)
-      ]);
-      const upper = String(rawText || '').toUpperCase();
-      const nikMatch = upper.match(/\b(\d{16})\b/);
-      const extractedNik = nikMatch ? nikMatch[1] : '';
-      const parsedDoc = parseTravelPdfText(rawText, f.name);
-      const extractedName = parsedDoc.passengers?.[0]?.name || '';
-      const extractedPt = parsedDoc.pt || '';
-      const infoSummary = [extractedName, extractedNik ? `NIK ${extractedNik}` : '', extractedPt].filter(Boolean).join(' • ');
+      setElText('reqUploadStatusBadge', `☁️ Mengunggah pengganti ke Google Drive...`);
+      const storedDataUrl = await readFileAsStoredDataUrl(f);
       let finalReplaceUrl = storedDataUrl;
       let gdriveMeta = null;
       if (getActiveGdriveBridgeUrl() && storedDataUrl) {
         gdriveMeta = await uploadDataUrlToPrivateGdrive(storedDataUrl, f.name, kind);
-        if (gdriveMeta && gdriveMeta.previewUrl) finalReplaceUrl = gdriveMeta.previewUrl;
+        if (gdriveMeta && gdriveMeta.previewUrl) {
+          finalReplaceUrl = gdriveMeta.previewUrl;
+        } else if (window.__lastGdriveError) {
+          showToast('⚠️ Google Drive: ' + window.__lastGdriveError, 'warning');
+        }
       }
       currentReqAttachments[idx] = {
         ...currentReqAttachments[idx],
         fileName: f.name,
-        extractedInfo: [infoSummary, gdriveMeta ? '🔐 Google Drive' : ''].filter(Boolean).join(' • '),
+        extractedInfo: [`Lampiran ${kind}`, gdriveMeta ? '🔐 Google Drive' : ''].filter(Boolean).join(' • '),
         dataUrl: finalReplaceUrl,
         gdriveFileId: gdriveMeta?.fileId || '',
         gdriveViewUrl: gdriveMeta?.viewUrl || ''
       };
-      if (kind === 'KTP' && (extractedNik || extractedName)) {
-        upsertKtpRecordFromScan({
-          nik: extractedNik,
-          nama: extractedName,
-          gender: /PEREMPUAN|WANITA/i.test(upper) ? 'PEREMPUAN' : 'LAKI-LAKI',
-          pt: extractedPt || 'GEL',
-          role: parsedDoc.passengers?.[0]?.role || '',
-          photoDataUrl: storedDataUrl
-        });
-      }
       renderRequestAttachmentsList();
-      showToast(`Lampiran ${kind} berhasil diganti dengan ${f.name}!`, 'success');
+      showToast(gdriveMeta
+        ? `✅ Lampiran ${kind} diganti dengan ${f.name} & tersimpan ke Google Drive!`
+        : `Lampiran ${kind} berhasil diganti dengan ${f.name}!`, 'success');
     }
 
     function renderRequestAttachmentsList() {
@@ -26674,91 +26661,23 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
     async function handleRequestAttachmentsUpload(kind, files) {
       if (!files || !files.length) return;
       const list = Array.from(files);
-      const isKtpOnlyAttach = (kind === 'KTP');
+      const isKtpAttach = (kind === 'KTP');
+      const kindLabels = { KTP: 'KTP', SURAT: 'SURAT PERDIN/CUTI', ETICKET_REIMBURSE: 'E-TICKET/HOTEL', BUKTI_BAYAR: 'BUKTI BAYAR' };
+      const catLabel = kindLabels[kind] || kind || 'SURAT';
+      let gdriveSuccessCount = 0;
+
       for (let i = 0; i < list.length; i++) {
         const f = list[i];
-        setElText('reqUploadStatusBadge', isKtpOnlyAttach
-          ? `📎 Melampirkan KTP (${i + 1}/${list.length})...`
-          : `⏳ Membaca (${i + 1}/${list.length})...`);
-
-        let rawText = '';
-        let storedDataUrl = '';
-        if (isKtpOnlyAttach) {
-          storedDataUrl = await readFileAsStoredDataUrl(f);
-        } else {
-          [rawText, storedDataUrl] = await Promise.all([
-            extractTextFromPdfFile(f),
-            readFileAsStoredDataUrl(f)
-          ]);
-        }
-
-        let extractedNik = '';
-        let extractedName = '';
-        let extractedJabatan = '';
-        let extractedPt = '';
-        let extractedGender = 'LAKI-LAKI';
-        let parsedDoc = { passengers: [], pt: '', rute: '', departDate: '', returnDate: '', nominal: 0 };
-
-        if (!isKtpOnlyAttach) {
-          const upper = String(rawText || '').toUpperCase();
-          const nikMatch = upper.match(/\b(\d{16})\b/);
-          extractedNik = nikMatch ? nikMatch[1] : '';
-
-          parsedDoc = parseTravelPdfText(rawText, f.name);
-          if (!extractedName && parsedDoc.passengers?.length) {
-            extractedName = parsedDoc.passengers[0].name;
-            extractedJabatan = parsedDoc.passengers[0].role || '';
-          }
-          if (parsedDoc.pt) extractedPt = parsedDoc.pt;
-          if (parsedDoc.rute && !getElVal('reqTujuan', '').trim()) {
-            setElVal('reqTujuan', parsedDoc.rute);
-          }
-          if (parsedDoc.departDate) setElVal('reqDepartDate', parsedDoc.departDate);
-          if (parsedDoc.returnDate) setElVal('reqReturnDate', parsedDoc.returnDate);
-
-          if (/CUTI\s*KHUSUS/i.test(upper)) { setElVal('reqKebutuhan', 'Cuti Khusus'); onReqKebutuhanChange(); }
-          else if (/CUTI\s*ROSTER|CUTI/i.test(upper)) { setElVal('reqKebutuhan', 'Cuti Roster'); onReqKebutuhanChange(); }
-          else if (/RESIGN|PENGUNDURAN\s*DIRI/i.test(upper)) { setElVal('reqKebutuhan', 'Resign'); onReqKebutuhanChange(); }
-          else if (/PERDIN|PERJALANAN\s*DINAS|SURAT\s*TUGAS/i.test(upper)) { setElVal('reqKebutuhan', 'Perdin'); onReqKebutuhanChange(); }
-
-          if ((kind === 'ETICKET_REIMBURSE' || kind === 'BUKTI_BAYAR') && parsedDoc.nominal > 0 && !Number(getElVal('reqReimbNominal', '0'))) {
-            setElVal('reqReimbNominal', String(parsedDoc.nominal));
-          }
-        }
+        setElText('reqUploadStatusBadge', `📎 Melampirkan ${catLabel} (${i + 1}/${list.length})...`);
+        const storedDataUrl = await readFileAsStoredDataUrl(f);
 
         const cards = Array.from(document.querySelectorAll('#reqPassengersContainer .req-pax-card'));
         let targetCard = null;
-        if (isKtpOnlyAttach) {
+        if (isKtpAttach) {
           targetCard = cards.find(c => !c.dataset.ktpDataUrl) || cards[i] || cards[0] || null;
-        } else {
-          if (extractedName) {
-            targetCard = cards.find(c => c.querySelector('.req-pax-nama')?.value.trim().toUpperCase() === extractedName);
-          }
-          if (!targetCard) {
-            targetCard = cards.find(c => !c.querySelector('.req-pax-nama')?.value.trim());
-          }
-          if (!targetCard && (extractedName || extractedNik)) {
-            addRequestPassengerCard();
-            targetCard = getEl('reqPassengersContainer')?.lastElementChild;
-          }
-        }
-
-        if (targetCard) {
-          const nEl = targetCard.querySelector('.req-pax-nama');
-          const nikEl = targetCard.querySelector('.req-pax-nik');
-          const jEl = targetCard.querySelector('.req-pax-jabatan');
-          const ptEl = targetCard.querySelector('.req-pax-pt');
-          const tEl = targetCard.querySelector('.req-pax-title');
-          const prevBtn = targetCard.querySelector('.req-pax-preview-btn');
-          const kBadge = targetCard.querySelector('.req-pax-ktp-badge');
-          if (!isKtpOnlyAttach) {
-            if (nEl && extractedName && !nEl.value.trim()) nEl.value = extractedName;
-            if (nikEl && extractedNik && !nikEl.value.trim()) nikEl.value = extractedNik;
-            if (jEl && extractedJabatan && !jEl.value.trim()) jEl.value = extractedJabatan;
-            if (ptEl && extractedPt && PT_FULL_INFO[extractedPt]) ptEl.value = extractedPt;
-            if (tEl && extractedGender === 'PEREMPUAN') tEl.value = 'Mrs.';
-          }
-          if (isKtpOnlyAttach && storedDataUrl) {
+          if (targetCard && storedDataUrl) {
+            const prevBtn = targetCard.querySelector('.req-pax-preview-btn');
+            const kBadge = targetCard.querySelector('.req-pax-ktp-badge');
             targetCard.dataset.ktpDataUrl = storedDataUrl;
             targetCard.dataset.ktpFileName = f.name;
             if (prevBtn) prevBtn.classList.remove('hidden');
@@ -26766,31 +26685,27 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           }
         }
 
-        const kindLabels = { KTP: 'KTP', SURAT: 'SURAT PERDIN/CUTI', ETICKET_REIMBURSE: 'E-TICKET/HOTEL', BUKTI_BAYAR: 'BUKTI BAYAR' };
-        const catLabel = kindLabels[kind] || kind || 'SURAT';
         let finalStoredUrl = storedDataUrl;
         let gdriveMeta = null;
         if (getActiveGdriveBridgeUrl() && storedDataUrl) {
-          setElText('reqUploadStatusBadge', `☁️ Mengamankan ke Google Drive (${i + 1}/${list.length})...`);
+          setElText('reqUploadStatusBadge', `☁️ Menyimpan ke Google Drive (${i + 1}/${list.length})...`);
           gdriveMeta = await uploadDataUrlToPrivateGdrive(storedDataUrl, f.name, catLabel);
           if (gdriveMeta && gdriveMeta.previewUrl) {
             finalStoredUrl = gdriveMeta.previewUrl;
-            if (isKtpOnlyAttach && targetCard) {
+            gdriveSuccessCount++;
+            if (isKtpAttach && targetCard) {
               targetCard.dataset.ktpDataUrl = gdriveMeta.previewUrl;
             }
           } else if (window.__lastGdriveError) {
             showToast('⚠️ Google Drive: ' + window.__lastGdriveError, 'warning');
           }
         }
-        const infoSummary = isKtpOnlyAttach
-          ? ['Lampiran KTP', gdriveMeta ? '🔐 Google Drive' : ''].filter(Boolean).join(' • ')
-          : [
-              extractedName,
-              extractedNik ? `NIK ${extractedNik}` : '',
-              parsedDoc.nominal > 0 ? formatRupiah(parsedDoc.nominal) : '',
-              extractedPt,
-              gdriveMeta ? '🔐 Google Drive' : ''
-            ].filter(Boolean).join(' • ');
+
+        const infoSummary = [
+          `Lampiran ${catLabel}`,
+          gdriveMeta ? '🔐 Tersimpan di Google Drive' : ''
+        ].filter(Boolean).join(' • ');
+
         currentReqAttachments.push({
           kind: catLabel,
           fileName: f.name,
@@ -26803,9 +26718,11 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       renderRequestAttachmentsList();
       if (getEl('reqKtpFilesInput')) getEl('reqKtpFilesInput').value = '';
       if (getEl('reqDocFilesInput')) getEl('reqDocFilesInput').value = '';
-      showToast(isKtpOnlyAttach
-        ? `${list.length} file KTP berhasil dilampirkan!`
-        : `${list.length} lampiran berhasil dibaca & disimpan dengan preview!`, 'success');
+      if (getEl('reqReimbEticketFilesInput')) getEl('reqReimbEticketFilesInput').value = '';
+      if (getEl('reqReimbProofFilesInput')) getEl('reqReimbProofFilesInput').value = '';
+      showToast(gdriveSuccessCount > 0
+        ? `✅ ${list.length} file ${catLabel} berhasil diupload & tersimpan langsung ke Google Drive!`
+        : `✅ ${list.length} file ${catLabel} berhasil dilampirkan!`, 'success');
     }
 
     async function getActiveHrTicketingPinHash() {
