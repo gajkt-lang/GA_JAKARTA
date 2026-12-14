@@ -6401,6 +6401,104 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     let siteAccessDirectory = [];
     let portalAccessOverrides = { gaHash: '', gaHint: 'Tersimpan di Server', hrdHash: '', hrdHint: 'Tersimpan di Server', extraAccounts: [] };
     let records = [];
+
+    function normalizeVendorInvoiceAndReceipt(rec) {
+      if (!rec || typeof rec !== 'object') return rec;
+      const vendor = String(rec.vendor || 'Traveloka').trim();
+      const rawInv = String(rec.invoice || '').trim();
+      const rawRec = String(rec.receiptCode || '').trim();
+      const invDigits = rawInv.replace(/\D/g, '');
+      const recDigits = rawRec.replace(/\D/g, '');
+      const ketPrefixMatch = String(rec.pvrKeterangan || '').trim().match(/^(\d{8,22})\s*[-–]/);
+      const ketDigits = ketPrefixMatch ? ketPrefixMatch[1] : '';
+
+      if (/tiket\.com/i.test(vendor)) {
+        const unified = rawInv || rawRec || ketDigits || '';
+        if (unified) {
+          rec.invoice = unified;
+          rec.receiptCode = unified;
+        }
+        return rec;
+      }
+
+      // Traveloka (dan vendor non-Tiket.com lainnya):
+      // - Nomor Invoice (10 angka / 8-14 digit) -> wajib di `rec.invoice` (masuk ke kolom Excel "Nomor Invoice")
+      // - No. Receipt / Kode PVR (19 angka / >=16 digit) -> wajib di `rec.receiptCode` (masuk ke kalimat baku keterangan PVR)
+      let cleanInv = '';
+      let cleanRec19 = '';
+
+      if (invDigits.length >= 16) {
+        cleanRec19 = invDigits;
+      } else if (invDigits.length >= 8 && invDigits.length <= 14) {
+        cleanInv = invDigits;
+      } else if (rawInv && rawInv !== '-') {
+        cleanInv = rawInv;
+      }
+
+      if (recDigits.length >= 16) {
+        cleanRec19 = recDigits;
+      } else if (!cleanInv && recDigits.length >= 8 && recDigits.length <= 14) {
+        cleanInv = recDigits;
+      }
+
+      if (!cleanRec19 && ketDigits.length >= 16) {
+        cleanRec19 = ketDigits;
+      } else if (!cleanInv && ketDigits.length >= 8 && ketDigits.length <= 14) {
+        cleanInv = ketDigits;
+      }
+
+      rec.invoice = cleanInv;
+      rec.receiptCode = cleanRec19;
+
+      // Pastikan prefix kalimat baku keterangan PVR Traveloka memakai No. Receipt 19 angka jika tersedia
+      if (rec.pvrKeterangan && cleanRec19) {
+        const curKet = String(rec.pvrKeterangan).trim();
+        if (/^\d{8,14}\s*[-–]\s*/.test(curKet)) {
+          rec.pvrKeterangan = curKet.replace(/^\d{8,14}\s*[-–]\s*/, `${cleanRec19} - `);
+        } else if (!/^\d{16,22}\s*[-–]/.test(curKet) && /^Biaya\s+/i.test(curKet)) {
+          rec.pvrKeterangan = `${cleanRec19} - ${curKet}`;
+        }
+      }
+      return rec;
+    }
+
+    function resolveExcelInvoiceNumber(rec) {
+      if (!rec || typeof rec !== 'object') return '-';
+      const vendor = String(rec.vendor || 'Traveloka').trim();
+      const rawInv = String(rec.invoice || '').trim();
+      const rawRec = String(rec.receiptCode || '').trim();
+      if (/tiket\.com/i.test(vendor)) {
+        return (rawInv && rawInv !== '-') ? rawInv : ((rawRec && rawRec !== '-') ? rawRec : '-');
+      }
+      const invDigits = rawInv.replace(/\D/g, '');
+      if (invDigits.length >= 16) {
+        const recDigits = rawRec.replace(/\D/g, '');
+        if (recDigits.length >= 8 && recDigits.length <= 14) return recDigits;
+        return '-';
+      }
+      if (rawInv && rawInv !== '-') return rawInv;
+      const recDigits = rawRec.replace(/\D/g, '');
+      if (recDigits.length >= 8 && recDigits.length <= 14) return recDigits;
+      return '-';
+    }
+
+    function resolvePvrPrefixNumber(rec) {
+      if (!rec || typeof rec !== 'object') return '';
+      const vendor = String(rec.vendor || 'Traveloka').trim();
+      const rawInv = String(rec.invoice || '').trim();
+      const rawRec = String(rec.receiptCode || '').trim();
+      if (/tiket\.com/i.test(vendor)) {
+        return (rawInv && rawInv !== '-') ? rawInv : ((rawRec && rawRec !== '-') ? rawRec : '');
+      }
+      const recDigits = rawRec.replace(/\D/g, '');
+      const invDigits = rawInv.replace(/\D/g, '');
+      if (recDigits.length >= 16) return recDigits;
+      if (invDigits.length >= 16) return invDigits;
+      if (rawRec && rawRec !== '-') return rawRec;
+      if (rawInv && rawInv !== '-') return rawInv;
+      return '';
+    }
+
     let ptCustomLogos = {};
     let ptCustomLogosUpdatedAt = {};
     let customPtEntities = {};
@@ -9326,6 +9424,7 @@ function initGaAccessGate() {
       if (Array.isArray(records)) {
         records.forEach(r => {
           if (!r) return;
+          normalizeVendorInvoiceAndReceipt(r);
           if (r.pvrKeterangan) r.pvrKeterangan = sanitizePvrKeteranganText(r.pvrKeterangan);
           if (r.pvrDocNo) r.pvrDocNo = cleanYearPollutedGr(r.pvrDocNo);
           if (r.noGr) r.noGr = cleanYearPollutedGr(r.noGr);
@@ -20570,8 +20669,14 @@ function initGaAccessGate() {
         roomsCount: roomsCountVal,
         pvrQuantity: computedAutoQty,
         nama: pax.map(p => `${p.title} ${p.name}`).join(', '),
-        invoice: getElVal('fInvoice', '').trim(),
-        receiptCode: getElVal('fReceiptCode', '').trim(),
+        ...(() => {
+          const normObj = normalizeVendorInvoiceAndReceipt({
+            vendor: getElVal('fVendor', 'Traveloka'),
+            invoice: getElVal('fInvoice', '').trim(),
+            receiptCode: getElVal('fReceiptCode', '').trim()
+          });
+          return { invoice: normObj.invoice, receiptCode: normObj.receiptCode };
+        })(),
         maskapaiHotel: getElVal('fMaskapaiHotel', '').trim(),
         flightNo: getElVal('fFlightNoRoom', '').trim().toUpperCase(),
         pnr: getElVal('fPnrNights', '').trim().toUpperCase(),
@@ -21235,23 +21340,24 @@ function initGaAccessGate() {
       }
 
       if (parsed.vendor === 'Tiket.com') {
-        const orderMatch = combined.match(/(?:ORDER\s*ID|ID\s*ORDER|NO\.?\s*ORDER|NO\.?\s*PESANAN)\s*[:#\-]?\s*#?\s*(\d{7,15})\b/i)
+        const orderMatch = combined.match(/(?:ORDER\s*ID|ID\s*ORDER|NO\.?\s*ORDER|NO\.?\s*PESANAN|INVOICE\s*(?:NO|NUMBER)?)\s*[:#\-]?\s*#?\s*(\d{7,15})\b/i)
           || combined.match(/\b(1\d{8,12})\b/);
         if (orderMatch) {
           parsed.invoice = orderMatch[1];
           parsed.receiptCode = orderMatch[1];
         }
       } else {
-        const trvBookMatch = combined.match(/(?:TRAVELOKA\s*BOOKING\s*ID|NO\.?\s*PESANAN\s*TRAVELOKA|P\.?O\.?\s*NUMBER|BOOKING\s*ID|NO\.?\s*PESANAN)\s*[:#\-]?\s*#?\s*(\d{8,14})\b/i);
+        const trvBookMatch = combined.match(/(?:TRAVELOKA\s*BOOKING\s*ID|NO\.?\s*PESANAN\s*TRAVELOKA|P\.?O\.?\s*NUMBER|BOOKING\s*ID|NO\.?\s*PESANAN|INVOICE\s*(?:NO|NUMBER)?)\s*[:#\-]?\s*#?\s*(\d{8,14})\b/i);
         if (trvBookMatch) parsed.invoice = trvBookMatch[1];
         else {
-          const fallbackInv = combined.match(/\b(1\d{8,11})\b/);
-          if (fallbackInv) parsed.invoice = fallbackInv[1];
+          const fallbackInv = combined.match(/\b(1\d{9})\b/) || combined.match(/\b(1\d{8,11})\b/);
+          if (fallbackInv && fallbackInv[1].length <= 14) parsed.invoice = fallbackInv[1];
         }
         const rec19LabelMatch = combined.match(/(?:NUMBER|NOMOR|RECEIPT(?:\s*NO|\s*NUMBER)?)\s*[:#\-]?\s*#?\s*(\d{19})\b/i)
           || combined.match(/#?\b(\d{19})\b/);
         if (rec19LabelMatch) parsed.receiptCode = rec19LabelMatch[1];
       }
+      normalizeVendorInvoiceAndReceipt(parsed);
 
       const monthMap = {
         JAN: '01', JANUARI: '01', JANUARY: '01', FEB: '02', FEBRUARI: '02', FEBRUARY: '02',
@@ -22157,9 +22263,17 @@ function initGaAccessGate() {
         } else {
           ['pt', 'jenis', 'maskapai', 'flightNo', 'pnr', 'rute', 'maskapai2', 'flightNo2', 'pnr2', 'rute2', 'date2', 'tanggalOrder', 'issueTime', 'payment', 'departDate', 'returnDate', 'invoice', 'receiptCode', 'divisi', 'vendor', 'keperluan'].forEach(k => {
             if (d[k] && (!merged[k] || k === 'receiptCode' || k === 'invoice' || k === 'tanggalOrder' || k === 'issueTime' || k === 'payment')) {
+              if (k === 'invoice') {
+                const dInvDig = String(d[k]).replace(/\D/g, '');
+                if (dInvDig.length >= 16 && !/tiket\.com/i.test(d.vendor || merged.vendor || '')) {
+                  if (!merged.receiptCode) merged.receiptCode = dInvDig;
+                  return;
+                }
+              }
               merged[k] = d[k];
             }
           });
+          normalizeVendorInvoiceAndReceipt(merged);
         }
         if (Number(d.nominal) > (Number(merged.nominal) || 0)) merged.nominal = Number(d.nominal);
         if (Number(d.roomsCount) > 1) merged.roomsCount = Number(d.roomsCount);
@@ -22744,6 +22858,7 @@ function initGaAccessGate() {
       r.departDate = getElVal('fullEditDepartDate', r.departDate);
       r.returnDate = getElVal('fullEditReturnDate', '');
       r.vendor = getElVal('fullEditVendor', r.vendor);
+      normalizeVendorInvoiceAndReceipt(r);
       r.payment = getElVal('fullEditPayment', r.payment).trim();
       r.tujuan = getElVal('fullEditTujuan', r.tujuan).trim();
       const newNom = Number(getElVal('fullEditNominal', r.nominal)) || 0;
@@ -23054,7 +23169,7 @@ function initGaAccessGate() {
             </td>
             <td class="py-3 px-3 text-center font-bold align-middle">${i + 1}</td>
             <td class="py-3 px-3 whitespace-nowrap align-middle">${formatDateShort(r.tanggalOrder)}</td>
-            <td class="py-3 px-3 font-mono font-bold align-middle">${escapeHtml(r.invoice)}</td>
+            <td class="py-3 px-3 font-mono font-bold align-middle">${escapeHtml(resolveExcelInvoiceNumber(r))}</td>
             <td class="py-3 px-3 align-middle">
               <span class="font-black text-slate-900">${escapeHtml(r.pt)}</span>
               <span class="text-[10px] font-bold text-slate-500">(${escapeHtml(r.divisi || 'GA')})</span>
@@ -23286,7 +23401,7 @@ function initGaAccessGate() {
           return `
           <tr data-rec-id="${escapeHtml(r.id)}" data-total="${lineTotal}">
             <td class="text-center">${idx + 1}</td>
-            <td contenteditable="true" oninput="onPvrKeteranganCellInput(this)" onblur="saveStorage()" class="whitespace-pre-line">${escapeHtml(sanitizePvrKeteranganText(r.pvrKeterangan || `${r.invoice} - Biaya ${r.jenis} a/n ${r.nama} (${r.rute})
+            <td contenteditable="true" oninput="onPvrKeteranganCellInput(this)" onblur="saveStorage()" class="whitespace-pre-line">${escapeHtml(sanitizePvrKeteranganText(r.pvrKeterangan || `${resolvePvrPrefixNumber(r) ? resolvePvrPrefixNumber(r) + ' - ' : ''}Biaya ${r.jenis} a/n ${r.nama} (${r.rute})
 Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? ' (' + r.perdinDetail + ')' : '') : r.keperluan}`))}${r.rabBudgetId ? `
 [Mata Budget RAB: ${escapeHtml(r.rabBudgetId)}${r.rabBudgetLabel ? ' - ' + escapeHtml(r.rabBudgetLabel) : ''}]` : ''}</td>
             <td class="text-center pvr-line-qty" contenteditable="true" oninput="onPvrLineCellInput(this, 'qty')" onblur="onPvrLineQtyOrPriceBlur(this, 'qty')">${qty}</td>
@@ -24114,7 +24229,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
 
         row.getCell(1).value = idx + 1;
         row.getCell(2).value = formatDateShortMonthEn(r.tanggalOrder);
-        row.getCell(3).value = r.invoice || '-';
+        row.getCell(3).value = resolveExcelInvoiceNumber(r);
         row.getCell(4).value = r.payment || 'CC Batik Pak Tony';
         row.getCell(5).value = r.pt || 'GEL';
         row.getCell(6).value = (r.passengers && r.passengers.length)
@@ -24197,7 +24312,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         row.getCell(1).value = idx + 1;
         row.getCell(2).value = formatDateShortMonthEn(r.tanggalOrder);
         row.getCell(3).value = r.issueTime || '11:00';
-        row.getCell(4).value = r.invoice || '-';
+        row.getCell(4).value = resolveExcelInvoiceNumber(r);
         row.getCell(5).value = r.vendor || 'Traveloka';
         const effectiveGrCor = (r.statusBayar === 'PAID')
           ? (r.noGr || r.pvrDocNo || '')
@@ -24407,7 +24522,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
         const sorted = sortPvrRecordsGroupedByPerson(g.items);
         const lines = sorted.map(it => {
           const { qty, unitPrice, adjustment, lineTotal } = computeRecordPvrBreakdown(it);
-          const ket = sanitizePvrKeteranganText(it.pvrKeterangan || `${it.invoice} - Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
+          const ket = sanitizePvrKeteranganText(it.pvrKeterangan || `${resolvePvrPrefixNumber(it) ? resolvePvrPrefixNumber(it) + ' - ' : ''}Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
 Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ? ' (' + it.perdinDetail + ')' : '') : it.keperluan}`) +
             (it.rabBudgetId ? `\n[Mata Budget RAB: ${it.rabBudgetId}${it.rabBudgetLabel ? ' - ' + it.rabBudgetLabel : ''}]` : '');
           return { keterangan: ket, qty, unitPrice, adjustment, lineTotal };
@@ -25116,7 +25231,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
 
         const lines = items.map(it => {
           const { qty, unitPrice, adjustment, lineTotal } = computeRecordPvrBreakdown(it);
-          const ket = sanitizePvrKeteranganText(it.pvrKeterangan || `${it.invoice} - Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
+          const ket = sanitizePvrKeteranganText(it.pvrKeterangan || `${resolvePvrPrefixNumber(it) ? resolvePvrPrefixNumber(it) + ' - ' : ''}Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
 Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ? ' (' + it.perdinDetail + ')' : '') : it.keperluan}`) +
             (it.rabBudgetId ? `\n[Mata Budget RAB: ${it.rabBudgetId}${it.rabBudgetLabel ? ' - ' + it.rabBudgetLabel : ''}]` : '');
           return { keterangan: ket, qty, unitPrice, adjustment, lineTotal };
@@ -25222,7 +25337,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       const sorted = sortPvrRecordsGroupedByPerson(batch.items);
       const lines = sorted.map(it => {
         const { qty, unitPrice, adjustment, lineTotal } = computeRecordPvrBreakdown(it);
-        const ket = sanitizePvrKeteranganText(it.pvrKeterangan || `${it.invoice} - Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
+        const ket = sanitizePvrKeteranganText(it.pvrKeterangan || `${resolvePvrPrefixNumber(it) ? resolvePvrPrefixNumber(it) + ' - ' : ''}Biaya ${it.jenis} a/n ${it.nama} (${it.rute})
 Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ? ' (' + it.perdinDetail + ')' : '') : it.keperluan}`) +
           (it.rabBudgetId ? `\n[Mata Budget RAB: ${it.rabBudgetId}${it.rabBudgetLabel ? ' - ' + it.rabBudgetLabel : ''}]` : '');
         return { keterangan: ket, qty, unitPrice, adjustment, lineTotal };
