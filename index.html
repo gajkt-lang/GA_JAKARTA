@@ -24112,7 +24112,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
     // REKAP GABUNGAN PVR BULANAN (TIKETING + OPERASIONAL GA) KE 1 FILE EXCEL (.XLSX)
     // FORMAT & RUMUS IDENTIK PVR + LOGO PT OTOMATIS DI SETIAP SHEET
     // =========================================================================
-    async async function resolvePtLogoBase64ForExcel(ptCode) {
+    async function resolvePtLogoBase64ForExcel(ptCode) {
       const code = String(ptCode || 'GEL').toUpperCase();
       const customLogo = ptCustomLogos[code];
       if (customLogo && typeof customLogo === 'string' && customLogo.startsWith('data:image/')) {
