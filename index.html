@@ -3658,7 +3658,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span class="text-[11px] font-black uppercase tracking-wider text-amber-950">3. Upload Lampiran (KTP &amp; Surat Perdin / Cuti / Resign)</span>
-                        <p class="text-[10.5px] text-amber-800">Mendukung banyak file sekaligus (PDF, JPG, PNG) — otomatis baca NIK, Nama &amp; Jabatan.</p>
+                        <p class="text-[10.5px] text-amber-800">Mendukung banyak file sekaligus (PDF, JPG, PNG) — KTP langsung dilampirkan; Surat Perdin otomatis baca Nama &amp; Jabatan.</p>
                       </div>
                       <span id="reqUploadStatusBadge" class="px-2.5 py-0.5 rounded-full bg-white border border-amber-300 text-[10px] font-extrabold text-amber-900">0 Lampiran</span>
                     </div>
@@ -26674,75 +26674,75 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
     async function handleRequestAttachmentsUpload(kind, files) {
       if (!files || !files.length) return;
       const list = Array.from(files);
+      const isKtpOnlyAttach = (kind === 'KTP');
       for (let i = 0; i < list.length; i++) {
         const f = list[i];
-        setElText('reqUploadStatusBadge', `⏳ Membaca (${i + 1}/${list.length})...`);
-        const [rawText, storedDataUrl] = await Promise.all([
-          extractTextFromPdfFile(f),
-          readFileAsStoredDataUrl(f)
-        ]);
-        const upper = String(rawText || '').toUpperCase();
-        const nikMatch = upper.match(/\b(\d{16})\b/);
-        const extractedNik = nikMatch ? nikMatch[1] : '';
+        setElText('reqUploadStatusBadge', isKtpOnlyAttach
+          ? `📎 Melampirkan KTP (${i + 1}/${list.length})...`
+          : `⏳ Membaca (${i + 1}/${list.length})...`);
 
+        let rawText = '';
+        let storedDataUrl = '';
+        if (isKtpOnlyAttach) {
+          storedDataUrl = await readFileAsStoredDataUrl(f);
+        } else {
+          [rawText, storedDataUrl] = await Promise.all([
+            extractTextFromPdfFile(f),
+            readFileAsStoredDataUrl(f)
+          ]);
+        }
+
+        let extractedNik = '';
         let extractedName = '';
         let extractedJabatan = '';
         let extractedPt = '';
         let extractedGender = 'LAKI-LAKI';
+        let parsedDoc = { passengers: [], pt: '', rute: '', departDate: '', returnDate: '', nominal: 0 };
 
-        if (kind === 'KTP') {
-          const ktpParsed = typeof parseKtpOcrText === 'function' ? parseKtpOcrText(rawText) : { nik: '', nama: '', gender: 'LAKI-LAKI' };
-          if (ktpParsed.nama) extractedName = ktpParsed.nama;
-          if (ktpParsed.gender) extractedGender = ktpParsed.gender;
-          const ktpNameMatch = upper.match(/NAMA\s*[:\-]?\s*([A-Z\s'.]{3,40}?)(?=\n|TEMPAT|TTL|JENIS|ALAMAT|GOL|$)/);
-          if (!extractedName && ktpNameMatch) extractedName = ktpNameMatch[1].replace(/[^A-Z\s'.]/g, '').trim();
-          if (/PEREMPUAN|WANITA/i.test(upper)) extractedGender = 'PEREMPUAN';
-        }
+        if (!isKtpOnlyAttach) {
+          const upper = String(rawText || '').toUpperCase();
+          const nikMatch = upper.match(/\b(\d{16})\b/);
+          extractedNik = nikMatch ? nikMatch[1] : '';
 
-        const parsedDoc = parseTravelPdfText(rawText, f.name);
-        if (!extractedName && parsedDoc.passengers?.length) {
-          extractedName = parsedDoc.passengers[0].name;
-          extractedJabatan = parsedDoc.passengers[0].role || '';
-        }
-        if (parsedDoc.pt) extractedPt = parsedDoc.pt;
-        if (parsedDoc.rute && !getElVal('reqTujuan', '').trim()) {
-          setElVal('reqTujuan', parsedDoc.rute);
-        }
-        if (parsedDoc.departDate) setElVal('reqDepartDate', parsedDoc.departDate);
-        if (parsedDoc.returnDate) setElVal('reqReturnDate', parsedDoc.returnDate);
+          parsedDoc = parseTravelPdfText(rawText, f.name);
+          if (!extractedName && parsedDoc.passengers?.length) {
+            extractedName = parsedDoc.passengers[0].name;
+            extractedJabatan = parsedDoc.passengers[0].role || '';
+          }
+          if (parsedDoc.pt) extractedPt = parsedDoc.pt;
+          if (parsedDoc.rute && !getElVal('reqTujuan', '').trim()) {
+            setElVal('reqTujuan', parsedDoc.rute);
+          }
+          if (parsedDoc.departDate) setElVal('reqDepartDate', parsedDoc.departDate);
+          if (parsedDoc.returnDate) setElVal('reqReturnDate', parsedDoc.returnDate);
 
-        if (/CUTI\s*KHUSUS/i.test(upper)) { setElVal('reqKebutuhan', 'Cuti Khusus'); onReqKebutuhanChange(); }
-        else if (/CUTI\s*ROSTER|CUTI/i.test(upper)) { setElVal('reqKebutuhan', 'Cuti Roster'); onReqKebutuhanChange(); }
-        else if (/RESIGN|PENGUNDURAN\s*DIRI/i.test(upper)) { setElVal('reqKebutuhan', 'Resign'); onReqKebutuhanChange(); }
-        else if (/PERDIN|PERJALANAN\s*DINAS|SURAT\s*TUGAS/i.test(upper)) { setElVal('reqKebutuhan', 'Perdin'); onReqKebutuhanChange(); }
+          if (/CUTI\s*KHUSUS/i.test(upper)) { setElVal('reqKebutuhan', 'Cuti Khusus'); onReqKebutuhanChange(); }
+          else if (/CUTI\s*ROSTER|CUTI/i.test(upper)) { setElVal('reqKebutuhan', 'Cuti Roster'); onReqKebutuhanChange(); }
+          else if (/RESIGN|PENGUNDURAN\s*DIRI/i.test(upper)) { setElVal('reqKebutuhan', 'Resign'); onReqKebutuhanChange(); }
+          else if (/PERDIN|PERJALANAN\s*DINAS|SURAT\s*TUGAS/i.test(upper)) { setElVal('reqKebutuhan', 'Perdin'); onReqKebutuhanChange(); }
 
-        if ((kind === 'ETICKET_REIMBURSE' || kind === 'BUKTI_BAYAR') && parsedDoc.nominal > 0 && !Number(getElVal('reqReimbNominal', '0'))) {
-          setElVal('reqReimbNominal', String(parsedDoc.nominal));
-        }
-
-        if (kind === 'KTP' && (extractedNik || extractedName)) {
-          upsertKtpRecordFromScan({
-            nik: extractedNik,
-            nama: extractedName,
-            gender: extractedGender,
-            pt: extractedPt || 'GEL',
-            role: extractedJabatan || '',
-            photoDataUrl: storedDataUrl
-          });
+          if ((kind === 'ETICKET_REIMBURSE' || kind === 'BUKTI_BAYAR') && parsedDoc.nominal > 0 && !Number(getElVal('reqReimbNominal', '0'))) {
+            setElVal('reqReimbNominal', String(parsedDoc.nominal));
+          }
         }
 
         const cards = Array.from(document.querySelectorAll('#reqPassengersContainer .req-pax-card'));
         let targetCard = null;
-        if (extractedName) {
-          targetCard = cards.find(c => c.querySelector('.req-pax-nama')?.value.trim().toUpperCase() === extractedName);
+        if (isKtpOnlyAttach) {
+          targetCard = cards.find(c => !c.dataset.ktpDataUrl) || cards[i] || cards[0] || null;
+        } else {
+          if (extractedName) {
+            targetCard = cards.find(c => c.querySelector('.req-pax-nama')?.value.trim().toUpperCase() === extractedName);
+          }
+          if (!targetCard) {
+            targetCard = cards.find(c => !c.querySelector('.req-pax-nama')?.value.trim());
+          }
+          if (!targetCard && (extractedName || extractedNik)) {
+            addRequestPassengerCard();
+            targetCard = getEl('reqPassengersContainer')?.lastElementChild;
+          }
         }
-        if (!targetCard) {
-          targetCard = cards.find(c => !c.querySelector('.req-pax-nama')?.value.trim());
-        }
-        if (!targetCard && (extractedName || extractedNik)) {
-          addRequestPassengerCard();
-          targetCard = getEl('reqPassengersContainer')?.lastElementChild;
-        }
+
         if (targetCard) {
           const nEl = targetCard.querySelector('.req-pax-nama');
           const nikEl = targetCard.querySelector('.req-pax-nik');
@@ -26751,12 +26751,14 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           const tEl = targetCard.querySelector('.req-pax-title');
           const prevBtn = targetCard.querySelector('.req-pax-preview-btn');
           const kBadge = targetCard.querySelector('.req-pax-ktp-badge');
-          if (nEl && extractedName && !nEl.value.trim()) nEl.value = extractedName;
-          if (nikEl && extractedNik && !nikEl.value.trim()) nikEl.value = extractedNik;
-          if (jEl && extractedJabatan && !jEl.value.trim()) jEl.value = extractedJabatan;
-          if (ptEl && extractedPt && PT_FULL_INFO[extractedPt]) ptEl.value = extractedPt;
-          if (tEl && extractedGender === 'PEREMPUAN') tEl.value = 'Mrs.';
-          if (kind === 'KTP' && storedDataUrl) {
+          if (!isKtpOnlyAttach) {
+            if (nEl && extractedName && !nEl.value.trim()) nEl.value = extractedName;
+            if (nikEl && extractedNik && !nikEl.value.trim()) nikEl.value = extractedNik;
+            if (jEl && extractedJabatan && !jEl.value.trim()) jEl.value = extractedJabatan;
+            if (ptEl && extractedPt && PT_FULL_INFO[extractedPt]) ptEl.value = extractedPt;
+            if (tEl && extractedGender === 'PEREMPUAN') tEl.value = 'Mrs.';
+          }
+          if (isKtpOnlyAttach && storedDataUrl) {
             targetCard.dataset.ktpDataUrl = storedDataUrl;
             targetCard.dataset.ktpFileName = f.name;
             if (prevBtn) prevBtn.classList.remove('hidden');
@@ -26773,20 +26775,22 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           gdriveMeta = await uploadDataUrlToPrivateGdrive(storedDataUrl, f.name, catLabel);
           if (gdriveMeta && gdriveMeta.previewUrl) {
             finalStoredUrl = gdriveMeta.previewUrl;
-            if (kind === 'KTP' && targetCard) {
+            if (isKtpOnlyAttach && targetCard) {
               targetCard.dataset.ktpDataUrl = gdriveMeta.previewUrl;
             }
           } else if (window.__lastGdriveError) {
             showToast('⚠️ Google Drive: ' + window.__lastGdriveError, 'warning');
           }
         }
-        const infoSummary = [
-          extractedName,
-          extractedNik ? `NIK ${extractedNik}` : '',
-          parsedDoc.nominal > 0 && kind !== 'KTP' ? formatRupiah(parsedDoc.nominal) : '',
-          extractedPt,
-          gdriveMeta ? '🔐 Google Drive' : ''
-        ].filter(Boolean).join(' • ');
+        const infoSummary = isKtpOnlyAttach
+          ? ['Lampiran KTP', gdriveMeta ? '🔐 Google Drive' : ''].filter(Boolean).join(' • ')
+          : [
+              extractedName,
+              extractedNik ? `NIK ${extractedNik}` : '',
+              parsedDoc.nominal > 0 ? formatRupiah(parsedDoc.nominal) : '',
+              extractedPt,
+              gdriveMeta ? '🔐 Google Drive' : ''
+            ].filter(Boolean).join(' • ');
         currentReqAttachments.push({
           kind: catLabel,
           fileName: f.name,
@@ -26799,7 +26803,9 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       renderRequestAttachmentsList();
       if (getEl('reqKtpFilesInput')) getEl('reqKtpFilesInput').value = '';
       if (getEl('reqDocFilesInput')) getEl('reqDocFilesInput').value = '';
-      showToast(`${list.length} lampiran berhasil dibaca & disimpan dengan preview!`, 'success');
+      showToast(isKtpOnlyAttach
+        ? `${list.length} file KTP berhasil dilampirkan!`
+        : `${list.length} lampiran berhasil dibaca & disimpan dengan preview!`, 'success');
     }
 
     async function getActiveHrTicketingPinHash() {
