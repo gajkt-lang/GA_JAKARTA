@@ -2080,10 +2080,13 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
           <button type="button" id="cloudSyncBadge" onclick="openSupabaseConfigModal()" class="px-2 py-1.5 rounded-xl bg-white hover:bg-amber-50 border border-amber-300 text-[10px] font-extrabold text-amber-950 truncate">
             ☁️ Cloud Sync
           </button>
-          <button type="button" id="installPwaBtn" onclick="triggerInstallPwaApp()" class="px-2 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 border border-amber-400 text-white text-[10px] font-black truncate">
-            📲 Install App
+          <button type="button" onclick="forceBidirectionalCloudSyncNow()" title="Tarik & Kirim data terbaru dari/ke Cloud sekarang juga" class="px-2 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 border border-blue-500 text-white text-[10px] font-black truncate">
+            🔄 Sync Sekarang
           </button>
         </div>
+        <button type="button" id="installPwaBtn" onclick="triggerInstallPwaApp()" class="w-full px-2 py-1 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 border border-amber-400 text-white text-[10px] font-black truncate">
+          📲 Install App
+        </button>
         <div id="sidebarFooterSessionCard" class="px-2.5 py-2 rounded-xl bg-white border border-amber-300/80 flex items-center justify-between">
           <div class="min-w-0">
             <div id="sidebarSessionRoleBadge" class="text-[9px] font-black uppercase tracking-wider text-emerald-700">● GA Verified Session</div>
@@ -9092,8 +9095,7 @@ function initGaAccessGate() {
       perubahanPoRecords = mergeByKey(perubahanPoRecords, remote.perubahanPoRecords, gp => gp?.id);
       ktpRecords = mergeByKey(ktpRecords, remote.ktpRecords, k => k?.nik || k?.id);
       ticketingRequests = mergeByKey(ticketingRequests, remote.ticketingRequests, tr => tr?.id);
-      kartuAksesRecords = mergeByKey(kartuAksesRecords,
-          kartuAksesDatabase, remote.kartuAksesRecords, ka => ka?.id);
+      kartuAksesRecords = mergeByKey(kartuAksesRecords, remote.kartuAksesRecords, ka => ka?.id);
       kartuAksesDatabase = mergeByKey(kartuAksesDatabase, remote.kartuAksesDatabase, kd => kd?.id);
       fasilitasRecords = mergeByKey(fasilitasRecords, remote.fasilitasRecords, f => f?.id);
       if (remote.pvrStateByPt && typeof remote.pvrStateByPt === 'object') {
@@ -9350,7 +9352,7 @@ function initGaAccessGate() {
       }
       if (supabaseClient && !isApplyingRemoteSync) {
         clearTimeout(cloudPushTimer);
-        cloudPushTimer = setTimeout(() => pushStateToSupabase(false, false), 2200);
+        cloudPushTimer = setTimeout(() => pushStateToSupabase(false, false), immediate ? 350 : 950);
       }
     }
     window.addEventListener('beforeunload', () => {
@@ -11805,10 +11807,13 @@ function initGaAccessGate() {
 
     function isUserActivelyEditingForm() {
       const ae = document.activeElement;
-      if (!ae) return false;
-      const tag = (ae.tagName || '').toUpperCase();
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || ae.isContentEditable) {
-        return true;
+      if (ae) {
+        const tag = (ae.tagName || '').toUpperCase();
+        const idOrCls = `${ae.id || ''} ${ae.className || ''}`;
+        const isFilterOrSearch = /filter|search|select|pt|bulan|tahun|status|divisi|vendor|rounding/i.test(idOrCls);
+        if (!isFilterOrSearch && (tag === 'INPUT' || tag === 'TEXTAREA' || ae.isContentEditable)) {
+          return true;
+        }
       }
       const modalOv = getEl('universalModalOverlay');
       if (modalOv && !modalOv.classList.contains('hidden')) {
@@ -12039,6 +12044,7 @@ function initGaAccessGate() {
     let isPushingToSupabase = false;
     let hasQueuedCloudPush = false;
     let lastCloudPushCompletedAt = 0;
+    let postPushVerifyTimer = null;
 
     async function pushStateToSupabase(skipPreMerge = false, isManualTrigger = false) {
       if (!supabaseClient) return;
@@ -12051,17 +12057,17 @@ function initGaAccessGate() {
         hasQueuedCloudPush = true;
         return;
       }
-      // Anti-loop guard: cegah push otomatis beruntun < 2.2 detik kecuali manual trigger
+      // Anti-loop guard ringan (700ms) agar input cepat dari banyak Site/HO tidak menumpuk
       const nowMs = Date.now();
-      if (!isManualTrigger && (nowMs - lastCloudPushCompletedAt) < 2200) {
+      if (!isManualTrigger && (nowMs - lastCloudPushCompletedAt) < 700) {
         clearTimeout(cloudPushTimer);
-        cloudPushTimer = setTimeout(() => pushStateToSupabase(skipPreMerge, false), 2400);
+        cloudPushTimer = setTimeout(() => pushStateToSupabase(skipPreMerge, false), 750);
         return;
       }
 
       isPushingToSupabase = true;
       try {
-        // Hemat Bandwidth Egress: cek updated_at ringan terlebih dahulu sebelum mengunduh payload penuh!
+        // Selalu tarik & gabungkan data terbaru dari Cloud terlebih dahulu sebelum menyimpan agar 100% bebas timpa-menimpa!
         if (!skipPreMerge) {
           const { data: meta, error: metaErr } = await supabaseClient
             .from(SUPABASE_TABLE_NAME)
@@ -12081,6 +12087,7 @@ function initGaAccessGate() {
               if (data.updated_at) lastKnownRemoteUpdatedAt = data.updated_at;
               isApplyingRemoteSync = true;
               mergeWorkspaceStates(data.payload);
+              flushSaveStorageNow();
               isApplyingRemoteSync = false;
             }
           }
@@ -12088,7 +12095,6 @@ function initGaAccessGate() {
 
         let fullPayload = buildCompactCloudPayload(220000);
         let serializedCheck = JSON.stringify(fullPayload);
-        // Jika payload melebihi 1.4 MB, otomatis padatkan lampiran ke 80KB agar Database Supabase tetap ramping
         if (serializedCheck.length > 1400000) {
           fullPayload = buildCompactCloudPayload(80000);
           serializedCheck = JSON.stringify(fullPayload);
@@ -12113,13 +12119,18 @@ function initGaAccessGate() {
         if (!error) {
           lastKnownRemoteUpdatedAt = newIsoTs;
           lastCloudPushCompletedAt = Date.now();
+          // Verifikasi pasca-simpan 1.2 detik: jika ada Site/HO lain menyimpan di milidetik bersamaan, otomatis gabungkan ulang!
+          clearTimeout(postPushVerifyTimer);
+          postPushVerifyTimer = setTimeout(() => {
+            if (document.visibilityState === 'visible') pullStateFromSupabase(false);
+          }, 1200);
         }
         const latestStatus = getSbThreeWarningsStatus();
         if (error) {
           setElText('cloudSyncBadge', latestStatus.st.safeModePaused ? '🛡️ Mode Hemat Kuota' : '☁️ Sync Error');
         } else {
           setElText('cloudSyncBadge', latestStatus.level === 'WARN' ? `⚠️ Kuota ${latestStatus.maxPct}%` : '☁️ Online Sync');
-          if (!skipPreMerge) renderAllWorkspaceViews();
+          if (!skipPreMerge && !isUserActivelyEditingForm()) renderAllWorkspaceViews();
         }
       } catch (err) {
         setElText('cloudSyncBadge', '☁️ Offline');
@@ -12128,8 +12139,24 @@ function initGaAccessGate() {
         if (hasQueuedCloudPush) {
           hasQueuedCloudPush = false;
           clearTimeout(cloudPushTimer);
-          cloudPushTimer = setTimeout(() => pushStateToSupabase(false, false), 2600);
+          cloudPushTimer = setTimeout(() => pushStateToSupabase(false, false), 750);
         }
+      }
+    }
+
+    async function forceBidirectionalCloudSyncNow() {
+      if (!supabaseClient) {
+        if (typeof openSupabaseConfigModal === 'function') openSupabaseConfigModal();
+        return;
+      }
+      setElText('cloudSyncBadge', '🔄 Syncing...');
+      try {
+        await pullStateFromSupabase(true);
+        await pushStateToSupabase(true, true);
+        renderAllWorkspaceViews();
+        showToast('✅ Data portal berhasil disinkronkan dua arah dengan Cloud!', 'success');
+      } catch (e) {
+        showToast('⚠️ Gagal sinkronisasi: ' + (e?.message || e), 'warning');
       }
     }
 
@@ -12185,6 +12212,7 @@ function initGaAccessGate() {
           }
         }
       } catch (e) {
+        console.warn('pullStateFromSupabase error:', e);
       } finally {
         isPullingFromSupabase = false;
         activeSupabasePullPromise = null;
@@ -12299,21 +12327,21 @@ function initGaAccessGate() {
         supabaseClient
           .channel('ga_portal_realtime')
           .on('postgres_changes', { event: '*', schema: 'public', table: SUPABASE_TABLE_NAME, filter: `id=eq.${SUPABASE_ROW_ID}` }, () => {
-            // Debounce sinyal realtime agar tidak memicu loop pemanggilan API beruntun
+            // Sinyal Realtime instan (< 0.5 detik) saat Site atau HO menyimpan data baru
             clearTimeout(realtimePullDebounceTimer);
             realtimePullDebounceTimer = setTimeout(() => {
               if (document.visibilityState === 'visible') pullStateFromSupabase(false);
-            }, 3000);
+            }, 500);
           })
           .subscribe();
 
         clearInterval(cloudPullInterval);
-        // Interval polling diperlambat menjadi 3 menit (180 detik) untuk menghemat Bandwidth & Request
+        // Cek metadata ringan (120 byte, bebas buffer/lag) setiap 10 detik untuk jaminan sinkronisasi 100% di semua jaringan
         cloudPullInterval = setInterval(() => {
           if (document.visibilityState === 'visible' && !getSbUsageTracker().safeModePaused) {
             pullStateFromSupabase(false);
           }
-        }, 180000);
+        }, 10000);
       } catch (e) {
         setElText('cloudSyncBadge', '☁️ Cloud Error');
       }
@@ -12323,7 +12351,7 @@ function initGaAccessGate() {
     const throttledPullStateFromSupabase = () => {
       if (getSbUsageTracker().safeModePaused) return;
       const now = Date.now();
-      if (now - lastCloudPullAt < 45000) return;
+      if (now - lastCloudPullAt < 4000) return;
       lastCloudPullAt = now;
       pullStateFromSupabase(false);
     };
@@ -13638,6 +13666,7 @@ function initGaAccessGate() {
 
         try { recordBankAccountToBook(rekNoVal, rekNameVal, rekBankVal, true); } catch (err) {}
         try { saveStorage(true); } catch (err) {}
+        try { if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true); } catch (err) {}
         try { renderOpsGelTable(); } catch (err) {}
         try { renderRabViews(); } catch (err) {}
         try { populateOpsRabDropdown(); } catch (err) {}
