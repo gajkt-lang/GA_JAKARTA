@@ -3982,6 +3982,11 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                         <div class="text-[9.5px] font-semibold text-slate-500">Mendukung 2+ PPH sekaligus dari uraian berbeda; baris Rp 0 otomatis disembunyikan di lembar PVR.</div>
                       </div>
                       <div class="flex flex-wrap items-center gap-1.5">
+                        <select id="opsTaxRoundingModeSel" onchange="onOpsTaxRoundingModeChange(this.value)" title="Aturan Pembulatan Desimal Pajak (Default: ROUNDDOWN 488,9 -> 488)" class="h-7 px-2 rounded-lg border border-amber-300 bg-amber-50 text-amber-950 text-[10px] font-extrabold">
+                          <option value="ROUNDDOWN" selected>⬇️ ROUNDDOWN (488,9 → 488)</option>
+                          <option value="ROUNDUP">⬆️ ROUNDUP (488,1 → 489)</option>
+                          <option value="ROUND">⚖️ ROUND (488,5 → 489)</option>
+                        </select>
                         <button type="button" onclick="autoCalculateOpsTaxesFromRows(false)" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold shadow-2xs" title="Baca ulang PPN & PPH dari seluruh uraian di atas">⚡ Hitung Ulang Uraian</button>
                         <button type="button" id="btnToggleOpsAllTaxRows" onclick="toggleOpsShowAllTaxRows()" class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[10px] font-extrabold" title="Tampilkan atau sembunyikan baris pajak Rp 0 di lembar PVR">✨ Hanya Yang Terisi</button>
                       </div>
@@ -4359,7 +4364,14 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                 <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5">
                   <div class="flex flex-wrap items-center justify-between gap-1">
                     <span class="text-xs font-extrabold text-amber-950">Komponen Pajak (PPN &amp; PPh) — Otomatis Hitung ke Grand Total</span>
-                    <button type="button" onclick="autoFillPpcTaxFromRates()" class="px-2 py-0.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-extrabold">Hitung % Otomatis</button>
+                    <div class="flex items-center gap-1.5">
+                      <select id="ppcTaxRoundingModeSel" onchange="onOpsTaxRoundingModeChange(this.value)" title="Aturan Pembulatan Desimal Pajak (Default: ROUNDDOWN 488,9 -> 488)" class="h-6 px-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-950 text-[9.5px] font-extrabold">
+                        <option value="ROUNDDOWN" selected>⬇️ ROUNDDOWN (488,9 → 488)</option>
+                        <option value="ROUNDUP">⬆️ ROUNDUP (488,1 → 489)</option>
+                        <option value="ROUND">⚖️ ROUND</option>
+                      </select>
+                      <button type="button" onclick="autoFillPpcTaxFromRates()" class="px-2 py-0.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-extrabold">Hitung % Otomatis</button>
+                    </div>
                   </div>
                   <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     <div>
@@ -12875,6 +12887,36 @@ function initGaAccessGate() {
       { key: 'pph22', lblIn: 'opsPph22LabelInput', amtIn: 'opsPph22AmtInput', lblCell: 'opsDocPph22LabelCell', amtCell: 'opsDocPph22AmtCell', defLbl: 'PPH 22 (1.5%)' }
     ];
 
+    let opsTaxRoundingMode = 'ROUNDDOWN'; // 'ROUNDDOWN' (488.9 -> 488), 'ROUNDUP' (488.1 -> 489), 'ROUND'
+
+    function applyTaxRounding(rawVal, modeOverride = null) {
+      const n = Number(rawVal) || 0;
+      if (n === 0) return 0;
+      const mode = modeOverride || opsTaxRoundingMode || 'ROUNDDOWN';
+      const sign = n < 0 ? -1 : 1;
+      const absVal = Math.abs(n);
+      // Avoid floating-point representation noise like 488.99999999999994
+      const cleanAbs = Number(absVal.toFixed(6));
+      if (mode === 'ROUNDUP') return sign * Math.ceil(cleanAbs);
+      if (mode === 'ROUND') return sign * Math.round(cleanAbs);
+      return sign * Math.floor(cleanAbs);
+    }
+
+    function onOpsTaxRoundingModeChange(newMode) {
+      opsTaxRoundingMode = newMode || 'ROUNDDOWN';
+      const selPpc = getEl('ppcTaxRoundingModeSel');
+      const selOps = getEl('opsTaxRoundingModeSel');
+      if (selPpc && selPpc.value !== opsTaxRoundingMode) selPpc.value = opsTaxRoundingMode;
+      if (selOps && selOps.value !== opsTaxRoundingMode) selOps.value = opsTaxRoundingMode;
+      // Recalculate active taxes using the newly selected rounding rule
+      if (typeof autoCalculateOpsTaxesFromRows === 'function') {
+        autoCalculateOpsTaxesFromRows(false);
+      }
+      if (typeof recalcPpcDraftTotal === 'function') {
+        recalcPpcDraftTotal();
+      }
+    }
+
     let opsShowAllTaxRows = false;
     let opsManualTaxOverrides = {};
 
@@ -13054,7 +13096,7 @@ function initGaAccessGate() {
         let amt = parseRupiahCell(getElVal(m.amtIn, '0'));
         if (!opsManualTaxOverrides[m.key]) {
           if (hasTagByKey[m.key] && pct !== null) {
-            amt = Math.round(baseByKey[m.key] * (pct / 100));
+            amt = applyTaxRounding(baseByKey[m.key] * (pct / 100));
           } else if (!hasTagByKey[m.key]) {
             amt = 0;
           }
@@ -13125,7 +13167,7 @@ function initGaAccessGate() {
       const baseSub = tagInfo.anyTagged ? tagInfo.taggedSub : fullSub;
       const lbl = getElVal(meta.lblIn, meta.defLbl).trim() || meta.defLbl;
       const pct = parsePercentFromTaxLabel(lbl);
-      const amt = pct !== null ? Math.round(baseSub * (pct / 100)) : 0;
+      const amt = pct !== null ? applyTaxRounding(baseSub * (pct / 100)) : 0;
       setElVal(meta.amtIn, String(amt));
       onOpsTaxFormInput(false);
       showToast(`✓ ${lbl} dihitung otomatis dari ${tagInfo.anyTagged ? 'uraian terpilih' : 'Subtotal'}: ${formatRupiah(amt)}`, 'info');
@@ -13147,7 +13189,7 @@ function initGaAccessGate() {
           const baseSub = tagInfo.anyTagged ? tagInfo.taggedSub : fullSub;
           const pct = parsePercentFromTaxLabel(lbl);
           if (pct !== null) {
-            amt = Math.round(baseSub * (pct / 100));
+            amt = applyTaxRounding(baseSub * (pct / 100));
             setElVal(m.amtIn, String(amt));
           }
         }
@@ -13191,7 +13233,7 @@ function initGaAccessGate() {
           const tagInfo = getOpsTaggedSubtotalForTax(m.key);
           const baseSub = tagInfo.anyTagged ? tagInfo.taggedSub : fullSub;
           const pct = parsePercentFromTaxLabel(lbl);
-          if (pct !== null) amt = Math.round(baseSub * (pct / 100));
+          if (pct !== null) amt = applyTaxRounding(baseSub * (pct / 100));
         }
         if (amtEl) {
           amtEl.textContent = formatRupiahPvr(amt);
@@ -13801,6 +13843,7 @@ function initGaAccessGate() {
           reviewer: op.reviewer || 'Eunike Priskila',
           approver: op.approver || 'Tony',
           reimbHeader: (op.reimbursementHeader || op.kategori || 'OPERASIONAL GA').toUpperCase(),
+          subtotal: Number(op.subtotal) || lines.reduce((s, l) => s + (Number(l.lineTotal) || 0), 0),
           lines,
           rekNo: op.rekNo || '-',
           rekName: (op.rekName || '-').toUpperCase(),
@@ -13877,7 +13920,7 @@ function initGaAccessGate() {
         showToast('Isi nominal item pengajuan terlebih dahulu.', 'warning');
         return;
       }
-      setElVal('ppcPpn11', Math.round(subtotal * 0.11));
+      setElVal('ppcPpn11', applyTaxRounding(subtotal * 0.11));
       recalcPpcDraftTotal();
       showToast('PPN 11% dihitung otomatis dari Subtotal.', 'info');
     }
@@ -13969,11 +14012,11 @@ function initGaAccessGate() {
           }
         });
       });
-      if (hasTag.ppn) setElVal('ppcPpn11', Math.round(base.ppn * 0.11));
-      if (hasTag.pph21) setElVal('ppcPph21', Math.round(base.pph21 * 0.025));
-      if (hasTag.pph15) setElVal('ppcPph15', Math.round(base.pph15 * 0.015));
-      if (hasTag.pph23) setElVal('ppcPph23', Math.round(base.pph23 * 0.02));
-      if (hasTag.pph22) setElVal('ppcPph22', Math.round(base.pph22 * 0.015));
+      if (hasTag.ppn) setElVal('ppcPpn11', applyTaxRounding(base.ppn * 0.11));
+      if (hasTag.pph21) setElVal('ppcPph21', applyTaxRounding(base.pph21 * 0.025));
+      if (hasTag.pph15) setElVal('ppcPph15', applyTaxRounding(base.pph15 * 0.015));
+      if (hasTag.pph23) setElVal('ppcPph23', applyTaxRounding(base.pph23 * 0.02));
+      if (hasTag.pph22) setElVal('ppcPph22', applyTaxRounding(base.pph22 * 0.015));
     }
 
     function addPpcInputRow(def = {}) {
@@ -15923,8 +15966,8 @@ function initGaAccessGate() {
 
     function autoFillSewaTax(kind) {
       const sub = Number(getElVal('lvSubtotal', 0)) || 0;
-      if (kind === 'ppn') setElVal('lvPpn', Math.round(sub * 0.11));
-      if (kind === 'pph23') setElVal('lvPph23', Math.round(sub * 0.02));
+      if (kind === 'ppn') setElVal('lvPpn', applyTaxRounding(sub * 0.11));
+      if (kind === 'pph23') setElVal('lvPph23', applyTaxRounding(sub * 0.02));
       recalcSewaGrandTotal();
     }
 
@@ -23215,7 +23258,7 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       });
       const pct = parsePercentFromTaxLabel(labelEl?.textContent);
       if (pct !== null && getEl(targetId)) {
-        getEl(targetId).textContent = formatRupiahPvr(Math.round(sub * (pct / 100)));
+        getEl(targetId).textContent = formatRupiahPvr(applyTaxRounding(sub * (pct / 100)));
       }
       recalcPvrSheetTotals();
     }
@@ -24483,7 +24526,17 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         ws.getCell(`D${rTax}`).value = tLbl;
         ws.getCell(`D${rTax}`).font = { name: 'Arial', size: 9, bold: true };
         ws.getCell(`D${rTax}`).alignment = { horizontal: 'right', vertical: 'middle' };
-        ws.getCell(`G${rTax}`).value = tVal;
+        const pctMatch = String(tLbl || '').match(/(\d+(?:[.,]\d+)?)\s*%/);
+        const pctNum = pctMatch ? parseFloat(pctMatch[1].replace(',', '.')) : null;
+        const subNumeric = Number(v.subtotal) || 0;
+        const roundFnName = (opsTaxRoundingMode === 'ROUNDUP') ? 'ROUNDUP' : ((opsTaxRoundingMode === 'ROUND') ? 'ROUND' : 'ROUNDDOWN');
+        if (pctNum !== null && subNumeric > 0 && Math.abs(Math.abs(tVal) - applyTaxRounding(subNumeric * (pctNum / 100))) <= 1) {
+          ws.getCell(`G${rTax}`).value = tVal < 0
+            ? { formula: `${roundFnName}(-G${subtotalRow}*${pctNum}%,0)` }
+            : { formula: `${roundFnName}(G${subtotalRow}*${pctNum}%,0)` };
+        } else {
+          ws.getCell(`G${rTax}`).value = tVal;
+        }
         ws.getCell(`G${rTax}`).numFmt = rupiahDashFmt;
         ws.getCell(`G${rTax}`).font = { name: 'Arial', size: 9.5 };
         ws.getCell(`G${rTax}`).alignment = { horizontal: 'right', vertical: 'middle' };
