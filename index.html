@@ -12910,7 +12910,8 @@ function initGaAccessGate() {
       if (selOps && selOps.value !== opsTaxRoundingMode) selOps.value = opsTaxRoundingMode;
       // Recalculate active taxes using the newly selected rounding rule
       if (typeof autoCalculateOpsTaxesFromRows === 'function') {
-        autoCalculateOpsTaxesFromRows(false);
+        opsManualTaxOverrides = {};
+        autoCalculateOpsTaxesFromRows('ROUNDING_CHANGE');
       }
       if (typeof recalcPpcDraftTotal === 'function') {
         recalcPpcDraftTotal();
@@ -13069,6 +13070,7 @@ function initGaAccessGate() {
       const tbody = getEl('opsInputItemsBody');
       if (!tbody) return;
       const baseByKey = { ppn: 0, pph4: 0, pph21: 0, pph15: 0, pph23: 0, pph22: 0 };
+      const rowsByKey = { ppn: [], pph4: [], pph21: [], pph15: [], pph23: [], pph22: [] };
       const hasTagByKey = { ppn: false, pph4: false, pph21: false, pph15: false, pph23: false, pph22: false };
 
       Array.from(tbody.children).forEach(tr => {
@@ -13079,6 +13081,7 @@ function initGaAccessGate() {
         keys.forEach(k => {
           if (baseByKey[k] !== undefined) {
             baseByKey[k] += sub;
+            rowsByKey[k].push(sub);
             hasTagByKey[k] = true;
           }
         });
@@ -13088,6 +13091,7 @@ function initGaAccessGate() {
         opsManualTaxOverrides = {};
       }
 
+      const subTotalForFallback = getOpsDraftSubtotal();
       const st = {};
       let activeTaxSummary = [];
       OPS_TAX_KEYS.forEach(m => {
@@ -13096,9 +13100,14 @@ function initGaAccessGate() {
         let amt = parseRupiahCell(getElVal(m.amtIn, '0'));
         if (!opsManualTaxOverrides[m.key]) {
           if (hasTagByKey[m.key] && pct !== null) {
-            amt = applyTaxRounding(baseByKey[m.key] * (pct / 100));
+            // Pembulatan per baris uraian terlebih dahulu lalu dijumlahkan (831.317,85 -> 831.317 + 132.171,16 -> 132.171 = 963.488)
+            amt = rowsByKey[m.key].reduce((acc, rowSub) => acc + applyTaxRounding(rowSub * (pct / 100)), 0);
           } else if (!hasTagByKey[m.key]) {
-            amt = 0;
+            if (silent === 'ROUNDING_CHANGE' && amt > 0 && pct !== null && subTotalForFallback > 0) {
+              amt = applyTaxRounding(subTotalForFallback * (pct / 100));
+            } else {
+              amt = 0;
+            }
           }
           setElVal(m.amtIn, String(amt));
         }
@@ -13998,7 +14007,7 @@ function initGaAccessGate() {
     function autoCalculatePpcTaxesFromRows() {
       const tbody = getEl('ppcInputItemsBody');
       if (!tbody) return;
-      const base = { ppn: 0, pph21: 0, pph15: 0, pph23: 0, pph22: 0 };
+      const rows = { ppn: [], pph21: [], pph15: [], pph23: [], pph22: [] };
       const hasTag = { ppn: false, pph21: false, pph15: false, pph23: false, pph22: false };
       Array.from(tbody.children).forEach(tr => {
         const qty = Number(tr.querySelector('.ppc-item-qty')?.value || 0);
@@ -14006,17 +14015,18 @@ function initGaAccessGate() {
         const sub = qty * price;
         Array.from(tr.querySelectorAll('.ppc-row-tax-pill[data-active="1"]')).forEach(btn => {
           const k = btn.dataset.taxKey;
-          if (base[k] !== undefined) {
-            base[k] += sub;
+          if (rows[k] !== undefined) {
+            rows[k].push(sub);
             hasTag[k] = true;
           }
         });
       });
-      if (hasTag.ppn) setElVal('ppcPpn11', applyTaxRounding(base.ppn * 0.11));
-      if (hasTag.pph21) setElVal('ppcPph21', applyTaxRounding(base.pph21 * 0.025));
-      if (hasTag.pph15) setElVal('ppcPph15', applyTaxRounding(base.pph15 * 0.015));
-      if (hasTag.pph23) setElVal('ppcPph23', applyTaxRounding(base.pph23 * 0.02));
-      if (hasTag.pph22) setElVal('ppcPph22', applyTaxRounding(base.pph22 * 0.015));
+      const sumRounded = (arr, rate) => arr.reduce((acc, s) => acc + applyTaxRounding(s * rate), 0);
+      if (hasTag.ppn) setElVal('ppcPpn11', sumRounded(rows.ppn, 0.11));
+      if (hasTag.pph21) setElVal('ppcPph21', sumRounded(rows.pph21, 0.025));
+      if (hasTag.pph15) setElVal('ppcPph15', sumRounded(rows.pph15, 0.015));
+      if (hasTag.pph23) setElVal('ppcPph23', sumRounded(rows.pph23, 0.02));
+      if (hasTag.pph22) setElVal('ppcPph22', sumRounded(rows.pph22, 0.015));
     }
 
     function addPpcInputRow(def = {}) {
@@ -24530,10 +24540,15 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         const pctNum = pctMatch ? parseFloat(pctMatch[1].replace(',', '.')) : null;
         const subNumeric = Number(v.subtotal) || 0;
         const roundFnName = (opsTaxRoundingMode === 'ROUNDUP') ? 'ROUNDUP' : ((opsTaxRoundingMode === 'ROUND') ? 'ROUND' : 'ROUNDDOWN');
-        if (pctNum !== null && subNumeric > 0 && Math.abs(Math.abs(tVal) - applyTaxRounding(subNumeric * (pctNum / 100))) <= 1) {
+        const perRowRoundedSum = (v.lines || []).reduce((acc, ln) => acc + applyTaxRounding((Number(ln.lineTotal) || 0) * ((pctNum || 0) / 100)), 0);
+        if (pctNum !== null && subNumeric > 0 && Math.abs(tVal) === applyTaxRounding(subNumeric * (pctNum / 100))) {
           ws.getCell(`G${rTax}`).value = tVal < 0
             ? { formula: `${roundFnName}(-G${subtotalRow}*${pctNum}%,0)` }
             : { formula: `${roundFnName}(G${subtotalRow}*${pctNum}%,0)` };
+        } else if (pctNum !== null && (v.lines || []).length > 1 && Math.abs(tVal) === perRowRoundedSum) {
+          const itemRows = (v.lines || []).map((_, idx) => firstItemRow + idx);
+          const fParts = itemRows.map(rn => tVal < 0 ? `${roundFnName}(-G${rn}*${pctNum}%,0)` : `${roundFnName}(G${rn}*${pctNum}%,0)`);
+          ws.getCell(`G${rTax}`).value = { formula: fParts.join('+') };
         } else {
           ws.getCell(`G${rTax}`).value = tVal;
         }
