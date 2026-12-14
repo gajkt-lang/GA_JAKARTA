@@ -4261,7 +4261,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                       <label class="text-[11px] font-bold text-slate-700">Nomor PPC *</label>
                       <button type="button" onclick="applyNextDocSequence('PPC')" id="ppcNextSeqBtn" title="Klik untuk memakai nomor urut PPC berikutnya" class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 text-[9.5px] font-extrabold">⚡ Next: -</button>
                     </div>
-                    <input type="text" id="ppcNoDoc" oninput="renderPpcDraftPreview()" placeholder="GEL/GA-III/PPC-782/XI/2026" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono font-bold text-slate-900" />
+                    <input type="text" id="ppcNoDoc" oninput="onPpcNoDocInput()" placeholder="GEL/GA-III/PPC-826/XII/2026" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono font-bold text-slate-900" />
                     <div id="ppcSeqHintText" class="text-[10px] text-amber-800 font-bold mt-0.5 truncate"></div>
                   </div>
                   <div>
@@ -11063,6 +11063,12 @@ function initGaAccessGate() {
         (Array.isArray(ppcRecords) ? ppcRecords : []).forEach(r => {
           if (r) scanPpcDoc(r.noDoc);
         });
+        (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : []).forEach(pc => {
+          if (pc) {
+            scanPpcDoc(pc.refNo);
+            scanPpcDoc(pc.desc);
+          }
+        });
 
         const nextNumStr = String(maxNum + 1).padStart(padLen, '0');
         const nextDoc = `${pt}/GA-III/PPC-${nextNumStr}/${rMonth}/${rYear}`;
@@ -11114,52 +11120,102 @@ function initGaAccessGate() {
       return `${pt}/GA/GR-${numStr}/${rMonth}/${rYear}`;
     }
 
+    function normalizePpcDocPrefixAndDate(curDocStr, ptCode, isoDate, fallbackDoc) {
+      const pt = String(ptCode || 'GEL').trim().toUpperCase();
+      const dt = String(isoDate || getTodayIso()).slice(0, 10);
+      const parts = dt.split('-');
+      const rMonth = parts.length === 3 ? (ROMAN_MONTHS[parseInt(parts[1], 10) - 1] || ROMAN_MONTHS[new Date().getMonth()]) : ROMAN_MONTHS[new Date().getMonth()];
+      const rYear = parts.length === 3 ? parts[0] : String(new Date().getFullYear());
+      const parsed = extractNumericSeqFromDoc(curDocStr, 'PPC', true);
+      if (!parsed || !parsed.num) return fallbackDoc;
+      const numStr = String(parsed.num).padStart(Math.max(3, parsed.len), '0');
+      return `${pt}/GA-III/PPC-${numStr}/${rMonth}/${rYear}`;
+    }
+
     function refreshAllDocSequenceHints(options = {}) {
       const skipAutoFill = Boolean(options && options.skipAutoFill);
 
-      // 1. PPC (Berdiri sendiri)
+      // 1. PPC (Berdiri sendiri + sinkron real-time dengan nomor yang sedang diketik)
       const ppcPt = getElVal('ppcPt', 'GEL');
       const ppcDt = getElVal('ppcDate', getTodayIso());
+      const ppcParts = String(ppcDt || getTodayIso()).slice(0, 10).split('-');
+      const ppcRMonth = ppcParts.length === 3 ? (ROMAN_MONTHS[parseInt(ppcParts[1], 10) - 1] || ROMAN_MONTHS[new Date().getMonth()]) : ROMAN_MONTHS[new Date().getMonth()];
+      const ppcRYear = ppcParts.length === 3 ? ppcParts[0] : String(new Date().getFullYear());
+
       const ppcInfo = computeNextDocSequenceInfo('PPC', ppcPt, ppcDt);
+      const curPpcVal = getElVal('ppcNoDoc', '').trim();
+      const curPpcParsed = extractNumericSeqFromDoc(curPpcVal, 'PPC', true);
+
+      let effectivePpcNextNum = ppcInfo.nextNum;
+      let effectivePpcPad = Math.max(3, ppcInfo.nextNumStr.length);
+      if (curPpcParsed && curPpcParsed.num >= effectivePpcNextNum) {
+        effectivePpcNextNum = curPpcParsed.num + 1;
+        effectivePpcPad = Math.max(effectivePpcPad, curPpcParsed.len);
+      }
+      const effectivePpcNextStr = String(effectivePpcNextNum).padStart(effectivePpcPad, '0');
+      const effectivePpcNextDoc = `${ppcPt}/GA-III/PPC-${effectivePpcNextStr}/${ppcRMonth}/${ppcRYear}`;
+
       const ppcBtn = getEl('ppcNextSeqBtn');
       const ppcSheetBtn = getEl('ppcSheetNextSeqBtn');
       const ppcHint = getEl('ppcSeqHintText');
-      if (ppcBtn) ppcBtn.textContent = `⚡ Next: PPC-${ppcInfo.nextNumStr}`;
-      if (ppcSheetBtn) ppcSheetBtn.textContent = `⚡ Next: PPC-${ppcInfo.nextNumStr}`;
+      if (ppcBtn) ppcBtn.textContent = `⚡ Next: PPC-${effectivePpcNextStr}`;
+      if (ppcSheetBtn) ppcSheetBtn.textContent = `⚡ Next: PPC-${effectivePpcNextStr}`;
       if (ppcHint) {
-        ppcHint.textContent = ppcInfo.hasHistory
-          ? `Terakhir tersimpan: ${ppcInfo.lastDoc} → Berikutnya: ${ppcInfo.nextDoc}`
-          : `Nomor awal (${ppcPt}): ${ppcInfo.nextDoc}`;
+        if (curPpcParsed && curPpcParsed.num > ppcInfo.lastNum) {
+          ppcHint.textContent = `Nomor aktif: ${curPpcVal} → Berikutnya: ${effectivePpcNextDoc}`;
+        } else if (ppcInfo.hasHistory) {
+          ppcHint.textContent = `Terakhir tersimpan: ${ppcInfo.lastDoc} → Berikutnya: ${effectivePpcNextDoc}`;
+        } else {
+          ppcHint.textContent = `Nomor awal (${ppcPt}): ${effectivePpcNextDoc}`;
+        }
       }
       if (!skipAutoFill && (typeof activePpcPreviewIdx === 'undefined' || activePpcPreviewIdx < 0)) {
-        const curPpcVal = getElVal('ppcNoDoc', '').trim();
-        const curPpcParsed = extractNumericSeqFromDoc(curPpcVal, 'PPC', true);
         if (!curPpcVal || /PPC-____/.test(curPpcVal) || (curPpcParsed && curPpcParsed.num <= ppcInfo.lastNum)) {
           setElVal('ppcNoDoc', ppcInfo.nextDoc);
+        } else {
+          setElVal('ppcNoDoc', normalizePpcDocPrefixAndDate(curPpcVal, ppcPt, ppcDt, ppcInfo.nextDoc));
         }
       }
 
-      // 2. Ticketing PVR (Sinkron GR dengan Operasional GA)
+      // 2. Ticketing PVR (Sinkron GR dengan Operasional GA + nomor aktif di form)
       const pvrPt = getElVal('pvrPtSelect', 'EPM');
       const pvrDt = getElVal('pvrTglPengajuan', getTodayIso());
+      const pvrParts = String(pvrDt || getTodayIso()).slice(0, 10).split('-');
+      const pvrRMonth = pvrParts.length === 3 ? (ROMAN_MONTHS[parseInt(pvrParts[1], 10) - 1] || ROMAN_MONTHS[new Date().getMonth()]) : ROMAN_MONTHS[new Date().getMonth()];
+      const pvrRYear = pvrParts.length === 3 ? pvrParts[0] : String(new Date().getFullYear());
+
       const pvrInfo = computeNextDocSequenceInfo('PVR', pvrPt, pvrDt);
+      const curPvrVal = getElVal('pvrNoDoc', '').trim();
+      const curPvrParsed = extractNumericSeqFromDoc(curPvrVal, 'GR', true);
+      const curOpsVal = getElVal('opsNoDoc', '').trim();
+      const curOpsParsed = extractNumericSeqFromDoc(curOpsVal, 'GR', true);
+
+      let sharedActivePvrMax = pvrInfo.lastNum;
+      if (curPvrParsed && curPvrParsed.num >= 1630 && !(curPvrParsed.num >= 2024 && curPvrParsed.num <= 2035) && curPvrParsed.num > sharedActivePvrMax) {
+        sharedActivePvrMax = curPvrParsed.num;
+      }
+      if (curOpsParsed && curOpsParsed.num >= 1630 && !(curOpsParsed.num >= 2024 && curOpsParsed.num <= 2035) && curOpsParsed.num > sharedActivePvrMax) {
+        sharedActivePvrMax = curOpsParsed.num;
+      }
+
+      const effectivePvrNextNum = sharedActivePvrMax >= 1630 ? (sharedActivePvrMax + 1) : 1630;
+      const effectivePvrNextStr = String(effectivePvrNextNum).padStart(4, '0');
+      const effectivePvrNextDoc = `${pvrPt}/GA/GR-${effectivePvrNextStr}/${pvrRMonth}/${pvrRYear}`;
+
       const pvrBtn = getEl('pvrNextSeqBtn');
       const pvrSheetBtn = getEl('pvrSheetNextSeqBtn');
       const pvrHint = getEl('pvrSeqHintText');
-      if (pvrBtn) pvrBtn.textContent = `⚡ Next: GR-${pvrInfo.nextNumStr}`;
-      if (pvrSheetBtn) pvrSheetBtn.textContent = `⚡ Next: GR-${pvrInfo.nextNumStr}`;
+      if (pvrBtn) pvrBtn.textContent = `⚡ Next: GR-${effectivePvrNextStr}`;
+      if (pvrSheetBtn) pvrSheetBtn.textContent = `⚡ Next: GR-${effectivePvrNextStr}`;
       if (pvrHint) {
-        pvrHint.textContent = pvrInfo.hasHistory
-          ? `Sinkron Ops GA & Tiketing (${pvrInfo.lastDoc}) → Berikutnya: ${pvrInfo.nextDoc}`
-          : `Nomor awal (${pvrPt}): ${pvrInfo.nextDoc}`;
+        pvrHint.textContent = (pvrInfo.hasHistory || sharedActivePvrMax >= 1630)
+          ? `Sinkron Ops GA & Tiketing (Terakhir: GR-${String(sharedActivePvrMax).padStart(4, '0')}) → Berikutnya: ${effectivePvrNextDoc}`
+          : `Nomor awal (${pvrPt}): ${effectivePvrNextDoc}`;
       }
       if (!skipAutoFill && !editingSubmittedPvrBatchKey) {
-        const curPvrVal = getElVal('pvrNoDoc', '').trim();
-        const curPvrParsed = extractNumericSeqFromDoc(curPvrVal, 'GR', true);
         if (!curPvrVal || /GR-____/.test(curPvrVal) || (curPvrParsed && curPvrParsed.num <= pvrInfo.lastNum)) {
           setElVal('pvrNoDoc', pvrInfo.nextDoc);
         } else {
-          // Pastikan prefix PT dan Bulan/Tahun Romawi selalu sinkron dengan PT & Tanggal Pengajuan aktif
           setElVal('pvrNoDoc', normalizePvrDocPrefixAndDate(curPvrVal, pvrPt, pvrDt, pvrInfo.nextDoc));
         }
         setElText('docPvrNo', getElVal('pvrNoDoc', '').trim() || pvrInfo.nextDoc);
@@ -11169,16 +11225,21 @@ function initGaAccessGate() {
       // 3. Operasional GA PVR (Sinkron GR dengan Ticketing)
       const opsPt = getElVal('opsPt', 'GEL');
       const opsDt = getElVal('opsDate', getTodayIso());
+      const opsParts = String(opsDt || getTodayIso()).slice(0, 10).split('-');
+      const opsRMonth = opsParts.length === 3 ? (ROMAN_MONTHS[parseInt(opsParts[1], 10) - 1] || ROMAN_MONTHS[new Date().getMonth()]) : ROMAN_MONTHS[new Date().getMonth()];
+      const opsRYear = opsParts.length === 3 ? opsParts[0] : String(new Date().getFullYear());
+
       const opsInfo = computeNextDocSequenceInfo('PVR', opsPt, opsDt);
+      const effectiveOpsNextDoc = `${opsPt}/GA/GR-${effectivePvrNextStr}/${opsRMonth}/${opsRYear}`;
       const opsBtn = getEl('opsNextSeqBtn');
       const opsFormBtn = getEl('opsFormNextSeqBtn');
       const opsHint = getEl('opsSeqHintText');
-      if (opsBtn) opsBtn.textContent = `⚡ Next: GR-${opsInfo.nextNumStr}`;
-      if (opsFormBtn) opsFormBtn.textContent = `⚡ Next: GR-${opsInfo.nextNumStr}`;
+      if (opsBtn) opsBtn.textContent = `⚡ Next: GR-${effectivePvrNextStr}`;
+      if (opsFormBtn) opsFormBtn.textContent = `⚡ Next: GR-${effectivePvrNextStr}`;
       if (opsHint) {
-        opsHint.textContent = opsInfo.hasHistory
-          ? `Sinkron Tiketing & Ops GA (${opsInfo.lastDoc}) → Berikutnya: ${opsInfo.nextDoc}`
-          : `Nomor awal (${opsPt}): ${opsInfo.nextDoc}`;
+        opsHint.textContent = (opsInfo.hasHistory || sharedActivePvrMax >= 1630)
+          ? `Sinkron Tiketing & Ops GA (Terakhir: GR-${String(sharedActivePvrMax).padStart(4, '0')}) → Berikutnya: ${effectiveOpsNextDoc}`
+          : `Nomor awal (${opsPt}): ${effectiveOpsNextDoc}`;
       }
       const isEditingOps = Boolean(getElVal('editingOpsId', '').trim());
       if (!skipAutoFill && !isEditingOps && (typeof activeOpsPvrPreviewIdx === 'undefined' || activeOpsPvrPreviewIdx < 0)) {
@@ -11195,20 +11256,60 @@ function initGaAccessGate() {
 
     function applyNextDocSequence(kind) {
       if (kind === 'PPC') {
-        const info = computeNextDocSequenceInfo('PPC', getElVal('ppcPt', 'GEL'), getElVal('ppcDate', getTodayIso()));
-        setElVal('ppcNoDoc', info.nextDoc);
+        const pt = getElVal('ppcPt', 'GEL') || 'GEL';
+        const dt = getElVal('ppcDate', getTodayIso());
+        const info = computeNextDocSequenceInfo('PPC', pt, dt);
+        const curParsed = extractNumericSeqFromDoc(getElVal('ppcNoDoc', '').trim(), 'PPC', true);
+        let nextNum = info.nextNum;
+        let padLen = Math.max(3, info.nextNumStr.length);
+        if (curParsed && curParsed.num >= nextNum) {
+          nextNum = curParsed.num + 1;
+          padLen = Math.max(padLen, curParsed.len);
+        }
+        const parts = String(dt).slice(0, 10).split('-');
+        const rMonth = parts.length === 3 ? (ROMAN_MONTHS[parseInt(parts[1], 10) - 1] || ROMAN_MONTHS[new Date().getMonth()]) : ROMAN_MONTHS[new Date().getMonth()];
+        const rYear = parts.length === 3 ? parts[0] : String(new Date().getFullYear());
+        const nextDoc = `${pt}/GA-III/PPC-${String(nextNum).padStart(padLen, '0')}/${rMonth}/${rYear}`;
+        setElVal('ppcNoDoc', nextDoc);
         renderPpcDraftPreview();
-        showToast(`✓ Nomor PPC berikutnya diterapkan: ${info.nextDoc}`, 'success');
+        refreshAllDocSequenceHints({ skipAutoFill: true });
+        showToast(`✓ Nomor PPC berikutnya diterapkan: ${nextDoc}`, 'success');
       } else if (kind === 'PVR') {
-        const info = computeNextDocSequenceInfo('PVR', getElVal('pvrPtSelect', 'EPM'), getElVal('pvrTglPengajuan', getTodayIso()));
-        setElVal('pvrNoDoc', info.nextDoc);
+        const pt = getElVal('pvrPtSelect', 'EPM') || 'EPM';
+        const dt = getElVal('pvrTglPengajuan', getTodayIso());
+        const info = computeNextDocSequenceInfo('PVR', pt, dt);
+        const c1 = extractNumericSeqFromDoc(getElVal('pvrNoDoc', '').trim(), 'GR', true);
+        const c2 = extractNumericSeqFromDoc(getElVal('opsNoDoc', '').trim(), 'GR', true);
+        let maxN = info.lastNum;
+        if (c1 && c1.num >= 1630 && !(c1.num >= 2024 && c1.num <= 2035) && c1.num > maxN) maxN = c1.num;
+        if (c2 && c2.num >= 1630 && !(c2.num >= 2024 && c2.num <= 2035) && c2.num > maxN) maxN = c2.num;
+        const nextNum = maxN >= 1630 ? (maxN + 1) : 1630;
+        const parts = String(dt).slice(0, 10).split('-');
+        const rMonth = parts.length === 3 ? (ROMAN_MONTHS[parseInt(parts[1], 10) - 1] || ROMAN_MONTHS[new Date().getMonth()]) : ROMAN_MONTHS[new Date().getMonth()];
+        const rYear = parts.length === 3 ? parts[0] : String(new Date().getFullYear());
+        const nextDoc = `${pt}/GA/GR-${String(nextNum).padStart(4, '0')}/${rMonth}/${rYear}`;
+        setElVal('pvrNoDoc', nextDoc);
         syncPvrMetaInputs();
-        showToast(`✓ Nomor PVR berikutnya diterapkan: ${info.nextDoc}`, 'success');
+        refreshAllDocSequenceHints({ skipAutoFill: true });
+        showToast(`✓ Nomor PVR berikutnya diterapkan: ${nextDoc}`, 'success');
       } else if (kind === 'OPS_PVR') {
-        const info = computeNextDocSequenceInfo('PVR', getElVal('opsPt', 'GEL'), getElVal('opsDate', getTodayIso()));
-        setElVal('opsNoDoc', info.nextDoc);
-        setElText('opsDocNoDisplay', info.nextDoc);
-        showToast(`✓ Nomor PVR Operasional berikutnya diterapkan: ${info.nextDoc}`, 'success');
+        const pt = getElVal('opsPt', 'GEL') || 'GEL';
+        const dt = getElVal('opsDate', getTodayIso());
+        const info = computeNextDocSequenceInfo('PVR', pt, dt);
+        const c1 = extractNumericSeqFromDoc(getElVal('pvrNoDoc', '').trim(), 'GR', true);
+        const c2 = extractNumericSeqFromDoc(getElVal('opsNoDoc', '').trim(), 'GR', true);
+        let maxN = info.lastNum;
+        if (c1 && c1.num >= 1630 && !(c1.num >= 2024 && c1.num <= 2035) && c1.num > maxN) maxN = c1.num;
+        if (c2 && c2.num >= 1630 && !(c2.num >= 2024 && c2.num <= 2035) && c2.num > maxN) maxN = c2.num;
+        const nextNum = maxN >= 1630 ? (maxN + 1) : 1630;
+        const parts = String(dt).slice(0, 10).split('-');
+        const rMonth = parts.length === 3 ? (ROMAN_MONTHS[parseInt(parts[1], 10) - 1] || ROMAN_MONTHS[new Date().getMonth()]) : ROMAN_MONTHS[new Date().getMonth()];
+        const rYear = parts.length === 3 ? parts[0] : String(new Date().getFullYear());
+        const nextDoc = `${pt}/GA/GR-${String(nextNum).padStart(4, '0')}/${rMonth}/${rYear}`;
+        setElVal('opsNoDoc', nextDoc);
+        setElText('opsDocNoDisplay', nextDoc);
+        refreshAllDocSequenceHints({ skipAutoFill: true });
+        showToast(`✓ Nomor PVR Operasional berikutnya diterapkan: ${nextDoc}`, 'success');
       }
     }
 
@@ -12274,6 +12375,11 @@ function initGaAccessGate() {
     function onTicketingPvrSheetNoEdit() {
       const sheetVal = (getEl('docPvrNo')?.textContent || '').trim().toUpperCase();
       if (sheetVal) setElVal('pvrNoDoc', sheetVal);
+      refreshAllDocSequenceHints({ skipAutoFill: true });
+    }
+
+    function onPpcNoDocInput() {
+      renderPpcDraftPreview();
       refreshAllDocSequenceHints({ skipAutoFill: true });
     }
 
@@ -13450,9 +13556,15 @@ function initGaAccessGate() {
       setElText('ppcHeaderTitle', `PPC (Permintaan Pembayaran Cash) — ${selPt}`);
       const fDt = getElVal('ppcDate', getTodayIso());
       const nextPpc = computeNextDocSequenceInfo('PPC', selPt, fDt);
-      setElVal('ppcNoDoc', nextPpc.nextDoc);
+      const curPpcVal = getElVal('ppcNoDoc', '').trim();
+      const curPpcParsed = extractNumericSeqFromDoc(curPpcVal, 'PPC', true);
+      if (!curPpcVal || /PPC-____/.test(curPpcVal) || (curPpcParsed && curPpcParsed.num <= nextPpc.lastNum)) {
+        setElVal('ppcNoDoc', nextPpc.nextDoc);
+      } else {
+        setElVal('ppcNoDoc', normalizePpcDocPrefixAndDate(curPpcVal, selPt, fDt, nextPpc.nextDoc));
+      }
       activePpcPreviewIdx = -1;
-      refreshAllDocSequenceHints();
+      refreshAllDocSequenceHints({ skipAutoFill: true });
       const isGel = (getElVal('ppcPt', 'GEL') || 'GEL').toUpperCase() === 'GEL';
       const pcSel = getEl('ppcPettyCashAccount');
       if (pcSel) {
