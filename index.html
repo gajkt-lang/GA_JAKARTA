@@ -4247,7 +4247,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                 </div>
               </div>
 
-              <form id="ppcForm" novalidate onsubmit="handleSavePpc(event)" class="p-4 sm:p-5 space-y-3.5">
+              <form id="ppcForm" action="javascript:void(0)" novalidate onsubmit="return handleSavePpc(event)" class="p-4 sm:p-5 space-y-3.5">
                 <input type="hidden" id="editingPpcId" value="" />
                 <div id="ppcCreateModeBanner" class="p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-blue-950 font-bold">
                   <span class="min-w-0 flex-1">🆕 <b>Mode Buat PPC Baru (Kosong)</b> — Isi pengajuan cash lalu klik <b>Simpan PPC Baru</b>. Setelah simpan, isi form &amp; PPC otomatis kosong kembali.</span>
@@ -4455,11 +4455,12 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                   <textarea id="ppcCatatan" rows="2" oninput="onPpcCatatanManualInput()" placeholder="Otomatis terisi rangkuman dari Keterangan pengajuan (bisa diedit manual)..." class="w-full p-2.5 text-xs border border-slate-300 rounded-xl bg-white font-medium"></textarea>
                 </div>
 
+                <div id="ppcActionFeedbackBanner" class="hidden p-2.5 rounded-xl border text-[11px] font-extrabold"></div>
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
                   <span id="ppcFormStatusNote" class="text-[10.5px] font-bold text-slate-600">Mode Buat Baru: setelah disimpan, form &amp; lembar PPC otomatis kosong.</span>
                   <div class="flex items-center gap-2">
                     <button type="button" onclick="resetPpcForm(true)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">🆕 Kosongkan / Baru</button>
-                    <button type="submit" id="btnSubmitPpc" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow">
+                    <button type="button" id="btnSubmitPpc" onclick="handleSavePpc(event)" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow">
                       ✓ Simpan PPC Baru
                     </button>
                   </div>
@@ -10557,7 +10558,8 @@ function initGaAccessGate() {
         rabRecords.push(obj);
       }
 
-      saveStorage();
+      saveStorage(true);
+      if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true);
       initRabYearSelector();
       setElVal('rabFilterYear', tahun);
       setElVal('rabFilterMonth', bulan);
@@ -10565,6 +10567,7 @@ function initGaAccessGate() {
       resetRabForm();
       switchRabSubTab('rekap');
       renderRabViews();
+      updateDashboard();
       populateTicketingRabDropdown();
       populateOpsRabDropdown();
       showToast(`Pos RAB ${budgetId} (${bulan} ${tahun}) berhasil disimpan!`, 'success');
@@ -13669,6 +13672,7 @@ function initGaAccessGate() {
         try { if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true); } catch (err) {}
         try { renderOpsGelTable(); } catch (err) {}
         try { renderRabViews(); } catch (err) {}
+        try { updateDashboard(); } catch (err) {}
         try { populateOpsRabDropdown(); } catch (err) {}
         try { resetOpsGelForm(false); } catch (err) {}
         try { refreshAllDocSequenceHints(); } catch (err) {}
@@ -14040,7 +14044,7 @@ function initGaAccessGate() {
       const hasTag = { ppn: false, pph21: false, pph15: false, pph23: false, pph22: false };
       Array.from(tbody.children).forEach(tr => {
         const qty = Number(tr.querySelector('.ppc-item-qty')?.value || 0);
-        const price = Number(tr.querySelector('.ppc-item-price')?.value || 0);
+        const price = parseRupiahCell(tr.querySelector('.ppc-item-price')?.value || 0);
         const sub = qty * price;
         Array.from(tr.querySelectorAll('.ppc-row-tax-pill[data-active="1"]')).forEach(btn => {
           const k = btn.dataset.taxKey;
@@ -14262,116 +14266,155 @@ function initGaAccessGate() {
       }
     }
 
+    function showPpcActionFeedback(msg, tone = 'success') {
+      const box = getEl('ppcActionFeedbackBanner');
+      if (!box) return;
+      box.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-amber-50', 'border-amber-300', 'text-amber-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900');
+      if (tone === 'warning') {
+        box.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-900');
+      } else if (tone === 'error') {
+        box.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+      } else {
+        box.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+      }
+      box.textContent = msg;
+    }
+
     function handleSavePpc(e) {
       if (e && typeof e.preventDefault === 'function') e.preventDefault();
-      const applicant = getElVal('ppcApplicant', '').trim();
-      const rekNo = getElVal('ppcRekNo', '').trim();
-      const rekName = getElVal('ppcRekName', '').trim().toUpperCase();
-      const rekBank = getElVal('ppcRekBank', '').trim().toUpperCase();
-      if (!applicant || !rekNo || !rekName || !rekBank) {
-        showToast('Lengkapi Nama Pengaju, No. Rekening, Atas Nama (A/N), dan Nama Bank PPC terlebih dahulu.', 'warning');
-        return;
-      }
-      const tbody = getEl('ppcInputItemsBody');
-      const items = [];
-      let subtotal = 0;
-      if (tbody) {
-        Array.from(tbody.children).forEach(tr => {
-          const desc = tr.querySelector('.ppc-item-desc')?.value?.trim();
-          const qty = Number(tr.querySelector('.ppc-item-qty')?.value || 1);
-          const price = Number(tr.querySelector('.ppc-item-price')?.value || 0);
-          if (desc) {
-            const sub = qty * price;
-            subtotal += sub;
-            items.push({ desc, qty, price, subtotal: sub });
-          }
-        });
-      }
-      if (!items.length) {
-        showToast('Isi minimal 1 item rincian pengajuan PPC.', 'warning');
-        return;
-      }
-      const totals = computePpcTotals(
-        subtotal,
-        getElVal('ppcAdminFee', 0),
-        getElVal('ppcPpn11', 0),
-        getElVal('ppcPph21', 0),
-        getElVal('ppcPph15', 0),
-        getElVal('ppcPph23', 0),
-        getElVal('ppcPph22', 0)
-      );
-      const pt = (getElVal('ppcPt', 'GEL') || 'GEL').toUpperCase();
-      const dt = getElVal('ppcDate', getTodayIso());
-      const dueDt = getElVal('ppcDueDate', dt);
-      const parts = dt.split('-');
-      const rMonth = parts.length === 3 ? ROMAN_MONTHS[parseInt(parts[1], 10) - 1] : ROMAN_MONTHS[new Date().getMonth()];
-      const rYear = parts.length === 3 ? parts[0] : new Date().getFullYear();
-      const rawNoDoc = getElVal('ppcNoDoc', '').trim().toUpperCase();
-      const noDoc = /^\d+$/.test(rawNoDoc)
-        ? `${pt}/GA-III/PPC-${rawNoDoc.padStart(3, '0')}/${rMonth}/${rYear}`
-        : (rawNoDoc || computeNextDocSequenceInfo('PPC', pt, dt).nextDoc);
+      try {
+        const applicant = getElVal('ppcApplicant', '').trim() || getElVal('ppcMaker', '').trim();
+        const rekNo = getElVal('ppcRekNo', '').trim();
+        const rekName = getElVal('ppcRekName', '').trim().toUpperCase();
+        const rekBank = getElVal('ppcRekBank', '').trim().toUpperCase();
+        const missingPpc = [];
+        if (!applicant) missingPpc.push('Dari (Nama Pengaju)');
+        if (!rekNo) missingPpc.push('No. Rekening Tujuan');
+        if (!rekName) missingPpc.push('Rekening Atas Nama (A/N)');
+        if (!rekBank) missingPpc.push('Nama Bank Tujuan');
+        if (missingPpc.length) {
+          const warnMsg = `⚠️ Belum tersimpan — Lengkapi kolom wajib PPC: ${missingPpc.join(', ')}.`;
+          showPpcActionFeedback(warnMsg, 'warning');
+          showToast(warnMsg, 'warning');
+          return false;
+        }
+        const tbody = getEl('ppcInputItemsBody');
+        const items = [];
+        let subtotal = 0;
+        if (tbody) {
+          Array.from(tbody.children).forEach(tr => {
+            const desc = tr.querySelector('.ppc-item-desc')?.value?.trim() || '';
+            const qty = Math.max(1, Number(tr.querySelector('.ppc-item-qty')?.value || 1) || 1);
+            const price = parseRupiahCell(tr.querySelector('.ppc-item-price')?.value || 0);
+            if (desc || price > 0) {
+              const finalDesc = desc || getElVal('ppcCatatan', '').trim() || 'Pengajuan Pembayaran Cash';
+              const sub = qty * price;
+              subtotal += sub;
+              items.push({ desc: finalDesc, qty, price, subtotal: sub });
+            }
+          });
+        }
+        if (!items.length) {
+          const warnItemMsg = '⚠️ Belum tersimpan — Isi minimal 1 Keterangan Pengajuan & Harga pada tabel rincian PPC.';
+          showPpcActionFeedback(warnItemMsg, 'warning');
+          showToast(warnItemMsg, 'warning');
+          return false;
+        }
+        const totals = computePpcTotals(
+          subtotal,
+          parseRupiahCell(getElVal('ppcAdminFee', 0)),
+          parseRupiahCell(getElVal('ppcPpn11', 0)),
+          parseRupiahCell(getElVal('ppcPph21', 0)),
+          parseRupiahCell(getElVal('ppcPph15', 0)),
+          parseRupiahCell(getElVal('ppcPph23', 0)),
+          parseRupiahCell(getElVal('ppcPph22', 0))
+        );
+        const pt = (getElVal('ppcPt', 'GEL') || 'GEL').toUpperCase();
+        const dt = getElVal('ppcDate', getTodayIso());
+        const dueDt = getElVal('ppcDueDate', dt);
+        const parts = dt.split('-');
+        const rMonth = parts.length === 3 ? ROMAN_MONTHS[parseInt(parts[1], 10) - 1] : ROMAN_MONTHS[new Date().getMonth()];
+        const rYear = parts.length === 3 ? parts[0] : new Date().getFullYear();
+        const rawNoDoc = getElVal('ppcNoDoc', '').trim().toUpperCase();
+        const noDoc = /^\d+$/.test(rawNoDoc)
+          ? `${pt}/GA-III/PPC-${rawNoDoc.padStart(3, '0')}/${rMonth}/${rYear}`
+          : (rawNoDoc || computeNextDocSequenceInfo('PPC', pt, dt).nextDoc);
 
-      const editPpcId = getElVal('editingPpcId', '').trim();
-      const existingPpcIdx = editPpcId ? ppcRecords.findIndex(x => x && x.id === editPpcId) : -1;
-      const existingPpcRec = existingPpcIdx >= 0 ? ppcRecords[existingPpcIdx] : null;
+        const editPpcId = getElVal('editingPpcId', '').trim();
+        const existingPpcIdx = editPpcId ? ppcRecords.findIndex(x => x && x.id === editPpcId) : -1;
+        const existingPpcRec = existingPpcIdx >= 0 ? ppcRecords[existingPpcIdx] : null;
 
-      recordBankAccountToBook(rekNo, rekName, rekBank, true);
-      const ppcPayload = {
-        id: existingPpcRec ? existingPpcRec.id : ('PPC-' + Date.now()),
-        pt,
-        noDoc,
-        date: dt,
-        dueDate: dueDt,
-        applicant,
-        dept: 'General Affair',
-        rekNo,
-        rekName,
-        rekBank,
-        adminFee: totals.adm,
-        ppn11: totals.ppn,
-        pph21: totals.p21,
-        pph15: totals.p15,
-        pph23: totals.p23,
-        pph22: totals.p22,
-        subtotal: totals.sub,
-        total: totals.grandTotal,
-        items,
-        catatan: getElVal('ppcCatatan', '').trim() || items.map((it, idx) => items.length > 1 ? `${idx + 1}. ${it.desc}` : it.desc).join('; '),
-        maker: getElVal('ppcMaker', applicant).trim() || applicant,
-        reviewer: getElVal('ppcReviewer', 'Eunike').trim() || 'Eunike',
-        approver: getElVal('ppcApprover', 'Tony').trim() || 'Tony',
-        makerSign: ppcDraftSignatures.maker || (existingPpcRec?.makerSign || ''),
-        reviewerSign: ppcDraftSignatures.reviewer || (existingPpcRec?.reviewerSign || ''),
-        approverSign: ppcDraftSignatures.approver || (existingPpcRec?.approverSign || ''),
-        statusBayar: existingPpcRec?.statusBayar || 'UNPAID',
-        paidDate: existingPpcRec?.paidDate || '',
-        pettyCashAccount: pt === 'GEL' ? (getElVal('ppcPettyCashAccount', existingPpcRec?.pettyCashAccount || 'NONE') || 'NONE') : 'NONE',
-        adminNote: totals.adm > 0 ? `Biaya Admin Transfer Beda Bank: ${formatRupiah(totals.adm)}` : '',
-        _updatedAt: Date.now()
-      };
+        try { recordBankAccountToBook(rekNo, rekName, rekBank, true); } catch (err) {}
+        const ppcPayload = {
+          id: existingPpcRec ? existingPpcRec.id : ('PPC-' + Date.now()),
+          pt,
+          noDoc,
+          date: dt,
+          dueDate: dueDt,
+          applicant,
+          dept: 'General Affair',
+          rekNo,
+          rekName,
+          rekBank,
+          adminFee: totals.adm,
+          ppn11: totals.ppn,
+          pph21: totals.p21,
+          pph15: totals.p15,
+          pph23: totals.p23,
+          pph22: totals.p22,
+          subtotal: totals.sub,
+          total: totals.grandTotal,
+          items,
+          catatan: getElVal('ppcCatatan', '').trim() || items.map((it, idx) => items.length > 1 ? `${idx + 1}. ${it.desc}` : it.desc).join('; '),
+          maker: getElVal('ppcMaker', applicant).trim() || applicant,
+          reviewer: getElVal('ppcReviewer', 'Eunike').trim() || 'Eunike',
+          approver: getElVal('ppcApprover', 'Tony').trim() || 'Tony',
+          makerSign: ppcDraftSignatures.maker || (existingPpcRec?.makerSign || ''),
+          reviewerSign: ppcDraftSignatures.reviewer || (existingPpcRec?.reviewerSign || ''),
+          approverSign: ppcDraftSignatures.approver || (existingPpcRec?.approverSign || ''),
+          statusBayar: existingPpcRec?.statusBayar || 'UNPAID',
+          paidDate: existingPpcRec?.paidDate || '',
+          pettyCashAccount: pt === 'GEL' ? (getElVal('ppcPettyCashAccount', existingPpcRec?.pettyCashAccount || 'NONE') || 'NONE') : 'NONE',
+          adminNote: totals.adm > 0 ? `Biaya Admin Transfer Beda Bank: ${formatRupiah(totals.adm)}` : '',
+          _updatedAt: Date.now()
+        };
 
-      if (existingPpcIdx >= 0) {
-        ppcRecords[existingPpcIdx] = ppcPayload;
-      } else {
-        ppcRecords.unshift(ppcPayload);
+        if (existingPpcIdx >= 0) {
+          ppcRecords[existingPpcIdx] = ppcPayload;
+        } else {
+          ppcRecords.unshift(ppcPayload);
+        }
+
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dt)) {
+          initPpcPeriodFilters();
+          setElVal('ppcFilterYear', dt.slice(0, 4));
+          setElVal('ppcFilterMonth', dt.slice(5, 7));
+          setElVal('ppcFilterPt', 'ALL');
+        }
+        try { syncPpcRecordToPettyCashLedger(ppcPayload); } catch (err) {}
+        try { saveStorage(true); } catch (err) {}
+        try { if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true); } catch (err) {}
+        activePpcPreviewIdx = -1;
+        try { resetPpcForm(false); } catch (err) {}
+        try { renderPpcTable(); } catch (err) {}
+        try { renderPettyCashLedger(); } catch (err) {}
+        try { renderRabViews(); } catch (err) {}
+        try { updateDashboard(); } catch (err) {}
+        try { refreshAllDocSequenceHints(); } catch (err) {}
+
+        const okMsg = existingPpcIdx >= 0
+          ? `✅ PERUBAHAN PPC (${noDoc} • ${formatRupiah(ppcPayload.total)}) SUDAH TERSIMPAN & TEREKAP DI TABEL BAWAH!`
+          : `✅ PPC BARU (${noDoc} • ${formatRupiah(ppcPayload.total)}) SUDAH TERSIMPAN & TEREKAP DI TABEL BAWAH!`;
+        showPpcActionFeedback(okMsg, 'success');
+        showToast(okMsg, 'success');
+        getEl('ppcTableBody')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (err) {
+        console.error('handleSavePpc error:', err);
+        const errMsg = `❌ Gagal menyimpan PPC: ${err && err.message ? err.message : err}`;
+        showPpcActionFeedback(errMsg, 'error');
+        showToast(errMsg, 'error');
       }
-
-      if (/^\d{4}-\d{2}-\d{2}$/.test(dt)) {
-        initPpcPeriodFilters();
-        setElVal('ppcFilterYear', dt.slice(0, 4));
-        setElVal('ppcFilterMonth', dt.slice(5, 7));
-      }
-      syncPpcRecordToPettyCashLedger(ppcPayload);
-      saveStorage();
-      activePpcPreviewIdx = -1;
-      resetPpcForm(false);
-      renderPpcTable(); renderPettyCashLedger();
-      showToast(
-        existingPpcIdx >= 0
-          ? `✓ Perubahan PPC (${noDoc}) berhasil disimpan! Isi PPC otomatis dikosongkan & kembali ke Mode Buat Baru.`
-          : `✓ PPC Baru (${noDoc}) berhasil disimpan! Isi PPC otomatis dikosongkan & siap untuk buka baru.`,
-        'success'
-      );
+      return false;
     }
 
     function loadSamplePpc() {
@@ -14798,10 +14841,13 @@ function initGaAccessGate() {
         moSel.value = curMo;
         moSel.dataset.initialized = '1';
       }
-      if (ptSel && ptSel.options.length <= 1) {
+      if (ptSel) {
+        const prevPt = ptSel.value || 'ALL';
+        const ptKeys = Array.from(new Set([...Object.keys(PT_FULL_INFO), ...(ppcRecords || []).map(x => String(x?.pt || '').toUpperCase()).filter(Boolean)]));
         ptSel.innerHTML = ['<option value="ALL">Semua PT</option>']
-          .concat(Object.keys(PT_FULL_INFO).map(code => `<option value="${code}">${code}</option>`))
+          .concat(ptKeys.map(code => `<option value="${code}">${code}</option>`))
           .join('');
+        ptSel.value = ptKeys.includes(prevPt) ? prevPt : 'ALL';
       }
     }
 
@@ -15890,9 +15936,12 @@ function initGaAccessGate() {
         photo: currentStnkPhotoData || '',
         _updatedAt: Date.now()
       });
-      saveStorage();
+      saveStorage(true);
+      if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true);
       resetStnkForm();
       renderStnkTable();
+      renderRabViews();
+      updateDashboard();
       showToast('Data STNK / KIR / Standarisasi berhasil disimpan.', 'success');
     }
 
@@ -16081,9 +16130,11 @@ function initGaAccessGate() {
         ...currentSewaAttachments,
         _updatedAt: Date.now()
       });
-      saveStorage();
+      saveStorage(true);
+      if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true);
       resetSewaLvForm();
       renderSewaLvTable();
+      updateDashboard();
       showToast('Data PO Sewa, Kontrak & Lampiran berhasil disimpan!', 'success');
     }
 
@@ -16207,8 +16258,10 @@ function initGaAccessGate() {
       if (getEl('psEntitasPt') && PT_FULL_INFO[ident.ptCode]) getEl('psEntitasPt').value = ident.ptCode;
       if (getEl('psPic')) getEl('psPic').value = ident.picDisplay;
       if (getEl('psLokasi')) getEl('psLokasi').value = ident.originUnit;
-      saveStorage();
+      saveStorage(true);
+      if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true);
       renderPengajuanSewaTable();
+      updateDashboard();
       showToast('Pengajuan sewa berhasil disimpan & terkirim ke GA HO!', 'success');
     }
 
@@ -16436,8 +16489,10 @@ function initGaAccessGate() {
       if (getEl('gpEntitasPt') && PT_FULL_INFO[gpIdent.ptCode]) getEl('gpEntitasPt').value = gpIdent.ptCode;
       if (getEl('gpUserSite')) getEl('gpUserSite').value = gpIdent.originUnit.toUpperCase();
 
-      saveStorage();
+      saveStorage(true);
+      if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true);
       renderPerubahanPoTable();
+      updateDashboard();
       showToast('Perubahan / Ganti PO beserta lampiran PO & Kontrak Lama/Baru tersimpan!', 'success');
     }
 
@@ -16996,9 +17051,11 @@ function initGaAccessGate() {
         }
       });
 
-      saveStorage();
+      saveStorage(true);
+      if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true);
       renderKartuAksesHistory();
       renderKartuAksesDatabaseTable();
+      updateDashboard();
       showToast('Pengajuan Kartu Akses Gedung Artha Graha berhasil disimpan & siap dicetak!', 'success');
     }
 
@@ -17695,7 +17752,8 @@ function initGaAccessGate() {
 
       fasilitasRecords.unshift(newRec);
       currentFasFormKtpPhoto = '';
-      saveStorage();
+      saveStorage(true);
+      if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true);
       getEl('fasilitasForm')?.reset();
       setElText('fasFormKtpStatus', 'Belum ada');
       setElVal('fasKantor', resolveLoggedInCreatorIdentity().originUnit || 'PT GEL - HEAD OFFICE');
@@ -20367,9 +20425,11 @@ function initGaAccessGate() {
           showToast(`Data ${item.pt} (${item.nama}) tersimpan ke Rekap & PVR!`, 'success');
         }
       }
-      saveStorage();
+      saveStorage(true);
+      if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true);
       renderRekapTable();
       renderRabViews();
+      updateDashboard();
       populateTicketingRabDropdown();
       populatePvrRabDropdown();
       renderPvrPreview(true);
@@ -26937,8 +26997,10 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         _updatedAt: Date.now()
       };
       ticketingRequests.unshift(reqObj);
-      saveStorage();
+      saveStorage(true);
+      if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true);
       renderTicketingRequestTable();
+      updateDashboard();
       resetTicketingRequestForm();
       showToast(`Permintaan Tiket (${participants.length} orang) berhasil dikirim & scan KTP tersimpan!`, 'success');
     }
