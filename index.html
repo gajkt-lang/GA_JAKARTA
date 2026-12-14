@@ -790,6 +790,42 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
 .max-h-\[340px\]{max-height:340px;}
 .max-h-\[380px\]{max-height:380px;}
 
+
+.max-h-\[360px\]{max-height:360px;}
+.min-w-\[150px\]{min-width:150px;}
+.min-w-\[200px\]{min-width:200px;}
+.disabled\:opacity-50:disabled{opacity:0.5;}
+.disabled\:opacity-60:disabled{opacity:0.6;}
+.bg-transparent{background-color:transparent;}
+.bg-white\/80{background-color:rgba(255,255,255,0.8);}
+.bg-amber-300{background-color:#fcd34d;}
+.bg-emerald-950\/60{background-color:rgba(2,44,34,0.6);}
+.bg-rose-950\/60{background-color:rgba(76,5,25,0.6);}
+.bg-slate-950\/80{background-color:rgba(2,6,23,0.8);}
+.border-blue-500{border-color:#3b82f6;}
+.border-amber-400\/30{border-color:rgba(251,191,36,0.3);}
+.border-emerald-300\/80{border-color:rgba(110,231,183,0.8);}
+.focus\:ring-emerald-500:focus{--tw-ring-color:#10b981;}
+.h-2{height:0.5rem;}
+.w-6{width:1.5rem;}
+.pb-4{padding-bottom:1rem;}
+.right-2\.5{right:0.625rem;}
+.ring-amber-400\/80{--tw-ring-color:rgba(251,191,36,0.8);}
+.ring-offset-1{box-shadow:0 0 0 1px #fff,0 0 0 3px var(--tw-ring-color,#3b82f6);}
+.select-none{user-select:none;}
+.tracking-\[0\.18em\]{letter-spacing:0.18em;}
+.hover\:bg-amber-100\/80:hover{background-color:rgba(254,243,199,0.8);}
+.hover\:bg-amber-50\/40:hover{background-color:rgba(255,251,235,0.4);}
+.hover\:bg-amber-50\/50:hover{background-color:rgba(255,251,235,0.5);}
+.hover\:bg-blue-50\/50:hover{background-color:rgba(239,246,255,0.5);}
+.hover\:bg-teal-100:hover{background-color:#ccfbf1;}
+.hover\:text-rose-700:hover{color:#be123c;}
+@media (min-width:1024px){
+  .lg\:flex-row{flex-direction:row;}
+  .lg\:items-center{align-items:center;}
+  .lg\:justify-between{justify-content:space-between;}
+}
+
 </style>
 <script>
     window.loginGateMode = window.loginGateMode || 'SITE';
@@ -1172,8 +1208,9 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
       margin-bottom: 5px !important;
     }
     .pvr-fit-1page-a4 #pvrKopHeader img,
-    .pvr-fit-1page-a4 #opsGelKopContainer img {
-      max-height: 42px !important;
+    .pvr-fit-1page-a4 #opsGelKopContainer img,
+    .pvr-fit-1page-a4 #ppcKopContainer img {
+      max-height: 58px !important;
     }
     .pvr-fit-1page-a4 .text-center.mb-4 {
       margin-bottom: 5px !important;
@@ -1234,8 +1271,9 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
       margin-bottom: 5px !important;
     }
     .pvr-compact-a4 #pvrKopHeader img,
-    .pvr-compact-a4 #opsGelKopContainer img {
-      max-height: 38px !important;
+    .pvr-compact-a4 #opsGelKopContainer img,
+    .pvr-compact-a4 #ppcKopContainer img {
+      max-height: 50px !important;
     }
     .pvr-compact-a4 .text-center.mb-4 {
       margin-bottom: 5px !important;
@@ -1289,8 +1327,9 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
       margin-bottom: 3px !important;
     }
     .pvr-ultra-compact-a4 #pvrKopHeader img,
-    .pvr-ultra-compact-a4 #opsGelKopContainer img {
-      max-height: 32px !important;
+    .pvr-ultra-compact-a4 #opsGelKopContainer img,
+    .pvr-ultra-compact-a4 #ppcKopContainer img {
+      max-height: 42px !important;
     }
     .pvr-ultra-compact-a4 .text-center.mb-4 {
       margin-bottom: 3px !important;
@@ -4272,12 +4311,12 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                     </div>
                   </div>
 
-                  <div class="overflow-x-auto max-h-60 overflow-y-auto border border-slate-200 rounded-xl bg-white">
+                  <div class="overflow-x-auto max-h-[360px] overflow-y-auto border border-slate-200 rounded-xl bg-white">
                     <table class="w-full text-left border-collapse text-xs">
-                      <thead class="bg-slate-100 text-slate-700 font-extrabold sticky top-0">
+                      <thead class="bg-slate-100 text-slate-700 font-extrabold sticky top-0 z-10">
                         <tr>
                           <th class="py-2 px-2 w-8 text-center">No.</th>
-                          <th class="py-2 px-2">Keterangan Pengajuan *</th>
+                          <th class="py-2 px-2 min-w-[230px]">Keterangan Pengajuan * <span class="text-[9.5px] font-semibold text-amber-800">(Bisa ditarik lebar/tinggi)</span></th>
                           <th class="py-2 px-2 w-16 text-center">Qty *</th>
                           <th class="py-2 px-2 w-28 text-right">Harga (Rp) *</th>
                           <th class="py-2 px-2 w-24 text-right">Jumlah</th>
@@ -4507,7 +4546,6 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
               </div>
             </div>
           </div>
-        </div>
 
           <!-- ============================================================ -->
           <!-- PANEL ANGGARAN VS REALISASI PETTY CASH & MATERAI (PPC)       -->
@@ -4664,6 +4702,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
               </table>
             </div>
           </div>
+        </div>
         </div>
 
         <!-- ============================================================== -->
@@ -8140,8 +8179,10 @@ function initGaAccessGate() {
       Object.keys(wrappers).forEach(k => {
         getEl(wrappers[k])?.classList.toggle('hidden', k !== modName);
         getEl(`modBtn-${k}`)?.classList.toggle('active', k === modName);
-
       });
+      if (modName !== 'ppc') {
+        getEl('pettyCashRealisasiSection')?.classList.add('hidden');
+      }
 
       const dropIds = ['ticketing', 'ppc', 'kartuakses', 'fasilitas', 'rab', 'sewalv', 'catering'];
       dropIds.forEach(d => {
@@ -12795,7 +12836,7 @@ function initGaAccessGate() {
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td class="py-1.5 px-2 text-center font-bold text-slate-500 ops-row-num">${idx}</td>
-        <td class="py-1.5 px-2"><input type="text" value="${escapeHtml(def.name || '')}" oninput="recalcOpsDraftRows()" placeholder="${isAtk ? 'Nama item barang ATK...' : 'Uraian pengajuan...'}" class="ops-item-name w-full h-8 px-2 text-xs border border-slate-300 rounded-lg" /></td>
+        <td class="py-1.5 px-2"><textarea rows="2" oninput="autoResizeTextareaEl(this);recalcOpsDraftRows()" placeholder="${isAtk ? 'Nama item barang ATK (tarik sudut kanan bawah untuk memperbesar)...' : 'Uraian pengajuan lengkap (tarik sudut kanan bawah untuk memperbesar)...'}" style="resize:both;min-width:200px;min-height:38px;max-width:480px;" class="ops-item-name w-full p-1.5 text-xs border border-slate-300 focus:border-amber-500 rounded-lg bg-white leading-snug font-medium text-slate-900">${escapeHtml(def.name || '')}</textarea></td>
         <td class="py-1.5 px-2"><input type="number" value="${def.qty || 1}" min="1" oninput="recalcOpsDraftRows()" class="ops-item-qty w-full h-8 px-2 text-xs border border-slate-300 rounded-lg text-center font-bold" /></td>
         <td class="py-1.5 px-2 ops-td-unit ${isAtk ? '' : 'hidden'}"><input type="text" value="${escapeHtml(def.unit || 'Pcs')}" oninput="recalcOpsDraftRows()" class="ops-item-unit w-full h-8 px-2 text-xs border border-slate-300 rounded-lg text-center" /></td>
         <td class="py-1.5 px-2"><input type="number" value="${def.price || 0}" min="0" oninput="recalcOpsDraftRows()" class="ops-item-price w-full h-8 px-2 text-xs border border-slate-300 rounded-lg text-right font-bold" /></td>
@@ -13421,20 +13462,30 @@ function initGaAccessGate() {
       renderPpcDraftPreview();
     }
 
+    function autoResizeTextareaEl(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.max(42, el.scrollHeight) + 'px';
+    }
+
     function addPpcInputRow(def = {}) {
       const tbody = getEl('ppcInputItemsBody');
       if (!tbody) return;
       const idx = tbody.children.length + 1;
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td class="py-1.5 px-2 text-center font-bold text-slate-500 ppc-row-num">${idx}</td>
-        <td class="py-1.5 px-1.5"><input type="text" value="${escapeHtml(def.desc || '')}" placeholder="Uraian pembelian / reimbursement..." oninput="recalcPpcDraftTotal()" class="ppc-item-desc w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white" /></td>
-        <td class="py-1.5 px-1.5"><input type="number" value="${def.qty || 1}" min="1" oninput="recalcPpcDraftTotal()" class="ppc-item-qty w-full h-8 px-1.5 text-xs border border-slate-300 rounded-lg bg-white text-center font-bold" /></td>
-        <td class="py-1.5 px-1.5"><input type="number" value="${def.price || 0}" min="0" oninput="recalcPpcDraftTotal()" class="ppc-item-price w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white text-right font-bold" /></td>
-        <td class="py-1.5 px-2 text-right font-extrabold text-slate-900 ppc-row-sub">Rp 0</td>
-        <td class="py-1.5 px-1.5 text-center"><button type="button" onclick="this.closest('tr').remove();renumberPpcInputRows();recalcPpcDraftTotal();" class="text-rose-500 font-black">✕</button></td>
+        <td class="py-1.5 px-2 text-center font-bold text-slate-500 align-top ppc-row-num">${idx}</td>
+        <td class="py-1.5 px-1.5 align-top">
+          <textarea rows="2" placeholder="Ketik uraian pembelian / reimbursement lengkap (tarik sudut kanan bawah untuk memperbesar)..." oninput="autoResizeTextareaEl(this);recalcPpcDraftTotal()" style="resize:both;min-width:220px;min-height:42px;max-width:520px;" class="ppc-item-desc w-full p-2 text-xs border border-slate-300 focus:border-amber-500 rounded-lg bg-white leading-snug font-medium text-slate-900">${escapeHtml(def.desc || '')}</textarea>
+        </td>
+        <td class="py-1.5 px-1.5 align-top"><input type="number" value="${def.qty || 1}" min="1" oninput="recalcPpcDraftTotal()" class="ppc-item-qty w-full h-9 px-1.5 text-xs border border-slate-300 rounded-lg bg-white text-center font-bold" /></td>
+        <td class="py-1.5 px-1.5 align-top"><input type="number" value="${def.price || 0}" min="0" oninput="recalcPpcDraftTotal()" class="ppc-item-price w-full h-9 px-2 text-xs border border-slate-300 rounded-lg bg-white text-right font-bold" /></td>
+        <td class="py-1.5 px-2 text-right font-extrabold text-slate-900 align-top pt-2.5 ppc-row-sub">Rp 0</td>
+        <td class="py-1.5 px-1.5 text-center align-top pt-2"><button type="button" onclick="this.closest('tr').remove();renumberPpcInputRows();recalcPpcDraftTotal();" class="text-rose-500 hover:text-rose-700 font-black">✕</button></td>
       `;
       tbody.appendChild(tr);
+      const ta = tr.querySelector('.ppc-item-desc');
+      if (ta && def.desc) autoResizeTextareaEl(ta);
       recalcPpcDraftTotal();
     }
 
@@ -19005,20 +19056,20 @@ function initGaAccessGate() {
       const info = PT_FULL_INFO[code] || PT_FULL_INFO['GEL'];
       const customLogo = ptCustomLogos[code];
       if (customLogo) {
-        return `<div class="flex items-center gap-3">
-          <img src="${customLogo}" alt="${escapeHtml(info.fullName)}" class="max-h-16 object-contain" />
+        return `<div class="flex items-center gap-3 pb-1.5">
+          <img src="${customLogo}" alt="${escapeHtml(info.fullName)}" style="max-height:92px;max-width:340px;width:auto;height:auto;object-fit:contain;" />
         </div>`;
       }
       if (code === 'GEL' || code === 'GEL-PKU') {
         return `
-          <div class="inline-flex flex-col items-center justify-center text-center pb-2.5 mb-1 border-b-2 border-black min-w-[230px]">
-            <img src="https://gelgroup.co.id/images/logo-gel.png" alt="Logo GEL" onerror="this.onerror=null;this.style.display='none';" class="h-12 w-auto object-contain block mx-auto" />
+          <div class="inline-flex flex-col items-center justify-center text-center pb-2.5 mb-1 border-b-2 border-black min-w-[260px]">
+            <img src="https://gelgroup.co.id/images/logo-gel.png" alt="Logo GEL" onerror="this.onerror=null;this.style.display='none';" style="height:62px;width:auto;object-fit:contain;" class="block mx-auto" />
             <div class="flex items-center justify-center gap-2 w-full mt-1">
               <span class="flex-1 h-[1.5px] bg-[#b59449]"></span>
-              <span style="font-family:'Times New Roman',Georgia,serif;color:#9a7b32;font-weight:700;font-size:10.5pt;letter-spacing:2px;">GEL</span>
+              <span style="font-family:'Times New Roman',Georgia,serif;color:#9a7b32;font-weight:700;font-size:11pt;letter-spacing:2px;">GEL</span>
               <span class="flex-1 h-[1.5px] bg-[#b59449]"></span>
             </div>
-            <div style="font-family:'Times New Roman',Georgia,serif;color:#9a7b32;font-weight:700;font-size:8.5pt;letter-spacing:1.6px;" class="mt-0.5 uppercase">
+            <div style="font-family:'Times New Roman',Georgia,serif;color:#9a7b32;font-weight:700;font-size:9pt;letter-spacing:1.6px;" class="mt-0.5 uppercase">
               PT. GLOBAL ENERGI LESTARI
             </div>
             ${code === 'GEL-PKU' ? `<div style="font-size:7.5pt;font-weight:700;color:#78350f;margin-top:2px;">CABANG PEKANBARU • RIAU</div>` : ''}
