@@ -15201,6 +15201,10 @@ function initGaAccessGate() {
       const selMonth = getElVal('ppcFilterMonth', 'ALL');
       const selPt = getElVal('ppcFilterPt', 'ALL');
 
+      const extractPpcSeq = (noDocStr) => {
+        const m = String(noDocStr || '').match(/PPC[-/\s]*0*(\d+)/i);
+        return m ? parseInt(m[1], 10) : -1;
+      };
       const indexedFiltered = ppcRecords
         .map((r, origIdx) => ({ r, origIdx }))
         .filter(({ r }) => {
@@ -15215,6 +15219,12 @@ function initGaAccessGate() {
             return false;
           }
           return true;
+        })
+        .sort((a, b) => {
+          const na = extractPpcSeq(a.r.noDoc);
+          const nb = extractPpcSeq(b.r.noDoc);
+          if (na !== nb) return nb - na;
+          return a.origIdx - b.origIdx;
         });
 
       const badgeEl = getEl('ppcFilterSummaryBadge');
@@ -15673,7 +15683,14 @@ function initGaAccessGate() {
         if (monthFilter !== 'ALL' && d.slice(5, 7) !== monthFilter) return false;
         return true;
       });
+      const extractPpcNumber = (noDocStr) => {
+        const m = String(noDocStr || '').match(/PPC[-/\s]*0*(\d+)/i);
+        return m ? parseInt(m[1], 10) : Number.MAX_SAFE_INTEGER;
+      };
       return [...list].sort((a, b) => {
+        const na = extractPpcNumber(a.noDoc);
+        const nb = extractPpcNumber(b.noDoc);
+        if (na !== nb) return na - nb;
         const da = String(a.date || '');
         const db = String(b.date || '');
         if (da !== db) return da.localeCompare(db);
