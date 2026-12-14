@@ -879,6 +879,10 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
               ? '👥 Masuk Portal Tim HRD HO'
               : (isHrdSite ? '🏢 Masuk Portal Tim HRD Site' : '🛡️ Masuk Kontrol Penuh GA HO'));
       }
+      ['siteLoginPasscode', 'hrdLoginPasscode', 'hrdSiteLoginPasscode', 'gaLoginPasscode'].forEach(function(pid) {
+        var pEl = document.getElementById(pid);
+        if (pEl) pEl.value = '';
+      });
       ['gaGateErrorMsg', 'hrdGateErrorMsg', 'hrdSiteGateErrorMsg', 'siteGateErrorMsg'].forEach(function(id) {
         var el = document.getElementById(id);
         if (el) el.classList.add('hidden');
@@ -1665,7 +1669,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
           </button>
         </div>
 
-        <form id="portalLoginForm" action="javascript:void(0)" novalidate onsubmit="return window.submitGateLoginNow(event);" class="space-y-4">
+        <form autocomplete="off" id="portalLoginForm" action="javascript:void(0)" novalidate onsubmit="return window.submitGateLoginNow(event);" class="space-y-4">
           <div>
             <label id="loginUsernameLabel" class="block text-xs font-bold text-slate-700 mb-1.5">Nama PIC (Username) *</label>
             <div class="relative">
@@ -1678,7 +1682,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
             <label class="block text-xs font-bold text-slate-700">Kode Akses (Password) Tim Site *</label>
             <div class="relative">
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔑</span>
-              <input type="password" id="siteLoginPasscode" onkeydown="if(event.key==='Enter'){event.preventDefault();window.submitGateLoginNow(event);}" placeholder="Masukkan Kode Akses (Password)..." class="w-full h-11 pl-10 pr-16 text-xs border border-slate-300 rounded-xl bg-white font-mono font-extrabold tracking-wider focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none transition" />
+              <input type="password" id="siteLoginPasscode" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();window.submitGateLoginNow(event);}" placeholder="Masukkan Kode Akses (Password)..." class="w-full h-11 pl-10 pr-16 text-xs border border-slate-300 rounded-xl bg-white font-mono font-extrabold tracking-wider focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none transition" />
               <button type="button" onclick="const i=document.getElementById('siteLoginPasscode');i.type=i.type==='password'?'text':'password';" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-extrabold text-amber-700 hover:underline">
                 Lihat
               </button>
@@ -1690,7 +1694,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
             <label class="block text-xs font-bold text-slate-700">Kode Akses (Password) Tim HRD HO *</label>
             <div class="relative">
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔑</span>
-              <input type="password" id="hrdLoginPasscode" onkeydown="if(event.key==='Enter'){event.preventDefault();window.submitGateLoginNow(event);}" placeholder="Masukkan Kode Akses (Password) Tim HRD HO..." class="w-full h-11 pl-10 pr-16 text-xs border border-slate-300 rounded-xl bg-white font-mono font-extrabold tracking-wider focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none transition" />
+              <input type="password" id="hrdLoginPasscode" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();window.submitGateLoginNow(event);}" placeholder="Masukkan Kode Akses (Password) Tim HRD HO..." class="w-full h-11 pl-10 pr-16 text-xs border border-slate-300 rounded-xl bg-white font-mono font-extrabold tracking-wider focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none transition" />
               <button type="button" onclick="const i=document.getElementById('hrdLoginPasscode');i.type=i.type==='password'?'text':'password';" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-extrabold text-amber-700 hover:underline">
                 Lihat
               </button>
@@ -1702,7 +1706,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
             <label class="block text-xs font-bold text-slate-700">Kode Akses (Password) Tim HRD Site *</label>
             <div class="relative">
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔑</span>
-              <input type="password" id="hrdSiteLoginPasscode" onkeydown="if(event.key==='Enter'){event.preventDefault();window.submitGateLoginNow(event);}" placeholder="Masukkan Kode Akses (Password) Tim HRD Site..." class="w-full h-11 pl-10 pr-16 text-xs border border-slate-300 rounded-xl bg-white font-mono font-extrabold tracking-wider focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none transition" />
+              <input type="password" id="hrdSiteLoginPasscode" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();window.submitGateLoginNow(event);}" placeholder="Masukkan Kode Akses (Password) Tim HRD Site..." class="w-full h-11 pl-10 pr-16 text-xs border border-slate-300 rounded-xl bg-white font-mono font-extrabold tracking-wider focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none transition" />
               <button type="button" onclick="const i=document.getElementById('hrdSiteLoginPasscode');i.type=i.type==='password'?'text':'password';" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-extrabold text-amber-700 hover:underline">
                 Lihat
               </button>
@@ -1714,7 +1718,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
             <label class="block text-xs font-bold text-slate-700">Password GA HO *</label>
             <div class="relative">
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔑</span>
-              <input type="password" id="gaLoginPasscode" onkeydown="if(event.key==='Enter'){event.preventDefault();window.submitGateLoginNow(event);}" placeholder="Masukkan Password GA HO..." class="w-full h-11 pl-10 pr-16 text-xs border border-slate-300 rounded-xl bg-white font-mono font-extrabold tracking-wider focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none transition" />
+              <input type="password" id="gaLoginPasscode" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();window.submitGateLoginNow(event);}" placeholder="Masukkan Password GA HO..." class="w-full h-11 pl-10 pr-16 text-xs border border-slate-300 rounded-xl bg-white font-mono font-extrabold tracking-wider focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none transition" />
               <button type="button" onclick="toggleGatePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-extrabold text-amber-700 hover:underline">
                 Lihat
               </button>
@@ -7388,15 +7392,10 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
       const isHrdSite = activeMode === 'HRD_SITE';
       const isGa = activeMode === 'GA';
 
-      const rawCode = (isSite
-        ? getElVal('siteLoginPasscode', '').trim()
-        : (isHrd
-            ? getElVal('hrdLoginPasscode', '').trim()
-            : (isHrdSite ? getElVal('hrdSiteLoginPasscode', '').trim() : getElVal('gaLoginPasscode', '').trim())))
-        || getElVal('hrdLoginPasscode', '').trim()
-        || getElVal('siteLoginPasscode', '').trim()
-        || getElVal('hrdSiteLoginPasscode', '').trim()
-        || getElVal('gaLoginPasscode', '').trim();
+      const activePassInputId = isSite
+        ? 'siteLoginPasscode'
+        : (isHrd ? 'hrdLoginPasscode' : (isHrdSite ? 'hrdSiteLoginPasscode' : 'gaLoginPasscode'));
+      const rawCode = getElVal(activePassInputId, '').trim();
 
       getEl('gaGateErrorMsg')?.classList.add('hidden');
       getEl('hrdGateErrorMsg')?.classList.add('hidden');
@@ -7408,8 +7407,9 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
         else if (isHrd) getEl('hrdGateErrorMsg')?.classList.remove('hidden');
         else if (isHrdSite) getEl('hrdSiteGateErrorMsg')?.classList.remove('hidden');
         else getEl('gaGateErrorMsg')?.classList.remove('hidden');
-        showToast('Masukkan Nama PIC (Username) dan Password sesuai yang didaftarkan.', 'warning');
+        showToast('⚠️ Password wajib diisi! Masukkan Nama PIC (Username) dan Password sesuai yang didaftarkan.', 'warning');
         if (!staff) getEl('gaLoginStaffName')?.focus();
+        else getEl(activePassInputId)?.focus();
         return;
       }
 
@@ -7588,9 +7588,8 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                 : '👷 TIM SITE'));
       const unitInfo = siteDisplayName || loggedSiteName || siteScope || '';
 
-      const activePtLogoSrc = ptCustomLogos[loggedPtCode] || ptCustomLogos['GEL'] || window.__OFFICIAL_GEL_LOGO_URL || window.__GEL_ICON_PNG_DATA_URL || '';
       const loginLogoEl = getEl('loginSuccessLogoImg');
-      if (loginLogoEl && activePtLogoSrc) loginLogoEl.src = activePtLogoSrc;
+      if (loginLogoEl) loginLogoEl.src = window.__OFFICIAL_GEL_LOGO_URL || 'https://gelgroup.co.id/images/logo-gel.png';
       setElText('loginSuccessPtName', ptMeta.fullName || 'PT. GLOBAL ENERGI LESTARI');
       setElText('loginSuccessPtNameRight', ptMeta.fullName || 'PT. GLOBAL ENERGI LESTARI');
       setElText('loginSuccessPtSub', unitInfo ? `${ptMeta.sub || ''} • UNIT: ${unitInfo}` : (ptMeta.sub || ''));
@@ -19959,27 +19958,11 @@ function initGaAccessGate() {
 
     function syncGlobalPortalLogos() {
       applyCustomPtEntitiesToMaster();
-      let activePt = 'GEL';
-      try {
-        const sess = JSON.parse(safeGetSession(GA_SESSION_KEY) || '{}') || {};
-        if (sess.ptCode && PT_FULL_INFO[sess.ptCode]) activePt = sess.ptCode;
-      } catch (e) {}
-      const gelLogo = ptCustomLogos['GEL'] || window.__OFFICIAL_GEL_LOGO_URL || window.__GEL_ICON_PNG_DATA_URL || '';
-      const userPtLogo = ptCustomLogos[activePt] || gelLogo;
-
-      ['loginGateLogoImg', 'mobHeaderLogoImg', 'sidebarMainLogoImg', 'dashboardHeroLogoImg'].forEach(id => {
+      const officialGelLogo = window.__OFFICIAL_GEL_LOGO_URL || 'https://gelgroup.co.id/images/logo-gel.png';
+      ['loginGateLogoImg', 'mobHeaderLogoImg', 'sidebarMainLogoImg', 'dashboardHeroLogoImg', 'loginSuccessLogoImg'].forEach(id => {
         const el = getEl(id);
-        if (el && gelLogo) el.src = gelLogo;
+        if (el && officialGelLogo) el.src = officialGelLogo;
       });
-      const succEl = getEl('loginSuccessLogoImg');
-      if (succEl && userPtLogo) succEl.src = userPtLogo;
-
-      if (ptCustomLogos['GEL']) {
-        const fav = document.getElementById('appFaviconLink');
-        const app = document.getElementById('appleTouchIconLink');
-        if (fav) fav.href = ptCustomLogos['GEL'];
-        if (app) app.href = ptCustomLogos['GEL'];
-      }
     }
 
     function openLogoManagerModal() {
@@ -19990,7 +19973,7 @@ function initGaAccessGate() {
           <div class="flex items-center justify-between border-b pb-2.5">
             <div>
               <h3 class="text-base font-black text-slate-900">🎨 Pengelola ${codes.length} Logo Entitas PT (Sinkron Otomatis ke Seluruh Portal)</h3>
-              <p class="text-xs text-slate-500">Upload kop surat/logo khusus untuk masing-masing PT (termasuk PT baru) agar otomatis diperbarui di seluruh akun, Sidebar, Dashboard, PVR A4, PPC, dan Export Excel.</p>
+              <p class="text-xs text-slate-500">Upload kop surat/logo khusus untuk masing-masing PT (termasuk PT baru) agar otomatis diperbarui di seluruh akun untuk Lembar PVR A4, PPC, dan Export Excel.</p>
             </div>
             <button type="button" onclick="closeUniversalModal()" class="text-slate-500 font-bold">✕</button>
           </div>
