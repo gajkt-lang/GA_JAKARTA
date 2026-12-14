@@ -3984,7 +3984,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                     </div>
                     <div>
                       <label class="block text-[11px] font-bold text-slate-700 mb-1">Atas Nama (A/N) *</label>
-                      <input type="text" id="opsRekName" required oninput="if(activeOpsPvrPreviewIdx<0)renderOpsGelPvrSheet(-1)" placeholder="Nama pemilik rekening..." class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-emerald-50/40 font-extrabold" />
+                      <input type="text" id="opsRekName" required oninput="onOpsRekNameInput()" placeholder="Nama pemilik rekening..." class="w-full h-9 px-3 text-xs border border-emerald-300 rounded-xl bg-emerald-50/40 font-extrabold" />
                     </div>
                     <div>
                       <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Bank *</label>
@@ -6900,6 +6900,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     const formatNumber = n => new Intl.NumberFormat('id-ID').format(Number(n) || 0);
     const formatRupiah = n => 'Rp ' + formatNumber(n);
     const formatRupiahPvr = n => (Number(n) || 0) === 0 ? 'Rp -' : 'Rp ' + formatNumber(n);
+    const formatRupiahPvrDeduct = n => (Number(n) || 0) === 0 ? 'Rp -' : 'Rp (' + formatNumber(Math.abs(Number(n) || 0)) + ')';
     const formatDateShort = iso => {
       if (!iso) return '-';
       const p = String(iso).slice(0, 10).split('-');
@@ -12520,12 +12521,36 @@ function initGaAccessGate() {
       if (updated) saveStorage();
     }
 
+    let opsReimbHeaderManuallyEdited = false;
+
+    function onOpsRekNameInput() {
+      const nm = getElVal('opsRekName', '').trim().toUpperCase();
+      if (!opsReimbHeaderManuallyEdited) {
+        const autoHdr = nm ? `REIMBURSEMENT - ${nm}` : 'REIMBURSEMENT - TONY';
+        setElVal('opsReimbursementHeaderInput', autoHdr);
+        setElText('opsDocReimbursementHeader', autoHdr);
+        if (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx]) {
+          opsGelRecords[activeOpsPvrPreviewIdx].reimbursementHeader = autoHdr;
+        }
+      }
+      if (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx]) {
+        opsGelRecords[activeOpsPvrPreviewIdx].rekName = nm;
+        opsGelRecords[activeOpsPvrPreviewIdx]._updatedAt = Date.now();
+        saveStorage(true);
+        renderOpsGelPvrSheet(activeOpsPvrPreviewIdx);
+      } else {
+        renderOpsGelPvrSheet(-1);
+      }
+    }
+
     function syncOpsReimbursementHeaderFromInput() {
+      opsReimbHeaderManuallyEdited = true;
       const val = getElVal('opsReimbursementHeaderInput', '').trim() || 'REIMBURSEMENT - TONY';
       setElText('opsDocReimbursementHeader', val.toUpperCase());
       if (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx]) {
         opsGelRecords[activeOpsPvrPreviewIdx].reimbursementHeader = val.toUpperCase();
-        saveStorage();
+        opsGelRecords[activeOpsPvrPreviewIdx]._updatedAt = Date.now();
+        saveStorage(true);
       }
     }
 
@@ -12840,7 +12865,7 @@ function initGaAccessGate() {
               <button type="button" onclick="clearOpsTaxSlot('${m.key}')" title="Hapus baris ${escapeHtml(tLbl)} dari PVR" class="no-print inline-block mr-1 px-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[8px] font-black align-middle">✕</button>
               <span id="${m.lblCell}" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${escapeHtml(tLbl)}</span>
             </td>
-            <td id="${m.amtCell}" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(tAmt)}</td>
+            <td id="${m.amtCell}" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${m.key === 'ppn' ? formatRupiahPvr(tAmt) : formatRupiahPvrDeduct(tAmt)}</td>
           </tr>`;
         }).join('');
         const draftGrandTotalRowHtml = activeDraftTaxMetas.length === 0
@@ -12973,7 +12998,7 @@ function initGaAccessGate() {
             <button type="button" onclick="clearOpsTaxSlot('${m.key}')" title="Hapus baris ${escapeHtml(tLbl)} dari PVR" class="no-print inline-block mr-1 px-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[8px] font-black align-middle">✕</button>
             <span id="${m.lblCell}" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${escapeHtml(tLbl)}</span>
           </td>
-          <td id="${m.amtCell}" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(tAmt)}</td>
+          <td id="${m.amtCell}" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${m.key === 'ppn' ? formatRupiahPvr(tAmt) : formatRupiahPvrDeduct(tAmt)}</td>
         </tr>`;
       }).join('');
       const savedGrandTotalRowHtml = activeSavedTaxMetas.length === 0
@@ -13388,7 +13413,7 @@ function initGaAccessGate() {
           if (pct !== null) amt = applyTaxRounding(baseSub * (pct / 100));
         }
         if (amtEl) {
-          amtEl.textContent = formatRupiahPvr(amt);
+          amtEl.textContent = (m.key === 'ppn') ? formatRupiahPvr(amt) : formatRupiahPvrDeduct(amt);
           opsManualTaxOverrides[m.key] = true;
         }
         setElVal(m.lblIn, lbl);
@@ -13492,6 +13517,7 @@ function initGaAccessGate() {
       setElVal('opsDueDate', addDaysIso(todayIso, 14));
       const nextInfo = computeNextDocSequenceInfo('PVR', keepPt, todayIso);
       setElVal('opsNoDoc', nextInfo.nextDoc);
+      opsReimbHeaderManuallyEdited = false;
       setElVal('opsReimbursementHeaderInput', 'REIMBURSEMENT - TONY');
       setElVal('editingOpsId', '');
       opsManualTaxOverrides = {};
@@ -13594,7 +13620,12 @@ function initGaAccessGate() {
       setElVal('opsRekName', r.rekName || '');
       setElVal('opsRekBank', r.rekBank || '');
       setElVal('opsTitle', r.title || '');
-      setElVal('opsReimbursementHeaderInput', (r.reimbursementHeader || 'REIMBURSEMENT - TONY').toUpperCase());
+      const savedRekUpper = String(r.rekName || '').trim().toUpperCase();
+      const resolvedEditReimb = (r.reimbursementHeader && String(r.reimbursementHeader).trim() && !(String(r.reimbursementHeader).trim().toUpperCase() === 'REIMBURSEMENT - TONY' && savedRekUpper && savedRekUpper !== 'TONY'))
+        ? String(r.reimbursementHeader).trim().toUpperCase()
+        : (savedRekUpper ? `REIMBURSEMENT - ${savedRekUpper}` : 'REIMBURSEMENT - TONY');
+      opsReimbHeaderManuallyEdited = Boolean(r.reimbursementHeader && String(r.reimbursementHeader).trim().toUpperCase() !== `REIMBURSEMENT - ${savedRekUpper}`);
+      setElVal('opsReimbursementHeaderInput', resolvedEditReimb);
       setElVal('opsSignMaker', r.maker || 'Eliza Putri Nadya');
       setElVal('opsSignReviewer', r.reviewer || 'Eunike Priskila');
       setElVal('opsSignApprover', r.approver || 'Tony');
@@ -13612,7 +13643,6 @@ function initGaAccessGate() {
           : [{ name: r.title || r.kategori || '', qty: 1, unit: 'Paket', price: Number(r.total) || 0 }];
         itemsList.forEach(it => addOpsInputRow(it));
       }
-      opsManualTaxOverrides = {};
       onOpsKategoriChange();
       renderOpsGelPvrSheet(idx);
 
@@ -13693,18 +13723,18 @@ function initGaAccessGate() {
           return false;
         }
 
-        const ppnLabel = (getEl('opsDocPpnLabelCell')?.textContent || opsDraftTaxState.ppnLabel || 'PPN 11%').trim();
-        const pph4Label = (getEl('opsDocPph4LabelCell')?.textContent || opsDraftTaxState.pph4Label || 'PPH 4 AYAT 2 (10%)').trim();
-        const pph21Label = (getEl('opsDocPph21LabelCell')?.textContent || opsDraftTaxState.pph21Label || 'PPH 21 (2.5%)').trim();
-        const pph15Label = (getEl('opsDocPph15LabelCell')?.textContent || opsDraftTaxState.pph15Label || 'PPH 15 (1.5%)').trim();
-        const pph23Label = (getEl('opsDocPph23LabelCell')?.textContent || opsDraftTaxState.pph23Label || 'PPH 23 (2%)').trim();
-        const pph22Label = (getEl('opsDocPph22LabelCell')?.textContent || opsDraftTaxState.pph22Label || 'PPH 22 (1.5%)').trim();
-        const ppnAmt = Number(opsDraftTaxState.ppnAmt || 0);
-        const pph4Amt = Number(opsDraftTaxState.pph4Amt || 0);
-        const pph21Amt = Number(opsDraftTaxState.pph21Amt || 0);
-        const pph15Amt = Number(opsDraftTaxState.pph15Amt || 0);
-        const pph23Amt = Number(opsDraftTaxState.pph23Amt || 0);
-        const pph22Amt = Number(opsDraftTaxState.pph22Amt || 0);
+        const ppnLabel = (getElVal('opsPpnLabelInput', '') || getEl('opsDocPpnLabelCell')?.textContent || opsDraftTaxState.ppnLabel || 'PPN 11%').trim();
+        const pph4Label = (getElVal('opsPph4LabelInput', '') || getEl('opsDocPph4LabelCell')?.textContent || opsDraftTaxState.pph4Label || 'PPH 4 AYAT 2 (10%)').trim();
+        const pph21Label = (getElVal('opsPph21LabelInput', '') || getEl('opsDocPph21LabelCell')?.textContent || opsDraftTaxState.pph21Label || 'PPH 21 (2.5%)').trim();
+        const pph15Label = (getElVal('opsPph15LabelInput', '') || getEl('opsDocPph15LabelCell')?.textContent || opsDraftTaxState.pph15Label || 'PPH 15 (1.5%)').trim();
+        const pph23Label = (getElVal('opsPph23LabelInput', '') || getEl('opsDocPph23LabelCell')?.textContent || opsDraftTaxState.pph23Label || 'PPH 23 (2%)').trim();
+        const pph22Label = (getElVal('opsPph22LabelInput', '') || getEl('opsDocPph22LabelCell')?.textContent || opsDraftTaxState.pph22Label || 'PPH 22 (1.5%)').trim();
+        const ppnAmt = getEl('opsPpnAmtInput') ? parseRupiahCell(getElVal('opsPpnAmtInput', '0')) : Number(opsDraftTaxState.ppnAmt || 0);
+        const pph4Amt = getEl('opsPph4AmtInput') ? parseRupiahCell(getElVal('opsPph4AmtInput', '0')) : Number(opsDraftTaxState.pph4Amt || 0);
+        const pph21Amt = getEl('opsPph21AmtInput') ? parseRupiahCell(getElVal('opsPph21AmtInput', '0')) : Number(opsDraftTaxState.pph21Amt || 0);
+        const pph15Amt = getEl('opsPph15AmtInput') ? parseRupiahCell(getElVal('opsPph15AmtInput', '0')) : Number(opsDraftTaxState.pph15Amt || 0);
+        const pph23Amt = getEl('opsPph23AmtInput') ? parseRupiahCell(getElVal('opsPph23AmtInput', '0')) : Number(opsDraftTaxState.pph23Amt || 0);
+        const pph22Amt = getEl('opsPph22AmtInput') ? parseRupiahCell(getElVal('opsPph22AmtInput', '0')) : Number(opsDraftTaxState.pph22Amt || 0);
         const pphLabel = pph23Label;
         const pphAmt = pph4Amt + pph21Amt + pph15Amt + pph23Amt + pph22Amt;
         const total = Math.max(0, subtotalItems + ppnAmt - pphAmt);
@@ -13997,7 +14027,7 @@ function initGaAccessGate() {
           maker: op.maker || 'Eliza Putri Nadya',
           reviewer: op.reviewer || 'Eunike Priskila',
           approver: op.approver || 'Tony',
-          reimbHeader: (op.reimbursementHeader || op.kategori || 'OPERASIONAL GA').toUpperCase(),
+          reimbHeader: ((op.reimbursementHeader && String(op.reimbursementHeader).trim() && !(String(op.reimbursementHeader).trim().toUpperCase() === 'REIMBURSEMENT - TONY' && op.rekName && String(op.rekName).trim().toUpperCase() !== 'TONY')) ? String(op.reimbursementHeader).trim() : (op.rekName && String(op.rekName).trim() && String(op.rekName).trim() !== '-' ? `REIMBURSEMENT - ${String(op.rekName).trim()}` : (op.kategori || 'OPERASIONAL GA'))).toUpperCase(),
           subtotal: Number(op.subtotal) || lines.reduce((s, l) => s + (Number(l.lineTotal) || 0), 0),
           lines,
           rekNo: op.rekNo || '-',
@@ -23511,7 +23541,8 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       });
       const pct = parsePercentFromTaxLabel(labelEl?.textContent);
       if (pct !== null && getEl(targetId)) {
-        getEl(targetId).textContent = formatRupiahPvr(applyTaxRounding(sub * (pct / 100)));
+        const val = applyTaxRounding(sub * (pct / 100));
+        getEl(targetId).textContent = (targetId === 'taxPpn' || targetId === 'taxAdmin') ? formatRupiahPvr(val) : formatRupiahPvrDeduct(val);
       }
       recalcPvrSheetTotals();
     }
@@ -23524,7 +23555,15 @@ Keperluan: ${r.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (r.perdinDetail ? '
       });
       const admin = parseRupiahCell(getEl('taxAdmin')?.textContent);
       const ppn = parseRupiahCell(getEl('taxPpn')?.textContent);
-      const pph = ['taxPph4', 'taxPph21', 'taxPph15', 'taxPph23', 'taxPph22'].reduce((s, id) => s + parseRupiahCell(getEl(id)?.textContent), 0);
+      let pph = 0;
+      ['taxPph4', 'taxPph21', 'taxPph15', 'taxPph23', 'taxPph22'].forEach(id => {
+        const el = getEl(id);
+        const v = parseRupiahCell(el?.textContent);
+        pph += v;
+        if (el && document.activeElement !== el) {
+          el.textContent = formatRupiahPvrDeduct(v);
+        }
+      });
       setElText('docSubtotal', formatRupiahPvr(sub));
       setElText('docGrandTotal', formatRupiahPvr(Math.max(0, sub + admin + ppn - pph)));
     }
@@ -24352,6 +24391,20 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           };
         });
 
+        const opRekUpper = String(op.rekName || '').trim().toUpperCase();
+        const resolvedOpReimbHeader = (op.reimbursementHeader && String(op.reimbursementHeader).trim() && !(String(op.reimbursementHeader).trim().toUpperCase() === 'REIMBURSEMENT - TONY' && opRekUpper && opRekUpper !== 'TONY'))
+          ? String(op.reimbursementHeader).trim().toUpperCase()
+          : (opRekUpper && opRekUpper !== '-' ? `REIMBURSEMENT - ${opRekUpper}` : (op.kategori || 'OPERASIONAL GA').toUpperCase());
+        const opSubVal = Number(op.subtotal) || lines.reduce((s, l) => s + (Number(l.lineTotal) || 0), 0);
+        const opPpnVal = Number(op.ppnAmt) || 0;
+        const opPph4Val = Number(op.pph4Amt) ? -Math.abs(Number(op.pph4Amt)) : 0;
+        const opPph21Val = Number(op.pph21Amt) ? -Math.abs(Number(op.pph21Amt)) : 0;
+        const opPph15Val = Number(op.pph15Amt) ? -Math.abs(Number(op.pph15Amt)) : 0;
+        const opPph23Raw = (op.pph23Amt != null ? op.pph23Amt : op.pphAmt);
+        const opPph23Val = Number(opPph23Raw) ? -Math.abs(Number(opPph23Raw)) : 0;
+        const opPph22Val = Number(op.pph22Amt) ? -Math.abs(Number(op.pph22Amt)) : 0;
+        const opComputedTotal = Math.max(0, opSubVal + opPpnVal + opPph4Val + opPph21Val + opPph15Val + opPph23Val + opPph22Val);
+
         vouchers.push({
           source: 'OPERASIONAL GA',
           pt,
@@ -24365,18 +24418,33 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
           maker: op.maker || 'Eliza Putri Nadya',
           reviewer: op.reviewer || 'Eunike Priskila',
           approver: op.approver || 'Tony',
-          reimbHeader: (op.reimbursementHeader || op.kategori || 'OPERASIONAL GA').toUpperCase(),
+          reimbHeader: resolvedOpReimbHeader,
+          subtotal: opSubVal,
           lines,
           rekNo: op.rekNo || '-',
           rekName: (op.rekName || '-').toUpperCase(),
           rekBank: (op.rekBank || '-').toUpperCase(),
+          taxes: {
+            ppnLabel: op.ppnLabel || 'PPN 11%',
+            ppn: opPpnVal,
+            pph4Label: op.pph4Label || 'PPH 4 AYAT 2 (10%)',
+            pph4: opPph4Val,
+            pph21Label: op.pph21Label || 'PPH 21 (2.5%)',
+            pph21: opPph21Val,
+            pph15Label: op.pph15Label || 'PPH 15 (1.5%)',
+            pph15: opPph15Val,
+            pph23Label: op.pph23Label || op.pphLabel || 'PPH 23 (2%)',
+            pph23: opPph23Val,
+            pph22Label: op.pph22Label || 'PPH 22 (1.5%)',
+            pph22: opPph22Val
+          },
           deskripsi: (op.title && String(op.title).trim()) ? String(op.title).trim() : `${op.kategori || 'Pengajuan Operasional GA'} (${formatDateIndo(subDate)})`,
           rabText: [
             op.rabBudgetId ? `${op.rabBudgetId}${op.rabBudgetLabel ? ' (' + op.rabBudgetLabel + ')' : ''}` : '',
             op.rabBudgetId2 ? `${op.rabBudgetId2}${op.rabBudgetLabel2 ? ' (' + op.rabBudgetLabel2 + ')' : ''}` : ''
           ].filter(Boolean).join('  |  '),
           statusBayar: isOpPaid ? 'PAID' : 'UNPAID',
-          total: Number(op.total) || lines.reduce((s, l) => s + (Number(l.lineTotal) || 0), 0)
+          total: Number(op.total) || opComputedTotal
         });
       });
 
