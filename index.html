@@ -1210,7 +1210,8 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     .pvr-fit-1page-a4 #pvrKopHeader img,
     .pvr-fit-1page-a4 #opsGelKopContainer img,
     .pvr-fit-1page-a4 #ppcKopContainer img {
-      max-height: 58px !important;
+      max-height: 118px !important;
+      max-width: 100% !important;
     }
     .pvr-fit-1page-a4 .text-center.mb-4 {
       margin-bottom: 5px !important;
@@ -1273,7 +1274,8 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     .pvr-compact-a4 #pvrKopHeader img,
     .pvr-compact-a4 #opsGelKopContainer img,
     .pvr-compact-a4 #ppcKopContainer img {
-      max-height: 50px !important;
+      max-height: 96px !important;
+      max-width: 100% !important;
     }
     .pvr-compact-a4 .text-center.mb-4 {
       margin-bottom: 5px !important;
@@ -1329,7 +1331,8 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     .pvr-ultra-compact-a4 #pvrKopHeader img,
     .pvr-ultra-compact-a4 #opsGelKopContainer img,
     .pvr-ultra-compact-a4 #ppcKopContainer img {
-      max-height: 42px !important;
+      max-height: 78px !important;
+      max-width: 100% !important;
     }
     .pvr-ultra-compact-a4 .text-center.mb-4 {
       margin-bottom: 3px !important;
@@ -3954,12 +3957,12 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                     </div>
                   </div>
 
-                  <div class="overflow-x-auto max-h-60 overflow-y-auto border border-slate-200 rounded-xl bg-white">
+                  <div class="overflow-x-auto max-h-72 overflow-y-auto border border-slate-200 rounded-xl bg-white">
                     <table class="w-full text-left border-collapse text-xs">
-                      <thead class="bg-slate-100 text-slate-700 font-extrabold sticky top-0">
+                      <thead class="bg-slate-100 text-slate-700 font-extrabold sticky top-0 z-10">
                         <tr>
                           <th class="py-1.5 px-2 w-8">No.</th>
-                          <th id="opsThItemName" class="py-1.5 px-2">Nama Item / Uraian *</th>
+                          <th id="opsThItemName" class="py-1.5 px-2">Nama Item / Uraian * (Otomatis Baca PPN &amp; Multi-PPH)</th>
                           <th class="py-1.5 px-2 w-16">Qty *</th>
                           <th id="opsThUnit" class="py-1.5 px-2 w-20">Unit *</th>
                           <th class="py-1.5 px-2 w-28">Harga (Rp) *</th>
@@ -3971,17 +3974,26 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                     </table>
                   </div>
 
-                  <!-- Input & Perhitungan Otomatis PPN dan 5 Jenis PPH (Sinkron 2 Arah dengan Tabel PVR) -->
+                  <!-- Input & Perhitungan Otomatis PPN dan 5 Jenis PPH (Auto-Baca Multi-Uraian + Edit/Hapus Baris Kosong) -->
                   <div class="pt-2 border-t border-slate-200 space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                      <span class="text-[11px] font-extrabold text-slate-800">🧾 PPN &amp; PPH (Bisa Edit Nama/Persen atau Nominal Langsung)</span>
-                      <span class="text-[10px] font-bold text-slate-500">Klik tombol <b>%</b> untuk hitung otomatis dari Subtotal</span>
+                      <div>
+                        <span class="text-[11px] font-extrabold text-slate-800">🧾 PPN &amp; PPH (Otomatis dari Uraian • Bisa Edit &amp; Hapus)</span>
+                        <div class="text-[9.5px] font-semibold text-slate-500">Mendukung 2+ PPH sekaligus dari uraian berbeda; baris Rp 0 otomatis disembunyikan di lembar PVR.</div>
+                      </div>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="autoCalculateOpsTaxesFromRows(false)" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold shadow-2xs" title="Baca ulang PPN & PPH dari seluruh uraian di atas">⚡ Hitung Ulang Uraian</button>
+                        <button type="button" id="btnToggleOpsAllTaxRows" onclick="toggleOpsShowAllTaxRows()" class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[10px] font-extrabold" title="Tampilkan atau sembunyikan baris pajak Rp 0 di lembar PVR">✨ Hanya Yang Terisi</button>
+                      </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <div class="p-2 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1">
-                        <div class="flex items-center justify-between">
+                      <div id="opsTaxCard_ppn" class="p-2 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1">
+                        <div class="flex items-center justify-between gap-1">
                           <label class="text-[10px] font-extrabold text-emerald-900">1. PPN (+ Rp)</label>
-                          <button type="button" onclick="applyOpsTaxPercentNow('ppn')" class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                          <div class="flex items-center gap-1">
+                            <button type="button" onclick="applyOpsTaxPercentNow('ppn')" class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                            <button type="button" onclick="clearOpsTaxSlot('ppn')" title="Hapus / Nolkan PPN ini dari PVR" class="px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[9.5px] font-black">✕ Hapus</button>
+                          </div>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
                           <input type="text" id="opsPpnLabelInput" value="PPN 11%" oninput="onOpsTaxFormInput(true)" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-bold text-slate-800" />
@@ -3989,10 +4001,13 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                         </div>
                       </div>
 
-                      <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                        <div class="flex items-center justify-between">
+                      <div id="opsTaxCard_pph4" class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between gap-1">
                           <label class="text-[10px] font-extrabold text-slate-700">2. PPH 4 AYAT 2 (- Rp)</label>
-                          <button type="button" onclick="applyOpsTaxPercentNow('pph4')" class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                          <div class="flex items-center gap-1">
+                            <button type="button" onclick="applyOpsTaxPercentNow('pph4')" class="px-1.5 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                            <button type="button" onclick="clearOpsTaxSlot('pph4')" title="Hapus / Nolkan PPH 4 Ayat 2 dari PVR" class="px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[9.5px] font-black">✕ Hapus</button>
+                          </div>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
                           <input type="text" id="opsPph4LabelInput" value="PPH 4 AYAT 2 (10%)" oninput="onOpsTaxFormInput(true)" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-bold text-slate-800" />
@@ -4000,10 +4015,13 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                         </div>
                       </div>
 
-                      <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                        <div class="flex items-center justify-between">
+                      <div id="opsTaxCard_pph21" class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between gap-1">
                           <label class="text-[10px] font-extrabold text-slate-700">3. PPH 21 (- Rp)</label>
-                          <button type="button" onclick="applyOpsTaxPercentNow('pph21')" class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                          <div class="flex items-center gap-1">
+                            <button type="button" onclick="applyOpsTaxPercentNow('pph21')" class="px-1.5 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                            <button type="button" onclick="clearOpsTaxSlot('pph21')" title="Hapus / Nolkan PPH 21 dari PVR" class="px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[9.5px] font-black">✕ Hapus</button>
+                          </div>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
                           <input type="text" id="opsPph21LabelInput" value="PPH 21 (2.5%)" oninput="onOpsTaxFormInput(true)" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-bold text-slate-800" />
@@ -4011,10 +4029,13 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                         </div>
                       </div>
 
-                      <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                        <div class="flex items-center justify-between">
+                      <div id="opsTaxCard_pph15" class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between gap-1">
                           <label class="text-[10px] font-extrabold text-slate-700">4. PPH 15 (- Rp)</label>
-                          <button type="button" onclick="applyOpsTaxPercentNow('pph15')" class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                          <div class="flex items-center gap-1">
+                            <button type="button" onclick="applyOpsTaxPercentNow('pph15')" class="px-1.5 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                            <button type="button" onclick="clearOpsTaxSlot('pph15')" title="Hapus / Nolkan PPH 15 dari PVR" class="px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[9.5px] font-black">✕ Hapus</button>
+                          </div>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
                           <input type="text" id="opsPph15LabelInput" value="PPH 15 (1.5%)" oninput="onOpsTaxFormInput(true)" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-bold text-slate-800" />
@@ -4022,10 +4043,13 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                         </div>
                       </div>
 
-                      <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                        <div class="flex items-center justify-between">
+                      <div id="opsTaxCard_pph23" class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between gap-1">
                           <label class="text-[10px] font-extrabold text-slate-700">5. PPH 23 (- Rp)</label>
-                          <button type="button" onclick="applyOpsTaxPercentNow('pph23')" class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                          <div class="flex items-center gap-1">
+                            <button type="button" onclick="applyOpsTaxPercentNow('pph23')" class="px-1.5 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                            <button type="button" onclick="clearOpsTaxSlot('pph23')" title="Hapus / Nolkan PPH 23 dari PVR" class="px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[9.5px] font-black">✕ Hapus</button>
+                          </div>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
                           <input type="text" id="opsPph23LabelInput" value="PPH 23 (2%)" oninput="onOpsTaxFormInput(true)" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-bold text-slate-800" />
@@ -4033,10 +4057,13 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                         </div>
                       </div>
 
-                      <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                        <div class="flex items-center justify-between">
+                      <div id="opsTaxCard_pph22" class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between gap-1">
                           <label class="text-[10px] font-extrabold text-slate-700">6. PPH 22 (- Rp)</label>
-                          <button type="button" onclick="applyOpsTaxPercentNow('pph22')" class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                          <div class="flex items-center gap-1">
+                            <button type="button" onclick="applyOpsTaxPercentNow('pph22')" class="px-1.5 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-[9.5px] font-extrabold">Hitung %</button>
+                            <button type="button" onclick="clearOpsTaxSlot('pph22')" title="Hapus / Nolkan PPH 22 dari PVR" class="px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[9.5px] font-black">✕ Hapus</button>
+                          </div>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
                           <input type="text" id="opsPph22LabelInput" value="PPH 22 (1.5%)" oninput="onOpsTaxFormInput(true)" class="w-full h-7 px-2 text-[11px] border border-slate-300 rounded-lg bg-white font-bold text-slate-800" />
@@ -12640,19 +12667,30 @@ function initGaAccessGate() {
             }
           });
         }
-        const dPpnLabel = opsDraftTaxState.ppnLabel || 'PPN 11%';
-        const dPpnAmt = Number(opsDraftTaxState.ppnAmt || 0);
-        const dPph4Label = opsDraftTaxState.pph4Label || 'PPH 4 AYAT 2 (10%)';
-        const dPph4Amt = Number(opsDraftTaxState.pph4Amt || 0);
-        const dPph21Label = opsDraftTaxState.pph21Label || 'PPH 21 (2.5%)';
-        const dPph21Amt = Number(opsDraftTaxState.pph21Amt || 0);
-        const dPph15Label = opsDraftTaxState.pph15Label || 'PPH 15 (1.5%)';
-        const dPph15Amt = Number(opsDraftTaxState.pph15Amt || 0);
-        const dPph23Label = opsDraftTaxState.pph23Label || 'PPH 23 (2%)';
-        const dPph23Amt = Number(opsDraftTaxState.pph23Amt || 0);
-        const dPph22Label = opsDraftTaxState.pph22Label || 'PPH 22 (1.5%)';
-        const dPph22Amt = Number(opsDraftTaxState.pph22Amt || 0);
         const dGrandTotal = Math.max(0, liveDraftSub + getOpsTaxNetDelta(opsDraftTaxState));
+        const activeDraftTaxMetas = OPS_TAX_KEYS.filter(m => opsShowAllTaxRows || Number(opsDraftTaxState[m.key + 'Amt'] || 0) > 0);
+        const draftRowspan = activeDraftTaxMetas.length + 1;
+        const draftKetLeftHtml = `
+            <td colspan="${isAtkDefault ? 3 : 2}" rowspan="${draftRowspan}" class="align-top p-2">
+              <div class="font-bold underline mb-1">KETERANGAN :</div>
+              <div class="font-bold">REKENING : ${escapeHtml(dRekNo)}<br/>A/N ${escapeHtml(dRekName)}<br/>${escapeHtml(dRekBank)}</div>
+            </td>`;
+        const draftTaxRowsHtml = activeDraftTaxMetas.map((m, tIdx) => {
+          const tLbl = opsDraftTaxState[m.key + 'Label'] || m.defLbl;
+          const tAmt = Number(opsDraftTaxState[m.key + 'Amt'] || 0);
+          return `
+          <tr>
+            ${tIdx === 0 ? draftKetLeftHtml : ''}
+            <td colspan="2" class="text-right font-bold text-[8.5pt]">
+              <button type="button" onclick="clearOpsTaxSlot('${m.key}')" title="Hapus baris ${escapeHtml(tLbl)} dari PVR" class="no-print inline-block mr-1 px-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[8px] font-black align-middle">✕</button>
+              <span id="${m.lblCell}" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${escapeHtml(tLbl)}</span>
+            </td>
+            <td id="${m.amtCell}" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(tAmt)}</td>
+          </tr>`;
+        }).join('');
+        const draftGrandTotalRowHtml = activeDraftTaxMetas.length === 0
+          ? `<tr>${draftKetLeftHtml}<td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td id="opsDocGrandTotalCell" class="text-right font-bold">${formatRupiahPvr(dGrandTotal)}</td></tr>`
+          : `<tr><td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td id="opsDocGrandTotalCell" class="text-right font-bold">${formatRupiahPvr(dGrandTotal)}</td></tr>`;
 
         const draftRowsHtml = liveDraftItems.length
           ? liveDraftItems.map((it, idx) => `
@@ -12679,35 +12717,8 @@ function initGaAccessGate() {
         body.innerHTML = `
           ${draftRowsHtml}
           <tr><td colspan="${isAtkDefault ? 5 : 4}" class="text-center font-bold">SUBTOTAL</td><td id="opsDocSubtotalCell" data-val="${liveDraftSub}" class="text-right font-bold">${formatRupiahPvr(liveDraftSub)}</td></tr>
-          <tr>
-            <td colspan="${isAtkDefault ? 3 : 2}" rowspan="7" class="align-top p-2">
-              <div class="font-bold underline mb-1">KETERANGAN :</div>
-              <div class="font-bold">REKENING : ${escapeHtml(dRekNo)}<br/>A/N ${escapeHtml(dRekName)}<br/>${escapeHtml(dRekBank)}</div>
-            </td>
-            <td colspan="2" id="opsDocPpnLabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(dPpnLabel)}</td>
-            <td id="opsDocPpnAmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(dPpnAmt)}</td>
-          </tr>
-          <tr>
-            <td colspan="2" id="opsDocPph4LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(dPph4Label)}</td>
-            <td id="opsDocPph4AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(dPph4Amt)}</td>
-          </tr>
-          <tr>
-            <td colspan="2" id="opsDocPph21LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(dPph21Label)}</td>
-            <td id="opsDocPph21AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(dPph21Amt)}</td>
-          </tr>
-          <tr>
-            <td colspan="2" id="opsDocPph15LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(dPph15Label)}</td>
-            <td id="opsDocPph15AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(dPph15Amt)}</td>
-          </tr>
-          <tr>
-            <td colspan="2" id="opsDocPph23LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(dPph23Label)}</td>
-            <td id="opsDocPph23AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(dPph23Amt)}</td>
-          </tr>
-          <tr>
-            <td colspan="2" id="opsDocPph22LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(dPph22Label)}</td>
-            <td id="opsDocPph22AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(dPph22Amt)}</td>
-          </tr>
-          <tr><td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td id="opsDocGrandTotalCell" class="text-right font-bold">${formatRupiahPvr(dGrandTotal)}</td></tr>
+          ${draftTaxRowsHtml}
+          ${draftGrandTotalRowHtml}
           <tr><td colspan="${isAtkDefault ? 6 : 5}" class="p-2"><span class="font-bold underline">DESKRIPSI :</span> <span id="opsDocDeskripsiText" contenteditable="true" onblur="syncOpsDeskripsiFromSheet()">${escapeHtml(getElVal('opsTitle', '').trim() || '-')}</span></td></tr>
         `;
         const curOpsBid1 = getElVal('opsRabBudgetId', '').trim();
@@ -12771,19 +12782,48 @@ function initGaAccessGate() {
         : [{ name: activeRec.title || activeRec.kategori, qty: 1, unit: 'Paket', price: activeRec.total, subtotal: activeRec.total }];
 
       const savedSub = Number(activeRec.subtotal != null ? activeRec.subtotal : items.reduce((s, it) => s + Number(it.subtotal || 0), 0));
-      const savedPpnLabel = activeRec.ppnLabel || 'PPN 11%';
-      const savedPpnAmt = Number(activeRec.ppnAmt || 0);
-      const savedPph4Label = activeRec.pph4Label || 'PPH 4 AYAT 2 (10%)';
-      const savedPph4Amt = Number(activeRec.pph4Amt || 0);
-      const savedPph21Label = activeRec.pph21Label || 'PPH 21 (2.5%)';
-      const savedPph21Amt = Number(activeRec.pph21Amt || 0);
-      const savedPph15Label = activeRec.pph15Label || 'PPH 15 (1.5%)';
-      const savedPph15Amt = Number(activeRec.pph15Amt || 0);
-      const savedPph23Label = activeRec.pph23Label || activeRec.pphLabel || 'PPH 23 (2%)';
-      const savedPph23Amt = Number(activeRec.pph23Amt != null ? activeRec.pph23Amt : (activeRec.pphAmt || 0));
-      const savedPph22Label = activeRec.pph22Label || 'PPH 22 (1.5%)';
-      const savedPph22Amt = Number(activeRec.pph22Amt || 0);
-      const savedGrandTotal = Number(activeRec.total != null ? activeRec.total : Math.max(0, savedSub + savedPpnAmt - (savedPph4Amt + savedPph21Amt + savedPph15Amt + savedPph23Amt + savedPph22Amt)));
+      const savedTaxMap = {
+        ppnLabel: activeRec.ppnLabel || 'PPN 11%',
+        ppnAmt: Number(activeRec.ppnAmt || 0),
+        pph4Label: activeRec.pph4Label || 'PPH 4 AYAT 2 (10%)',
+        pph4Amt: Number(activeRec.pph4Amt || 0),
+        pph21Label: activeRec.pph21Label || 'PPH 21 (2.5%)',
+        pph21Amt: Number(activeRec.pph21Amt || 0),
+        pph15Label: activeRec.pph15Label || 'PPH 15 (1.5%)',
+        pph15Amt: Number(activeRec.pph15Amt || 0),
+        pph23Label: activeRec.pph23Label || activeRec.pphLabel || 'PPH 23 (2%)',
+        pph23Amt: Number(activeRec.pph23Amt != null ? activeRec.pph23Amt : (activeRec.pphAmt || 0)),
+        pph22Label: activeRec.pph22Label || 'PPH 22 (1.5%)',
+        pph22Amt: Number(activeRec.pph22Amt || 0)
+      };
+      const savedGrandTotal = Number(activeRec.total != null ? activeRec.total : Math.max(0, savedSub + getOpsTaxNetDelta(savedTaxMap)));
+      const activeSavedTaxMetas = OPS_TAX_KEYS.filter(m => opsShowAllTaxRows || Number(savedTaxMap[m.key + 'Amt'] || 0) > 0);
+      const savedRowspan = activeSavedTaxMetas.length + 1;
+      const savedKetLeftHtml = `
+          <td colspan="${isAtk ? 3 : 2}" rowspan="${savedRowspan}" class="align-top p-2">
+            <div class="font-bold underline mb-1">KETERANGAN :</div>
+            <div class="font-bold leading-snug">
+              REKENING : ${escapeHtml(activeRec.rekNo || '-')}<br/>
+              A/N ${escapeHtml(activeRec.rekName || '-')}<br/>
+              ${escapeHtml(activeRec.rekBank || '-')}
+            </div>
+          </td>`;
+      const savedTaxRowsHtml = activeSavedTaxMetas.map((m, tIdx) => {
+        const tLbl = savedTaxMap[m.key + 'Label'] || m.defLbl;
+        const tAmt = Number(savedTaxMap[m.key + 'Amt'] || 0);
+        return `
+        <tr>
+          ${tIdx === 0 ? savedKetLeftHtml : ''}
+          <td colspan="2" class="text-right font-bold text-[8.5pt]">
+            <button type="button" onclick="clearOpsTaxSlot('${m.key}')" title="Hapus baris ${escapeHtml(tLbl)} dari PVR" class="no-print inline-block mr-1 px-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[8px] font-black align-middle">✕</button>
+            <span id="${m.lblCell}" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${escapeHtml(tLbl)}</span>
+          </td>
+          <td id="${m.amtCell}" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(tAmt)}</td>
+        </tr>`;
+      }).join('');
+      const savedGrandTotalRowHtml = activeSavedTaxMetas.length === 0
+        ? `<tr>${savedKetLeftHtml}<td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td id="opsDocGrandTotalCell" class="text-right font-bold">${formatRupiahPvr(savedGrandTotal)}</td></tr>`
+        : `<tr><td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td id="opsDocGrandTotalCell" class="text-right font-bold">${formatRupiahPvr(savedGrandTotal)}</td></tr>`;
 
       const itemRowsHtml = items.map((it, idx) => `
         <tr>
@@ -12799,39 +12839,8 @@ function initGaAccessGate() {
       body.innerHTML = `
         ${itemRowsHtml}
         <tr><td colspan="${isAtk ? 5 : 4}" class="text-center font-bold">SUBTOTAL</td><td id="opsDocSubtotalCell" data-val="${savedSub}" class="text-right font-bold">${formatRupiahPvr(savedSub)}</td></tr>
-        <tr>
-          <td colspan="${isAtk ? 3 : 2}" rowspan="7" class="align-top p-2">
-            <div class="font-bold underline mb-1">KETERANGAN :</div>
-            <div class="font-bold leading-snug">
-              REKENING : ${escapeHtml(activeRec.rekNo || '-')}<br/>
-              A/N ${escapeHtml(activeRec.rekName || '-')}<br/>
-              ${escapeHtml(activeRec.rekBank || '-')}
-            </div>
-          </td>
-          <td colspan="2" id="opsDocPpnLabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(savedPpnLabel)}</td>
-          <td id="opsDocPpnAmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(savedPpnAmt)}</td>
-        </tr>
-        <tr>
-          <td colspan="2" id="opsDocPph4LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(savedPph4Label)}</td>
-          <td id="opsDocPph4AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(savedPph4Amt)}</td>
-        </tr>
-        <tr>
-          <td colspan="2" id="opsDocPph21LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(savedPph21Label)}</td>
-          <td id="opsDocPph21AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(savedPph21Amt)}</td>
-        </tr>
-        <tr>
-          <td colspan="2" id="opsDocPph15LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(savedPph15Label)}</td>
-          <td id="opsDocPph15AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(savedPph15Amt)}</td>
-        </tr>
-        <tr>
-          <td colspan="2" id="opsDocPph23LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(savedPph23Label)}</td>
-          <td id="opsDocPph23AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(savedPph23Amt)}</td>
-        </tr>
-        <tr>
-          <td colspan="2" id="opsDocPph22LabelCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right font-bold text-[8.5pt]">${escapeHtml(savedPph22Label)}</td>
-          <td id="opsDocPph22AmtCell" contenteditable="true" onblur="recalcOpsPvrSheetTotals(false)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="text-right">${formatRupiahPvr(savedPph22Amt)}</td>
-        </tr>
-        <tr><td colspan="2" class="text-right font-bold">GRAND TOTAL</td><td id="opsDocGrandTotalCell" class="text-right font-bold">${formatRupiahPvr(savedGrandTotal)}</td></tr>
+        ${savedTaxRowsHtml}
+        ${savedGrandTotalRowHtml}
         <tr><td colspan="${isAtk ? 6 : 5}" class="p-2"><span class="font-bold underline">DESKRIPSI :</span> <span id="opsDocDeskripsiText" contenteditable="true" onblur="syncOpsDeskripsiFromSheet()">${escapeHtml(activeRec.title || activeRec.kategori || '-')}</span></td></tr>
       `;
       applyPvrDensityClass(getEl('opsGelPvrSheet'), items.length);
@@ -12866,39 +12875,286 @@ function initGaAccessGate() {
       { key: 'pph22', lblIn: 'opsPph22LabelInput', amtIn: 'opsPph22AmtInput', lblCell: 'opsDocPph22LabelCell', amtCell: 'opsDocPph22AmtCell', defLbl: 'PPH 22 (1.5%)' }
     ];
 
+    let opsShowAllTaxRows = false;
+    let opsManualTaxOverrides = {};
+
+    function toggleOpsShowAllTaxRows() {
+      opsShowAllTaxRows = !opsShowAllTaxRows;
+      const btn = getEl('btnToggleOpsAllTaxRows');
+      if (btn) {
+        btn.textContent = opsShowAllTaxRows ? '👁️ Semua 6 Slot Tampil' : '✨ Hanya Yang Terisi';
+      }
+      renderOpsGelPvrSheet(activeOpsPvrPreviewIdx);
+    }
+
+    function detectTaxInfoFromUraianText(rawText) {
+      const txt = String(rawText || '').toUpperCase();
+      const detected = {};
+      if (!txt) return detected;
+
+      const mPpn = txt.match(/PPN\s*\(?(\d+(?:[.,]\d+)?)\s*%\)?/i);
+      if (mPpn) {
+        detected.ppn = parseFloat(mPpn[1].replace(',', '.'));
+      } else if (/\bPPN\b/.test(txt)) {
+        detected.ppn = 11;
+      }
+
+      const mPph4 = txt.match(/PPH\s*(?:PASAL\s*)?4\s*(?:AYAT\s*2|\(\s*2\s*\))\s*\(?(\d+(?:[.,]\d+)?)\s*%\)?/i);
+      if (mPph4) {
+        detected.pph4 = parseFloat(mPph4[1].replace(',', '.'));
+      } else if (/PPH\s*(?:PASAL\s*)?4\s*(?:AYAT\s*2|\(\s*2\s*\))/.test(txt)) {
+        detected.pph4 = 10;
+      }
+
+      const mPph21 = txt.match(/PPH\s*(?:PASAL\s*)?21\s*\(?(\d+(?:[.,]\d+)?)\s*%\)?/i);
+      if (mPph21) {
+        detected.pph21 = parseFloat(mPph21[1].replace(',', '.'));
+      } else if (/\bPPH\s*(?:PASAL\s*)?21\b/.test(txt)) {
+        detected.pph21 = 2.5;
+      }
+
+      const mPph15 = txt.match(/PPH\s*(?:PASAL\s*)?15\s*\(?(\d+(?:[.,]\d+)?)\s*%\)?/i);
+      if (mPph15) {
+        detected.pph15 = parseFloat(mPph15[1].replace(',', '.'));
+      } else if (/\bPPH\s*(?:PASAL\s*)?15\b/.test(txt)) {
+        detected.pph15 = 1.5;
+      }
+
+      const mPph23 = txt.match(/PPH\s*(?:PASAL\s*)?23\s*\(?(\d+(?:[.,]\d+)?)\s*%\)?/i);
+      if (mPph23) {
+        detected.pph23 = parseFloat(mPph23[1].replace(',', '.'));
+      } else if (/\bPPH\s*(?:PASAL\s*)?23\b/.test(txt)) {
+        detected.pph23 = 2;
+      }
+
+      const mPph22 = txt.match(/PPH\s*(?:PASAL\s*)?22\s*\(?(\d+(?:[.,]\d+)?)\s*%\)?/i);
+      if (mPph22) {
+        detected.pph22 = parseFloat(mPph22[1].replace(',', '.'));
+      } else if (/\bPPH\s*(?:PASAL\s*)?22\b/.test(txt)) {
+        detected.pph22 = 1.5;
+      }
+
+      return detected;
+    }
+
+    function getOpsRowSelectedTaxKeys(tr) {
+      if (!tr) return [];
+      return Array.from(tr.querySelectorAll('.ops-row-tax-pill[data-active="1"]'))
+        .map(btn => btn.dataset.taxKey)
+        .filter(Boolean);
+    }
+
+    function syncOpsRowTaxPillStyles(tr) {
+      if (!tr) return;
+      Array.from(tr.querySelectorAll('.ops-row-tax-pill')).forEach(btn => {
+        const active = btn.dataset.active === '1';
+        const isPpn = btn.dataset.taxKey === 'ppn';
+        if (active) {
+          btn.className = isPpn
+            ? 'ops-row-tax-pill px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-extrabold border border-emerald-700 shadow-2xs'
+            : 'ops-row-tax-pill px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9px] font-extrabold border border-amber-700 shadow-2xs';
+        } else {
+          btn.className = 'ops-row-tax-pill px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 text-[9px] font-bold border border-slate-300';
+        }
+      });
+    }
+
+    function toggleOpsRowTaxPill(btn) {
+      if (!btn) return;
+      const tr = btn.closest('tr');
+      const key = btn.dataset.taxKey;
+      const nextActive = btn.dataset.active === '1' ? '0' : '1';
+      btn.dataset.active = nextActive;
+      if (tr) {
+        tr.dataset.taxTouched = '1';
+        syncOpsRowTaxPillStyles(tr);
+      }
+      if (key) delete opsManualTaxOverrides[key];
+      autoCalculateOpsTaxesFromRows(true);
+    }
+
+    function onOpsItemUraianInput(taEl) {
+      autoResizeTextareaEl(taEl);
+      const tr = taEl?.closest('tr');
+      if (tr) {
+        const detected = detectTaxInfoFromUraianText(taEl.value || '');
+        const detectedKeys = Object.keys(detected);
+        if (detectedKeys.length > 0) {
+          Array.from(tr.querySelectorAll('.ops-row-tax-pill')).forEach(btn => {
+            const k = btn.dataset.taxKey;
+            if (detected[k] !== undefined) {
+              btn.dataset.active = '1';
+              delete opsManualTaxOverrides[k];
+              const meta = OPS_TAX_KEYS.find(x => x.key === k);
+              if (meta) {
+                const curLbl = getElVal(meta.lblIn, meta.defLbl);
+                const baseName = curLbl.replace(/\s*\(?\d+(?:[.,]\d+)?\s*%\)?/g, '').trim();
+                const pctStr = String(detected[k]).replace('.', ',');
+                setElVal(meta.lblIn, k === 'ppn' ? `${baseName || 'PPN'} ${pctStr}%` : `${baseName || meta.defLbl.replace(/\s*\([^)]*\)/, '')} (${pctStr}%)`);
+              }
+            } else if (tr.dataset.taxTouched !== '1') {
+              btn.dataset.active = '0';
+            }
+          });
+          syncOpsRowTaxPillStyles(tr);
+        } else if (tr.dataset.taxTouched !== '1') {
+          Array.from(tr.querySelectorAll('.ops-row-tax-pill')).forEach(btn => { btn.dataset.active = '0'; });
+          syncOpsRowTaxPillStyles(tr);
+        }
+      }
+      recalcOpsDraftRows();
+    }
+
+    function getOpsTaggedSubtotalForTax(taxKey) {
+      const tbody = getEl('opsInputItemsBody');
+      if (!tbody) return { taggedSub: 0, anyTagged: false };
+      let taggedSub = 0;
+      let anyTagged = false;
+      Array.from(tbody.children).forEach(tr => {
+        const qty = Number(tr.querySelector('.ops-item-qty')?.value || 0);
+        const price = Number(tr.querySelector('.ops-item-price')?.value || 0);
+        const sub = qty * price;
+        const keys = getOpsRowSelectedTaxKeys(tr);
+        if (keys.includes(taxKey)) {
+          taggedSub += sub;
+          anyTagged = true;
+        }
+      });
+      return { taggedSub, anyTagged };
+    }
+
+    function autoCalculateOpsTaxesFromRows(silent = true) {
+      const tbody = getEl('opsInputItemsBody');
+      if (!tbody) return;
+      const baseByKey = { ppn: 0, pph4: 0, pph21: 0, pph15: 0, pph23: 0, pph22: 0 };
+      const hasTagByKey = { ppn: false, pph4: false, pph21: false, pph15: false, pph23: false, pph22: false };
+
+      Array.from(tbody.children).forEach(tr => {
+        const qty = Number(tr.querySelector('.ops-item-qty')?.value || 0);
+        const price = Number(tr.querySelector('.ops-item-price')?.value || 0);
+        const sub = qty * price;
+        const keys = getOpsRowSelectedTaxKeys(tr);
+        keys.forEach(k => {
+          if (baseByKey[k] !== undefined) {
+            baseByKey[k] += sub;
+            hasTagByKey[k] = true;
+          }
+        });
+      });
+
+      if (!silent) {
+        opsManualTaxOverrides = {};
+      }
+
+      const st = {};
+      let activeTaxSummary = [];
+      OPS_TAX_KEYS.forEach(m => {
+        const lbl = getElVal(m.lblIn, m.defLbl).trim() || m.defLbl;
+        const pct = parsePercentFromTaxLabel(lbl);
+        let amt = parseRupiahCell(getElVal(m.amtIn, '0'));
+        if (!opsManualTaxOverrides[m.key]) {
+          if (hasTagByKey[m.key] && pct !== null) {
+            amt = Math.round(baseByKey[m.key] * (pct / 100));
+          } else if (!hasTagByKey[m.key]) {
+            amt = 0;
+          }
+          setElVal(m.amtIn, String(amt));
+        }
+        st[m.key + 'Label'] = lbl;
+        st[m.key + 'Amt'] = amt;
+        if (amt > 0) activeTaxSummary.push(`${lbl}: ${formatRupiah(amt)}`);
+      });
+
+      const subTotal = getOpsDraftSubtotal();
+      const grandTotal = Math.max(0, subTotal + getOpsTaxNetDelta(st));
+      setElText('opsDraftTotalLabel', `Total: ${formatRupiah(grandTotal)}`);
+      opsDraftTaxState = st;
+
+      if (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx]) {
+        const rec = opsGelRecords[activeOpsPvrPreviewIdx];
+        Object.assign(rec, st);
+        rec.pphLabel = st.pph23Label;
+        rec.pphAmt = st.pph4Amt + st.pph21Amt + st.pph15Amt + st.pph23Amt + st.pph22Amt;
+        rec.subtotal = subTotal;
+        rec.total = grandTotal;
+        rec._updatedAt = Date.now();
+        saveStorage(true);
+        renderOpsGelPvrSheet(activeOpsPvrPreviewIdx);
+        renderOpsGelTable();
+        renderRabViews();
+      } else {
+        onOpsRabBudgetChange();
+        renderOpsGelPvrSheet(-1);
+      }
+
+      if (!silent) {
+        showToast(
+          activeTaxSummary.length
+            ? `✓ Pajak dihitung otomatis dari uraian (${activeTaxSummary.join(' • ')})`
+            : 'Tidak ada tag/kata kunci PPN atau PPH pada uraian pengajuan.',
+          'info'
+        );
+      }
+    }
+
+    function clearOpsTaxSlot(which) {
+      const meta = OPS_TAX_KEYS.find(x => x.key === which);
+      if (!meta) return;
+      opsManualTaxOverrides[which] = true;
+      setElVal(meta.amtIn, '0');
+      const tbody = getEl('opsInputItemsBody');
+      if (tbody) {
+        Array.from(tbody.children).forEach(tr => {
+          const btn = tr.querySelector(`.ops-row-tax-pill[data-tax-key="${which}"]`);
+          if (btn) btn.dataset.active = '0';
+          syncOpsRowTaxPillStyles(tr);
+        });
+      }
+      onOpsTaxFormInput(false);
+      showToast(`✓ Baris ${meta.defLbl} dihapus (Rp 0) dari lembar PVR.`, 'info');
+    }
+
     function applyOpsTaxPercentNow(which) {
       const meta = OPS_TAX_KEYS.find(x => x.key === which);
       if (!meta) return;
-      const sub = (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx])
+      delete opsManualTaxOverrides[which];
+      const tagInfo = getOpsTaggedSubtotalForTax(which);
+      const fullSub = (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx])
         ? Number(opsGelRecords[activeOpsPvrPreviewIdx].subtotal || 0)
         : getOpsDraftSubtotal();
+      const baseSub = tagInfo.anyTagged ? tagInfo.taggedSub : fullSub;
       const lbl = getElVal(meta.lblIn, meta.defLbl).trim() || meta.defLbl;
       const pct = parsePercentFromTaxLabel(lbl);
-      const amt = pct !== null ? Math.round(sub * (pct / 100)) : 0;
+      const amt = pct !== null ? Math.round(baseSub * (pct / 100)) : 0;
       setElVal(meta.amtIn, String(amt));
       onOpsTaxFormInput(false);
-      showToast(`✓ ${lbl} dihitung otomatis: ${formatRupiah(amt)}`, 'info');
+      showToast(`✓ ${lbl} dihitung otomatis dari ${tagInfo.anyTagged ? 'uraian terpilih' : 'Subtotal'}: ${formatRupiah(amt)}`, 'info');
     }
 
     function onOpsTaxFormInput(fromLabelEdit = false) {
-      const sub = (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx])
+      const fullSub = (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx])
         ? Number(opsGelRecords[activeOpsPvrPreviewIdx].subtotal || 0)
         : getOpsDraftSubtotal();
       const st = {};
       OPS_TAX_KEYS.forEach(m => {
         const lbl = getElVal(m.lblIn, m.defLbl).trim() || m.defLbl;
         let amt = parseRupiahCell(getElVal(m.amtIn, '0'));
+        if (!fromLabelEdit) {
+          opsManualTaxOverrides[m.key] = true;
+        }
         if (fromLabelEdit && amt > 0) {
+          const tagInfo = getOpsTaggedSubtotalForTax(m.key);
+          const baseSub = tagInfo.anyTagged ? tagInfo.taggedSub : fullSub;
           const pct = parsePercentFromTaxLabel(lbl);
           if (pct !== null) {
-            amt = Math.round(sub * (pct / 100));
+            amt = Math.round(baseSub * (pct / 100));
             setElVal(m.amtIn, String(amt));
           }
         }
         st[m.key + 'Label'] = lbl;
         st[m.key + 'Amt'] = amt;
       });
-      const grandTotal = Math.max(0, sub + getOpsTaxNetDelta(st));
+      const grandTotal = Math.max(0, fullSub + getOpsTaxNetDelta(st));
       setElText('opsDraftTotalLabel', `Total: ${formatRupiah(grandTotal)}`);
 
       if (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx]) {
@@ -12921,25 +13177,33 @@ function initGaAccessGate() {
 
     function recalcOpsPvrSheetTotals(fromLabelEdit = false) {
       const subEl = getEl('opsDocSubtotalCell');
-      const sub = subEl ? (Number(subEl.dataset.val) || parseRupiahCell(subEl.textContent)) : getOpsDraftSubtotal();
+      const fullSub = subEl ? (Number(subEl.dataset.val) || parseRupiahCell(subEl.textContent)) : getOpsDraftSubtotal();
+      const curState = (activeOpsPvrPreviewIdx >= 0 && opsGelRecords[activeOpsPvrPreviewIdx])
+        ? opsGelRecords[activeOpsPvrPreviewIdx]
+        : opsDraftTaxState;
       const st = {};
       OPS_TAX_KEYS.forEach(m => {
         const lblEl = getEl(m.lblCell);
         const amtEl = getEl(m.amtCell);
-        const lbl = (lblEl?.textContent || m.defLbl).trim() || m.defLbl;
-        let amt = parseRupiahCell(amtEl?.textContent);
-        if (fromLabelEdit) {
+        const lbl = lblEl ? ((lblEl.textContent || m.defLbl).trim() || m.defLbl) : (getElVal(m.lblIn, m.defLbl).trim() || m.defLbl);
+        let amt = amtEl ? parseRupiahCell(amtEl.textContent) : Number(curState[m.key + 'Amt'] || 0);
+        if (fromLabelEdit && amtEl) {
+          const tagInfo = getOpsTaggedSubtotalForTax(m.key);
+          const baseSub = tagInfo.anyTagged ? tagInfo.taggedSub : fullSub;
           const pct = parsePercentFromTaxLabel(lbl);
-          if (pct !== null) amt = Math.round(sub * (pct / 100));
+          if (pct !== null) amt = Math.round(baseSub * (pct / 100));
         }
-        if (amtEl) amtEl.textContent = formatRupiahPvr(amt);
+        if (amtEl) {
+          amtEl.textContent = formatRupiahPvr(amt);
+          opsManualTaxOverrides[m.key] = true;
+        }
         setElVal(m.lblIn, lbl);
         setElVal(m.amtIn, String(amt));
         st[m.key + 'Label'] = lbl;
         st[m.key + 'Amt'] = amt;
       });
 
-      const grandTotal = Math.max(0, sub + getOpsTaxNetDelta(st));
+      const grandTotal = Math.max(0, fullSub + getOpsTaxNetDelta(st));
       setElText('opsDocGrandTotalCell', formatRupiahPvr(grandTotal));
       setElText('opsDraftTotalLabel', `Total: ${formatRupiah(grandTotal)}`);
 
@@ -12948,7 +13212,7 @@ function initGaAccessGate() {
         Object.assign(rec, st);
         rec.pphLabel = st.pph23Label;
         rec.pphAmt = st.pph4Amt + st.pph21Amt + st.pph15Amt + st.pph23Amt + st.pph22Amt;
-        rec.subtotal = sub;
+        rec.subtotal = fullSub;
         rec.total = grandTotal;
         rec._updatedAt = Date.now();
         saveStorage(true);
@@ -12965,17 +13229,41 @@ function initGaAccessGate() {
       if (!tbody) return;
       const isAtk = isOpsAtkCategory(getElVal('opsKategori', 'Tagihan ATK & Perlengkapan'));
       const idx = tbody.children.length + 1;
+      const initialTags = Array.isArray(def.taxKeys) && def.taxKeys.length
+        ? def.taxKeys
+        : Object.keys(detectTaxInfoFromUraianText(def.name || ''));
+      const tagSet = new Set(initialTags);
+      const pillMeta = [
+        ['ppn', '+PPN'],
+        ['pph4', 'PPH 4(2)'],
+        ['pph21', 'PPH 21'],
+        ['pph15', 'PPH 15'],
+        ['pph23', 'PPH 23'],
+        ['pph22', 'PPH 22']
+      ];
+      const pillsHtml = pillMeta.map(([k, label]) => {
+        const active = tagSet.has(k) ? '1' : '0';
+        return `<button type="button" data-tax-key="${k}" data-active="${active}" onclick="toggleOpsRowTaxPill(this)" class="ops-row-tax-pill">${label}</button>`;
+      }).join('');
+
       const tr = document.createElement('tr');
+      if (Array.isArray(def.taxKeys) && def.taxKeys.length) tr.dataset.taxTouched = '1';
       tr.innerHTML = `
-        <td class="py-1.5 px-2 text-center font-bold text-slate-500 ops-row-num">${idx}</td>
-        <td class="py-1.5 px-2"><textarea rows="2" oninput="autoResizeTextareaEl(this);recalcOpsDraftRows()" placeholder="${isAtk ? 'Nama item barang ATK (tarik sudut kanan bawah untuk memperbesar)...' : 'Uraian pengajuan lengkap (tarik sudut kanan bawah untuk memperbesar)...'}" style="resize:both;min-width:200px;min-height:38px;max-width:480px;" class="ops-item-name w-full p-1.5 text-xs border border-slate-300 focus:border-amber-500 rounded-lg bg-white leading-snug font-medium text-slate-900">${escapeHtml(def.name || '')}</textarea></td>
-        <td class="py-1.5 px-2"><input type="number" value="${def.qty || 1}" min="1" oninput="recalcOpsDraftRows()" class="ops-item-qty w-full h-8 px-2 text-xs border border-slate-300 rounded-lg text-center font-bold" /></td>
-        <td class="py-1.5 px-2 ops-td-unit ${isAtk ? '' : 'hidden'}"><input type="text" value="${escapeHtml(def.unit || 'Pcs')}" oninput="recalcOpsDraftRows()" class="ops-item-unit w-full h-8 px-2 text-xs border border-slate-300 rounded-lg text-center" /></td>
-        <td class="py-1.5 px-2"><input type="number" value="${def.price || 0}" min="0" oninput="recalcOpsDraftRows()" class="ops-item-price w-full h-8 px-2 text-xs border border-slate-300 rounded-lg text-right font-bold" /></td>
-        <td class="py-1.5 px-2 text-right font-extrabold text-slate-900 ops-item-sub">Rp 0</td>
-        <td class="py-1.5 px-2 text-center"><button type="button" onclick="this.closest('tr').remove(); recalcOpsDraftRows();" class="text-rose-600 font-bold">✕</button></td>
+        <td class="py-1.5 px-2 text-center font-bold text-slate-500 align-top pt-2.5 ops-row-num">${idx}</td>
+        <td class="py-1.5 px-2 align-top">
+          <textarea rows="2" oninput="onOpsItemUraianInput(this)" placeholder="${isAtk ? 'Nama item barang ATK...' : 'Uraian pengajuan (misal: Overtime Lighting PPN 11% PPH 23 2%)...'}" style="resize:both;min-width:210px;min-height:38px;max-width:480px;" class="ops-item-name w-full p-1.5 text-xs border border-slate-300 focus:border-amber-500 rounded-lg bg-white leading-snug font-medium text-slate-900">${escapeHtml(def.name || '')}</textarea>
+          <div class="flex flex-wrap items-center gap-1 mt-1" title="Pilih jenis PPN / PPH khusus untuk baris uraian ini (bisa pilih lebih dari 1)">
+            ${pillsHtml}
+          </div>
+        </td>
+        <td class="py-1.5 px-2 align-top"><input type="number" value="${def.qty || 1}" min="1" oninput="recalcOpsDraftRows()" class="ops-item-qty w-full h-8 px-2 text-xs border border-slate-300 rounded-lg text-center font-bold" /></td>
+        <td class="py-1.5 px-2 align-top ops-td-unit ${isAtk ? '' : 'hidden'}"><input type="text" value="${escapeHtml(def.unit || 'Pcs')}" oninput="recalcOpsDraftRows()" class="ops-item-unit w-full h-8 px-2 text-xs border border-slate-300 rounded-lg text-center" /></td>
+        <td class="py-1.5 px-2 align-top"><input type="number" value="${def.price || 0}" min="0" oninput="recalcOpsDraftRows()" class="ops-item-price w-full h-8 px-2 text-xs border border-slate-300 rounded-lg text-right font-bold" /></td>
+        <td class="py-1.5 px-2 text-right font-extrabold text-slate-900 align-top pt-2.5 ops-item-sub">Rp 0</td>
+        <td class="py-1.5 px-2 text-center align-top pt-2"><button type="button" onclick="this.closest('tr').remove(); recalcOpsDraftRows();" class="text-rose-600 hover:text-rose-800 font-bold">✕</button></td>
       `;
       tbody.appendChild(tr);
+      syncOpsRowTaxPillStyles(tr);
       recalcOpsDraftRows();
     }
 
@@ -12997,10 +13285,7 @@ function initGaAccessGate() {
         const subEl = tr.querySelector('.ops-item-sub');
         if (subEl) subEl.textContent = formatRupiah(sub);
       });
-      const grandTotal = Math.max(0, subTotal + getOpsTaxNetDelta(opsDraftTaxState));
-      setElText('opsDraftTotalLabel', `Total: ${formatRupiah(grandTotal)}`);
-      onOpsRabBudgetChange();
-      if (activeOpsPvrPreviewIdx < 0) renderOpsGelPvrSheet(-1);
+      autoCalculateOpsTaxesFromRows(true);
     }
 
     function resetOpsGelForm(notifyManual = false) {
@@ -13015,6 +13300,7 @@ function initGaAccessGate() {
       setElVal('opsNoDoc', nextInfo.nextDoc);
       setElVal('opsReimbursementHeaderInput', 'REIMBURSEMENT - TONY');
       setElVal('editingOpsId', '');
+      opsManualTaxOverrides = {};
       opsDraftTaxState = {
         ppnLabel: 'PPN 11%', ppnAmt: 0,
         pph4Label: 'PPH 4 AYAT 2 (10%)', pph4Amt: 0,
@@ -13098,9 +13384,13 @@ function initGaAccessGate() {
         pph22Label: r.pph22Label || 'PPH 22 (1.5%)',
         pph22Amt: Number(r.pph22Amt || 0)
       };
+      opsManualTaxOverrides = {};
       OPS_TAX_KEYS.forEach(m => {
         setElVal(m.lblIn, opsDraftTaxState[m.key + 'Label']);
         setElVal(m.amtIn, String(opsDraftTaxState[m.key + 'Amt'] || 0));
+        if (Number(opsDraftTaxState[m.key + 'Amt'] || 0) > 0) {
+          opsManualTaxOverrides[m.key] = true;
+        }
       });
       onOpsRabBudgetChange();
 
@@ -13195,8 +13485,9 @@ function initGaAccessGate() {
             if (rawName || price > 0) {
               const name = rawName || fallbackItemTitle;
               const subtotal = (qty || 1) * price;
+              const taxKeys = getOpsRowSelectedTaxKeys(tr);
               subtotalItems += subtotal;
-              items.push({ name, qty: qty || 1, unit, price, subtotal });
+              items.push({ name, qty: qty || 1, unit, price, subtotal, taxKeys });
             }
           });
         }
@@ -13514,6 +13805,20 @@ function initGaAccessGate() {
           rekNo: op.rekNo || '-',
           rekName: (op.rekName || '-').toUpperCase(),
           rekBank: (op.rekBank || '-').toUpperCase(),
+          taxes: {
+            ppnLabel: op.ppnLabel || 'PPN 11%',
+            ppn: Number(op.ppnAmt) || 0,
+            pph4Label: op.pph4Label || 'PPH 4 AYAT 2 (10%)',
+            pph4: Number(op.pph4Amt) ? -Math.abs(Number(op.pph4Amt)) : 0,
+            pph21Label: op.pph21Label || 'PPH 21 (2.5%)',
+            pph21: Number(op.pph21Amt) ? -Math.abs(Number(op.pph21Amt)) : 0,
+            pph15Label: op.pph15Label || 'PPH 15 (1.5%)',
+            pph15: Number(op.pph15Amt) ? -Math.abs(Number(op.pph15Amt)) : 0,
+            pph23Label: op.pph23Label || op.pphLabel || 'PPH 23 (2%)',
+            pph23: Number(op.pph23Amt != null ? op.pph23Amt : op.pphAmt) ? -Math.abs(Number(op.pph23Amt != null ? op.pph23Amt : op.pphAmt)) : 0,
+            pph22Label: op.pph22Label || 'PPH 22 (1.5%)',
+            pph22: Number(op.pph22Amt) ? -Math.abs(Number(op.pph22Amt)) : 0
+          },
           deskripsi: (op.title && String(op.title).trim()) ? String(op.title).trim() : `${op.kategori || 'Pengajuan Operasional GA'} (${formatDateIndo(subDate)})`,
           rabText: [
             op.rabBudgetId ? `${op.rabBudgetId}${op.rabBudgetLabel ? ' (' + op.rabBudgetLabel + ')' : ''}` : '',
@@ -13606,15 +13911,90 @@ function initGaAccessGate() {
       el.style.height = Math.max(42, el.scrollHeight) + 'px';
     }
 
+    function onPpcItemDescInput(taEl) {
+      autoResizeTextareaEl(taEl);
+      const tr = taEl?.closest('tr');
+      if (tr) {
+        const detected = detectTaxInfoFromUraianText(taEl.value || '');
+        const keys = Object.keys(detected);
+        Array.from(tr.querySelectorAll('.ppc-row-tax-pill')).forEach(btn => {
+          const k = btn.dataset.taxKey;
+          if (keys.length > 0) {
+            btn.dataset.active = detected[k] !== undefined ? '1' : (tr.dataset.taxTouched === '1' ? btn.dataset.active : '0');
+          } else if (tr.dataset.taxTouched !== '1') {
+            btn.dataset.active = '0';
+          }
+        });
+        syncPpcRowTaxPillStyles(tr);
+      }
+      recalcPpcDraftTotal();
+    }
+
+    function syncPpcRowTaxPillStyles(tr) {
+      if (!tr) return;
+      Array.from(tr.querySelectorAll('.ppc-row-tax-pill')).forEach(btn => {
+        const active = btn.dataset.active === '1';
+        const isPpn = btn.dataset.taxKey === 'ppn';
+        btn.className = active
+          ? (isPpn
+              ? 'ppc-row-tax-pill px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-extrabold border border-emerald-700'
+              : 'ppc-row-tax-pill px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9px] font-extrabold border border-amber-700')
+          : 'ppc-row-tax-pill px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 text-[9px] font-bold border border-slate-300';
+      });
+    }
+
+    function togglePpcRowTaxPill(btn) {
+      const tr = btn?.closest('tr');
+      if (!tr) return;
+      btn.dataset.active = btn.dataset.active === '1' ? '0' : '1';
+      tr.dataset.taxTouched = '1';
+      syncPpcRowTaxPillStyles(tr);
+      recalcPpcDraftTotal();
+    }
+
+    function autoCalculatePpcTaxesFromRows() {
+      const tbody = getEl('ppcInputItemsBody');
+      if (!tbody) return;
+      const base = { ppn: 0, pph21: 0, pph15: 0, pph23: 0, pph22: 0 };
+      const hasTag = { ppn: false, pph21: false, pph15: false, pph23: false, pph22: false };
+      Array.from(tbody.children).forEach(tr => {
+        const qty = Number(tr.querySelector('.ppc-item-qty')?.value || 0);
+        const price = Number(tr.querySelector('.ppc-item-price')?.value || 0);
+        const sub = qty * price;
+        Array.from(tr.querySelectorAll('.ppc-row-tax-pill[data-active="1"]')).forEach(btn => {
+          const k = btn.dataset.taxKey;
+          if (base[k] !== undefined) {
+            base[k] += sub;
+            hasTag[k] = true;
+          }
+        });
+      });
+      if (hasTag.ppn) setElVal('ppcPpn11', Math.round(base.ppn * 0.11));
+      if (hasTag.pph21) setElVal('ppcPph21', Math.round(base.pph21 * 0.025));
+      if (hasTag.pph15) setElVal('ppcPph15', Math.round(base.pph15 * 0.015));
+      if (hasTag.pph23) setElVal('ppcPph23', Math.round(base.pph23 * 0.02));
+      if (hasTag.pph22) setElVal('ppcPph22', Math.round(base.pph22 * 0.015));
+    }
+
     function addPpcInputRow(def = {}) {
       const tbody = getEl('ppcInputItemsBody');
       if (!tbody) return;
       const idx = tbody.children.length + 1;
+      const detected = detectTaxInfoFromUraianText(def.desc || '');
+      const pillsHtml = [
+        ['ppn', '+PPN 11%'],
+        ['pph21', 'PPH 21'],
+        ['pph15', 'PPH 15'],
+        ['pph23', 'PPH 23'],
+        ['pph22', 'PPH 22']
+      ].map(([k, lbl]) => `<button type="button" data-tax-key="${k}" data-active="${detected[k] !== undefined ? '1' : '0'}" onclick="togglePpcRowTaxPill(this)" class="ppc-row-tax-pill">${lbl}</button>`).join('');
+
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td class="py-1.5 px-2 text-center font-bold text-slate-500 align-top ppc-row-num">${idx}</td>
         <td class="py-1.5 px-1.5 align-top">
-          <textarea rows="2" placeholder="Ketik uraian pembelian / reimbursement lengkap (tarik sudut kanan bawah untuk memperbesar)..." oninput="autoResizeTextareaEl(this);recalcPpcDraftTotal()" style="resize:both;min-width:220px;min-height:42px;max-width:520px;" class="ppc-item-desc w-full p-2 text-xs border border-slate-300 focus:border-amber-500 rounded-lg bg-white leading-snug font-medium text-slate-900">${escapeHtml(def.desc || '')}</textarea>
+          <textarea rows="2" placeholder="Ketik uraian pembelian / reimbursement lengkap (bisa tulis PPN 11% / PPH 23 / PPH 21)..." oninput="onPpcItemDescInput(this)" style="resize:both;min-width:220px;min-height:42px;max-width:520px;" class="ppc-item-desc w-full p-2 text-xs border border-slate-300 focus:border-amber-500 rounded-lg bg-white leading-snug font-medium text-slate-900">${escapeHtml(def.desc || '')}</textarea>
+          <div class="flex flex-wrap items-center gap-1 mt-1">${pillsHtml}</div>
         </td>
         <td class="py-1.5 px-1.5 align-top"><input type="number" value="${def.qty || 1}" min="1" oninput="recalcPpcDraftTotal()" class="ppc-item-qty w-full h-9 px-1.5 text-xs border border-slate-300 rounded-lg bg-white text-center font-bold" /></td>
         <td class="py-1.5 px-1.5 align-top"><input type="number" value="${def.price || 0}" min="0" oninput="recalcPpcDraftTotal()" class="ppc-item-price w-full h-9 px-2 text-xs border border-slate-300 rounded-lg bg-white text-right font-bold" /></td>
@@ -13622,6 +14002,7 @@ function initGaAccessGate() {
         <td class="py-1.5 px-1.5 text-center align-top pt-2"><button type="button" onclick="this.closest('tr').remove();renumberPpcInputRows();recalcPpcDraftTotal();" class="text-rose-500 hover:text-rose-700 font-black">✕</button></td>
       `;
       tbody.appendChild(tr);
+      syncPpcRowTaxPillStyles(tr);
       const ta = tr.querySelector('.ppc-item-desc');
       if (ta && def.desc) autoResizeTextareaEl(ta);
       recalcPpcDraftTotal();
@@ -13685,6 +14066,7 @@ function initGaAccessGate() {
         if (subEl) subEl.textContent = formatRupiah(sub);
       });
       syncPpcCatatanFromItems(false);
+      autoCalculatePpcTaxesFromRows();
       const totals = computePpcTotals(
         subtotal,
         getElVal('ppcAdminFee', 0),
@@ -19194,30 +19576,30 @@ function initGaAccessGate() {
       const info = PT_FULL_INFO[code] || PT_FULL_INFO['GEL'];
       const customLogo = ptCustomLogos[code];
       if (customLogo) {
-        return `<div class="flex items-center gap-3 pb-1.5">
-          <img src="${customLogo}" alt="${escapeHtml(info.fullName)}" style="max-height:92px;max-width:340px;width:auto;height:auto;object-fit:contain;" />
+        return `<div class="flex items-center gap-3 pb-1.5 w-full">
+          <img src="${customLogo}" alt="${escapeHtml(info.fullName)}" style="max-height:138px;max-width:100%;width:auto;height:auto;object-fit:contain;" />
         </div>`;
       }
       if (code === 'GEL' || code === 'GEL-PKU') {
         return `
-          <div class="inline-flex flex-col items-center justify-center text-center pb-2.5 mb-1 border-b-2 border-black min-w-[260px]">
-            <img src="https://gelgroup.co.id/images/logo-gel.png" alt="Logo GEL" onerror="this.onerror=null;this.style.display='none';" style="height:62px;width:auto;object-fit:contain;" class="block mx-auto" />
+          <div class="inline-flex flex-col items-center justify-center text-center pb-2.5 mb-1 border-b-2 border-black min-w-[310px]">
+            <img src="https://gelgroup.co.id/images/logo-gel.png" alt="Logo GEL" onerror="this.onerror=null;this.style.display='none';" style="height:86px;width:auto;object-fit:contain;" class="block mx-auto" />
             <div class="flex items-center justify-center gap-2 w-full mt-1">
               <span class="flex-1 h-[1.5px] bg-[#b59449]"></span>
-              <span style="font-family:'Times New Roman',Georgia,serif;color:#9a7b32;font-weight:700;font-size:11pt;letter-spacing:2px;">GEL</span>
+              <span style="font-family:'Times New Roman',Georgia,serif;color:#9a7b32;font-weight:700;font-size:12.5pt;letter-spacing:2.2px;">GEL</span>
               <span class="flex-1 h-[1.5px] bg-[#b59449]"></span>
             </div>
-            <div style="font-family:'Times New Roman',Georgia,serif;color:#9a7b32;font-weight:700;font-size:9pt;letter-spacing:1.6px;" class="mt-0.5 uppercase">
+            <div style="font-family:'Times New Roman',Georgia,serif;color:#9a7b32;font-weight:700;font-size:10pt;letter-spacing:1.6px;" class="mt-0.5 uppercase">
               PT. GLOBAL ENERGI LESTARI
             </div>
-            ${code === 'GEL-PKU' ? `<div style="font-size:7.5pt;font-weight:700;color:#78350f;margin-top:2px;">CABANG PEKANBARU • RIAU</div>` : ''}
+            ${code === 'GEL-PKU' ? `<div style="font-size:8pt;font-weight:700;color:#78350f;margin-top:2px;">CABANG PEKANBARU • RIAU</div>` : ''}
           </div>
         `;
       }
       return `
         <div>
-          <div style="font-size:13pt;font-weight:900;letter-spacing:0.4px;color:#0f172a;">${escapeHtml(info.fullName)}</div>
-          <div style="font-size:8.5pt;color:#475569;margin-top:2px;">${escapeHtml(info.sub || '')}</div>
+          <div style="font-size:16pt;font-weight:900;letter-spacing:0.4px;color:#0f172a;">${escapeHtml(info.fullName)}</div>
+          <div style="font-size:9.5pt;color:#475569;margin-top:2px;">${escapeHtml(info.sub || '')}</div>
         </div>
       `;
     }
@@ -19265,7 +19647,7 @@ function initGaAccessGate() {
         if (typeof renderPpcDraftPreview === 'function') renderPpcDraftPreview();
         openLogoManagerModal();
         showToast(`✓ Logo ${ptCode} langsung tersimpan permanen.`, 'success');
-      }, 640, 0.85);
+      }, 1100, 0.88);
     }
 
     function handleUploadPtLogo(files) {
@@ -24086,13 +24468,13 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       const taxes = v.taxes || {};
       const taxEntries = [
         ['BIAYA ADMIN', Number(taxes.admin) || 0],
-        ['PPN 11%', Number(taxes.ppn) || 0],
-        ['PPH 4 AYAT 2 (10%)', Number(taxes.pph4) || 0],
-        ['PPH 21 (2.5%)', Number(taxes.pph21) || 0],
-        ['PPH 15 (1.5%)', Number(taxes.pph15) || 0],
-        ['PPH 23 (2%)', Number(taxes.pph23) || 0],
-        ['PPH 22 (1.5%)', Number(taxes.pph22) || 0]
-      ];
+        [taxes.ppnLabel || 'PPN 11%', Number(taxes.ppn) || 0],
+        [taxes.pph4Label || 'PPH 4 AYAT 2 (10%)', Number(taxes.pph4) || 0],
+        [taxes.pph21Label || 'PPH 21 (2.5%)', Number(taxes.pph21) || 0],
+        [taxes.pph15Label || 'PPH 15 (1.5%)', Number(taxes.pph15) || 0],
+        [taxes.pph23Label || 'PPH 23 (2%)', Number(taxes.pph23) || 0],
+        [taxes.pph22Label || 'PPH 22 (1.5%)', Number(taxes.pph22) || 0]
+      ].filter(([, val]) => Number(val) !== 0);
       const firstTaxRow = subtotalRow + 1;
       taxEntries.forEach(([tLbl, tVal], tIdx) => {
         const rTax = firstTaxRow + tIdx;
@@ -24109,13 +24491,15 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
       });
 
       const lastTaxRow = firstTaxRow + taxEntries.length - 1;
-      const grandTotalRow = lastTaxRow + 1;
+      const grandTotalRow = taxEntries.length > 0 ? (lastTaxRow + 1) : firstTaxRow;
       ws.getRow(grandTotalRow).height = 20;
       ws.mergeCells(`D${grandTotalRow}:F${grandTotalRow}`);
       ws.getCell(`D${grandTotalRow}`).value = 'GRAND TOTAL';
       ws.getCell(`D${grandTotalRow}`).font = { name: 'Arial', size: 10, bold: true };
       ws.getCell(`D${grandTotalRow}`).alignment = { horizontal: 'right', vertical: 'middle' };
-      ws.getCell(`G${grandTotalRow}`).value = { formula: `G${subtotalRow}+SUM(G${firstTaxRow}:G${lastTaxRow})` };
+      ws.getCell(`G${grandTotalRow}`).value = taxEntries.length > 0
+        ? { formula: `G${subtotalRow}+SUM(G${firstTaxRow}:G${lastTaxRow})` }
+        : { formula: `G${subtotalRow}` };
       ws.getCell(`G${grandTotalRow}`).font = { name: 'Arial', size: 10, bold: true };
       ws.getCell(`G${grandTotalRow}`).numFmt = rupiahFmt;
       ws.getCell(`G${grandTotalRow}`).alignment = { horizontal: 'right', vertical: 'middle' };
