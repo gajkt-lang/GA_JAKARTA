@@ -3010,9 +3010,16 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                       <button type="button" onclick="selectAllPtUnpaidForPvr(false)" class="px-2 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-bold text-slate-600 hover:bg-slate-100">Kosongkan Pilihan</button>
                     </div>
                   </div>
-                  <div id="pvrCreateModeInfoBar" class="mb-1.5 p-2 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-2 text-[10.5px] text-blue-950 font-bold">
-                    <span>🆕 <b>Mode Buat PVR Baru</b> — Pilih item, lalu klik simpan. Setelah simpan, PVR otomatis kosong &amp; nomor GR lanjut otomatis.</span>
+                  <div id="pvrCreateModeInfoBar" class="mb-1.5 p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-blue-950 font-bold">
+                    <span class="min-w-0 flex-1">🆕 <b>Mode Buat PVR Baru</b> — Pilih item di bawah, lalu klik <b>Simpan PVR Baru</b>. Setelah simpan, PVR otomatis kosong &amp; nomor GR lanjut otomatis.</span>
                     <span class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[9px] font-black shrink-0">BUAT BARU</span>
+                  </div>
+                  <div id="pvrEditModeBanner" class="hidden mb-1.5 p-2.5 rounded-xl bg-amber-100 border border-amber-400 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-amber-950 font-bold">
+                    <span id="pvrEditModeBannerText" class="min-w-0 flex-1">✏️ Mode Edit PVR Tersimpan / Sudah Diajukan</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" onclick="handleSaveTicketingPvr()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-extrabold shadow-xs">✓ Simpan Perubahan PVR</button>
+                      <button type="button" onclick="resetTicketingPvrToNewMode()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 text-amber-950 border border-amber-300 text-[10.5px] font-extrabold">🆕 Buka Baru (Kosongkan)</button>
+                    </div>
                   </div>
                   <div id="pvrSelectableItemsBox" class="max-h-52 overflow-y-auto space-y-1.5 pr-1"></div>
 
@@ -3227,6 +3234,15 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                   <div class="space-y-1.5">
                     <label class="block text-[11px] font-bold text-blue-800">Header Kolom Keterangan PVR (Dapat Diubah / Diedit)</label>
                     <input type="text" id="pvrReimbursementHeaderInput" value="REIMBURSEMENT - TONY" oninput="syncTicketingReimbursementHeaderFromInput()" placeholder="Contoh: REIMBURSEMENT - TONY" class="w-full h-9 px-3 text-xs border border-blue-300 rounded-xl bg-blue-50/40 font-extrabold uppercase text-slate-900" />
+                  </div>
+                </div>
+
+                <!-- TOMBOL SIMPAN & BUKA BARU PVR TICKETING (SAMA SEPERTI OPERASIONAL GA & PPC) -->
+                <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <span id="ticketingPvrFormStatusNote" class="text-[11px] text-slate-500 font-semibold">Mode Buat Baru: klik Simpan PVR Baru untuk mengarsipkan &amp; lanjut ke No. GR berikutnya.</span>
+                  <div class="flex flex-wrap items-center gap-2 ml-auto">
+                    <button type="button" onclick="resetTicketingPvrToNewMode()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold border border-slate-300">🆕 Buka Baru (Kosongkan)</button>
+                    <button type="button" onclick="handleSaveTicketingPvr()" id="btnSubmitTicketingPvr" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow">✓ Simpan PVR Baru</button>
                   </div>
                 </div>
 
@@ -8470,6 +8486,9 @@ function initGaAccessGate() {
               ${escapeHtml(summaryDesc)}
             </div>
             <div class="flex items-center justify-end gap-1.5 pt-0.5">
+              <button type="button" onclick="loadSubmittedPvrBatch('${safeKey}', false)" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 text-[10px] font-extrabold transition" title="Muat PVR ini ke form & lembar A4 untuk diedit">
+                ✏️ Edit PVR
+              </button>
               <button type="button" onclick="loadSubmittedPvrBatch('${safeKey}', false)" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-300 text-[10px] font-extrabold transition">
                 👁️ Muat ke A4
               </button>
@@ -8635,11 +8654,14 @@ function initGaAccessGate() {
       }
     }
 
-    function exitEditSubmittedPvrBatchMode(silent = false) {
+    function resetTicketingPvrToNewMode(silent = false) {
       editingSubmittedPvrBatchKey = null;
       selectedPvrRecordIds.clear();
-      pvrFilterBySelectionOnly = false;
+      pvrFilterBySelectionOnly = true;
       customPvrDeskripsiEdited = false;
+      setElVal('pvrBulkStatusPengajuan', 'Sudah Diajukan');
+      setElVal('pvrBulkStatusBayar', 'UNPAID');
+      setElVal('pvrBulkNoGr', '');
       const pt = getElVal('pvrPtSelect', 'EPM');
       const nextPvr = computeNextDocSequenceInfo('PVR', pt, getElVal('pvrTglPengajuan', getTodayIso()));
       setElVal('pvrNoDoc', nextPvr.nextDoc);
@@ -8647,7 +8669,23 @@ function initGaAccessGate() {
       setElText('docReimbursementHeader', 'REIMBURSEMENT - TONY');
       refreshAllDocSequenceHints({ skipAutoFill: true });
       renderPvrPreview(false);
-      if (!silent) showToast('Mode edit PVR ditutup. Lembar PVR kembali kosong siap untuk pengajuan baru.', 'info');
+      if (!silent) showToast('🆕 Form & lembar PVR dikosongkan. Siap membuat PVR baru.', 'info');
+    }
+
+    function handleSaveTicketingPvr() {
+      if (editingSubmittedPvrBatchKey) {
+        saveEditedSubmittedPvrBatch();
+        return;
+      }
+      setElVal('pvrBulkStatusPengajuan', 'Sudah Diajukan');
+      applyPvrActionToActiveItems();
+      selectedPvrRecordIds.clear();
+      pvrFilterBySelectionOnly = true;
+      renderPvrPreview(false);
+    }
+
+    function exitEditSubmittedPvrBatchMode(silent = false) {
+      resetTicketingPvrToNewMode(silent);
     }
 
     function saveEditedSubmittedPvrBatch() {
@@ -23177,6 +23215,26 @@ function initGaAccessGate() {
       );
 
       setElText('pvrActiveItemCount', activeItems.length);
+      const isEditingTicketingPvr = Boolean(editingSubmittedPvrBatchKey);
+      getEl('pvrCreateModeInfoBar')?.classList.toggle('hidden', isEditingTicketingPvr);
+      getEl('pvrEditModeBanner')?.classList.toggle('hidden', !isEditingTicketingPvr);
+      if (isEditingTicketingPvr) {
+        const curEditDoc = getElVal('pvrNoDoc', '').trim();
+        setElText('pvrEditModeBannerText', `✏️ Mode Edit PVR (${curEditDoc || 'Tersimpan'}) — Ubah data / centang item baru, lalu klik Simpan Perubahan PVR.`);
+        setElText('ticketingPvrFormStatusNote', `Sedang mengedit PVR ${curEditDoc || ''} — klik Simpan Perubahan PVR untuk menyimpan.`);
+        const subBtn = getEl('btnSubmitTicketingPvr');
+        if (subBtn) {
+          subBtn.textContent = '✓ Simpan Perubahan PVR';
+          subBtn.className = 'px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow';
+        }
+      } else {
+        setElText('ticketingPvrFormStatusNote', 'Mode Buat Baru: klik Simpan PVR Baru untuk mengarsipkan & lanjut ke No. GR berikutnya.');
+        const subBtn = getEl('btnSubmitTicketingPvr');
+        if (subBtn) {
+          subBtn.textContent = '✓ Simpan PVR Baru';
+          subBtn.className = 'px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow';
+        }
+      }
       const selBox = getEl('pvrSelectableItemsBox');
       if (selBox) {
         const editBannerHtml = editingSubmittedPvrBatchKey
