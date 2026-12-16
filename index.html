@@ -4758,7 +4758,10 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                   📥 Import Excel Anggaran vs Realisasi
                 </button>
                 <button type="button" onclick="syncAllPaidPpcToPettyCash(true)" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-2xs transition">
-                  🔄 Sinkronkan PPC PAID
+                  🔄 Sinkronkan PPC GEL
+                </button>
+                <button type="button" onclick="closeCurrentPettyCashRefillCycle()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-2xs transition" title="Tutup periode refill lama & mulai periode baru dengan Sisa Saldo Akhir sebagai Saldo Awal">
+                  ✅ Tutup Siklus Refill (Reset Periode Baru)
                 </button>
                 <button type="button" onclick="downloadPettyCashLampiranPdf()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow transition" title="Unduh PDF Lampiran Format Resmi 4 Kolom">
                   📄 Download PDF Lampiran
@@ -4857,7 +4860,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                 </select>
               </div>
               <div class="sm:col-span-3">
-                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Pilih No. PPC (PAID / UNPAID) / PVR</label>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Pilih No. PPC GEL (PAID / UNPAID) / PVR</label>
                 <select id="pcEntryRefNo" onchange="onSelectPaidPpcForPettyCash(this.value)" class="w-full h-9 px-2.5 text-xs border border-blue-300 rounded-xl bg-blue-50/50 font-mono font-extrabold text-slate-900">
                   <option value="">-- Pilih PPC PAID Terbaru / Input Manual --</option>
                 </select>
@@ -10071,6 +10074,15 @@ function initGaAccessGate() {
       );
     }
 
+    function isGelPpcRecord(r) {
+      if (!r) return false;
+      const pt = String(r.pt || '').trim().toUpperCase();
+      const noDoc = String(r.noDoc || '').trim().toUpperCase();
+      if (pt === 'GEL' || pt === 'PT. GLOBAL ENERGI LESTARI' || pt === 'PT GLOBAL ENERGI LESTARI') return true;
+      if (!pt && noDoc.startsWith('GEL/')) return true;
+      return noDoc.startsWith('GEL/');
+    }
+
     function getAvailablePaidPpcForPettyCash(accKey) {
       const usedPpcIds = new Set(
         (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : [])
@@ -10079,6 +10091,8 @@ function initGaAccessGate() {
       );
       const list = (Array.isArray(ppcRecords) ? ppcRecords : []).filter(r => {
         if (!r || !r.id) return false;
+        if (!isGelPpcRecord(r)) return false;
+        if (r.pettyCashSettled) return false;
         if (usedPpcIds.has(String(r.id))) return false;
         const rAcc = String(r.pettyCashAccount || 'NONE').toUpperCase();
         if (rAcc !== 'NONE' && accKey && rAcc !== accKey) return false;
@@ -10101,7 +10115,7 @@ function initGaAccessGate() {
       const paidCnt = candidates.filter(r => String(r.statusBayar || '').toUpperCase() === 'PAID').length;
       const unpaidCnt = candidates.length - paidCnt;
       const opts = [
-        `<option value="">-- Pilih No. PPC (${paidCnt} PAID, ${unpaidCnt} UNPAID tersedia) --</option>`,
+        `<option value="">-- Pilih No. PPC GEL (${paidCnt} PAID, ${unpaidCnt} UNPAID tersedia) --</option>`,
         ...candidates.map(r => {
           const isPaid = String(r.statusBayar || '').toUpperCase() === 'PAID';
           const statusTag = isPaid ? '✅ [PAID]' : '⏳ [UNPAID]';
@@ -10139,19 +10153,18 @@ function initGaAccessGate() {
       setElVal('pcEntryType', 'REALISASI');
       setElVal('pcEntryDesc', itemSummary);
       setElVal('pcEntryAmount', Number(r.total) || 0);
-      showToast(`✓ Data PPC ${r.noDoc || ''} [${isPaid ? 'PAID' : 'UNPAID'}] (${formatRupiah(r.total)}) dimuat otomatis. Klik "+ Catat" untuk memasukkan ke Realisasi.`, 'info');
+      showToast(`✓ Data PPC GEL ${r.noDoc || ''} [${isPaid ? 'PAID' : 'UNPAID'}] (${formatRupiah(r.total)}) dimuat otomatis. Klik "+ Catat" untuk memasukkan ke Realisasi.`, 'info');
     }
 
     function syncPpcRecordToPettyCashLedger(ppcRec) {
       if (!ppcRec || !ppcRec.id) return;
-      const pt = String(ppcRec.pt || 'GEL').toUpperCase();
       const acc = String(ppcRec.pettyCashAccount || 'NONE').toUpperCase();
       const isPaid = String(ppcRec.statusBayar || '').toUpperCase() === 'PAID';
       if (ppcRec.pettyCashSettled) {
         removePpcFromPettyCashLedger(ppcRec.id);
         return;
       }
-      if (pt !== 'GEL' || !isPaid || acc === 'NONE' || !PETTY_CASH_ACCOUNT_CONFIG[acc]) {
+      if (!isGelPpcRecord(ppcRec) || !isPaid || acc === 'NONE' || !PETTY_CASH_ACCOUNT_CONFIG[acc]) {
         removePpcFromPettyCashLedger(ppcRec.id);
         return;
       }
@@ -10185,7 +10198,7 @@ function initGaAccessGate() {
       (Array.isArray(ppcRecords) ? ppcRecords : []).forEach(r => {
         if (!r) return;
         syncPpcRecordToPettyCashLedger(r);
-        if (!r.pettyCashSettled && String(r.statusBayar || '').toUpperCase() === 'PAID' && r.pettyCashAccount && r.pettyCashAccount !== 'NONE') {
+        if (!r.pettyCashSettled && isGelPpcRecord(r) && String(r.statusBayar || '').toUpperCase() === 'PAID' && r.pettyCashAccount && r.pettyCashAccount !== 'NONE') {
           syncedCount++;
         }
       });
@@ -10194,8 +10207,79 @@ function initGaAccessGate() {
       renderPettyCashLedger();
       renderRabViews(); renderExecutiveDashboard();
       if (showNotice) {
-        showToast(`✓ Sinkronisasi selesai: ${syncedCount} pengajuan PPC berstatus PAID aktif terhubung ke buku Anggaran vs Realisasi.`, 'success');
+        showToast(`✓ Sinkronisasi selesai: ${syncedCount} pengajuan PPC GEL berstatus PAID aktif terhubung ke buku Anggaran vs Realisasi.`, 'success');
       }
+    }
+
+    function settleAndResetPettyCashCycleInternal(acc, carryDate, refillEntryObj = null) {
+      const currentSummary = computePettyCashAccountSummary(acc);
+      const prevEndingSaldo = currentSummary.sisa;
+      const activeLedgerItems = (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : [])
+        .filter(x => x && (x.account || 'OPERASIONAL_GA') === acc);
+      const settledPpcIds = new Set(activeLedgerItems.map(x => String(x.ppcId || '')).filter(Boolean));
+      const settledRefNos = new Set(
+        activeLedgerItems
+          .map(x => String(x.refNo || '').trim().toUpperCase())
+          .filter(Boolean)
+      );
+
+      if (Array.isArray(ppcRecords)) {
+        ppcRecords.forEach(p => {
+          if (!p) return;
+          const pNo = String(p.noDoc || '').trim().toUpperCase();
+          const isSameAcc = String(p.pettyCashAccount || '').toUpperCase() === acc;
+          const isPaidGel = isGelPpcRecord(p) && String(p.statusBayar || '').toUpperCase() === 'PAID';
+          if (settledPpcIds.has(String(p.id)) || (pNo && settledRefNos.has(pNo)) || (isSameAcc && isPaidGel)) {
+            p.pettyCashSettled = true;
+            p._updatedAt = Date.now();
+          }
+        });
+      }
+
+      activeLedgerItems.forEach(oldItem => {
+        if (oldItem && oldItem.id) markEntityDeleted(oldItem.id);
+      });
+      pettyCashLedgerRecords = (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : [])
+        .filter(x => x && (x.account || 'OPERASIONAL_GA') !== acc);
+
+      if (prevEndingSaldo > 0) {
+        pettyCashLedgerRecords.push({
+          id: 'PC-SALDO-' + Date.now() + '-1',
+          ppcId: '',
+          account: acc,
+          date: carryDate || getTodayIso(),
+          desc: 'SISA SALDO PERIODE SEBELUMNYA',
+          refNo: '',
+          kasMasuk: prevEndingSaldo,
+          realisasi: 0,
+          source: 'SALDO_AWAL',
+          _updatedAt: Date.now()
+        });
+      }
+      if (refillEntryObj) {
+        pettyCashLedgerRecords.push(refillEntryObj);
+      }
+      return prevEndingSaldo;
+    }
+
+    function closeCurrentPettyCashRefillCycle() {
+      const acc = getElVal('pcAccountSelect', 'OPERASIONAL_GA');
+      const cfg = PETTY_CASH_ACCOUNT_CONFIG[acc] || PETTY_CASH_ACCOUNT_CONFIG.OPERASIONAL_GA;
+      const currentSummary = computePettyCashAccountSummary(acc);
+      const endingSaldo = currentSummary.sisa;
+      if (!confirm(`Tutup siklus refill lama pada ${cfg.label}?
+
+Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lampiran dan dropdown, dan periode baru akan dimulai dengan:
+• SISA SALDO PERIODE SEBELUMNYA = ${formatRupiah(endingSaldo)}`)) {
+        return;
+      }
+      const todayIso = getTodayIso();
+      settleAndResetPettyCashCycleInternal(acc, todayIso, null);
+      saveStorage(true);
+      if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true);
+      renderPettyCashLedger();
+      renderRabViews(); renderExecutiveDashboard();
+      showToast(`✓ Siklus lama ditutup! Lampiran periode baru dimulai bersih dengan SISA SALDO PERIODE SEBELUMNYA ${formatRupiah(endingSaldo)}.`, 'success');
     }
 
     function addManualPettyCashEntry(e) {
@@ -10214,50 +10298,13 @@ function initGaAccessGate() {
       }
 
       // Saat Refill / Top-Up PVR dicatat (KAS_MASUK), periode lama otomatis ditutup & di-reset bersih:
-      // 1) Semua PPC periode sebelumnya ditandai settled agar tidak muncul lagi di tabel maupun dropdown
+      // 1) Semua item realisasi & PPC periode sebelumnya otomatis hilang dari lampiran maupun dropdown
       // 2) Tabel periode baru langsung dimulai dengan SISA SALDO PERIODE SEBELUMNYA + KAS MASUK REFILL BARU
       if (type === 'KAS_MASUK') {
-        const currentSummary = computePettyCashAccountSummary(acc);
-        const prevEndingSaldo = currentSummary.sisa;
-        const activeLedgerItems = (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : [])
-          .filter(x => x && (x.account || 'OPERASIONAL_GA') === acc);
-        const settledPpcIds = new Set(activeLedgerItems.map(x => String(x.ppcId || '')).filter(Boolean));
-        if (Array.isArray(ppcRecords)) {
-          ppcRecords.forEach(p => {
-            if (!p) return;
-            const isSameAcc = String(p.pettyCashAccount || '').toUpperCase() === acc;
-            const isPaidGel = String(p.pt || 'GEL').toUpperCase() === 'GEL' && String(p.statusBayar || '').toUpperCase() === 'PAID';
-            if (settledPpcIds.has(String(p.id)) || (isSameAcc && isPaidGel)) {
-              p.pettyCashSettled = true;
-              p._updatedAt = Date.now();
-            }
-          });
-        }
-        activeLedgerItems.forEach(oldItem => {
-          if (oldItem && oldItem.id) markEntityDeleted(oldItem.id);
-        });
-        pettyCashLedgerRecords = (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : [])
-          .filter(x => x && (x.account || 'OPERASIONAL_GA') !== acc);
-
         const refillDesc = (manualRef && !desc.toUpperCase().includes(manualRef))
           ? `${desc} [Ref: ${manualRef}]`
           : desc;
-
-        if (prevEndingSaldo > 0) {
-          pettyCashLedgerRecords.push({
-            id: 'PC-SALDO-' + Date.now() + '-1',
-            ppcId: '',
-            account: acc,
-            date: dt,
-            desc: 'SISA SALDO PERIODE SEBELUMNYA',
-            refNo: '',
-            kasMasuk: prevEndingSaldo,
-            realisasi: 0,
-            source: 'SALDO_AWAL',
-            _updatedAt: Date.now()
-          });
-        }
-        pettyCashLedgerRecords.push({
+        const refillObj = {
           id: 'PC-REFILL-' + Date.now() + '-2',
           ppcId: '',
           account: acc,
@@ -10268,7 +10315,8 @@ function initGaAccessGate() {
           realisasi: 0,
           source: 'MANUAL',
           _updatedAt: Date.now() + 1
-        });
+        };
+        const prevEndingSaldo = settleAndResetPettyCashCycleInternal(acc, dt, refillObj);
 
         setElVal('pcEntryRefNo', '');
         setElVal('pcEntryRefNoManual', '');
@@ -10279,7 +10327,7 @@ function initGaAccessGate() {
         renderPettyCashLedger();
         renderRabViews(); renderExecutiveDashboard();
         const newSaldo = prevEndingSaldo + amt;
-        showToast(`✓ Refill ${cfg.label} tercatat! Periode lama di-reset otomatis (Sisa Sebelumnya ${formatRupiah(prevEndingSaldo)} + Refill ${formatRupiah(amt)} = Saldo Baru ${formatRupiah(newSaldo)}).`, 'success');
+        showToast(`✓ Refill ${cfg.label} tercatat! Item realisasi lama otomatis hilang (Sisa Sebelumnya ${formatRupiah(prevEndingSaldo)} + Refill ${formatRupiah(amt)} = Saldo Baru ${formatRupiah(newSaldo)}).`, 'success');
         return;
       }
 
