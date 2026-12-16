@@ -6625,9 +6625,11 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     // KONFIGURASI SUPABASE CLOUD SYNC
     // =========================================================================
     const GDRIVE_DEFAULT_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycbxPMaNptGj-dvuLh3jo1nk1yzDIkfV-9w92Nsnrc37GwdiyGQ_Y1SUXe3g28FX0rlvOUg/exec';
-    const SUPABASE_DEFAULT_URL = 'https://csjwucqeubcvhudnrlnd.supabase.co';
-    const SUPABASE_DEFAULT_ANON_KEY = 'sb_publishable_0BunSQZJkI0paWn3fyqXCw_Cc-7e1tq';
-    const SUPABASE_CFG_KEY = 'ga_gel_supabase_cfg_v1';
+    const SUPABASE_DEFAULT_URL = 'https://hikcyxyhjteuuzemhzbu.supabase.co';
+    const SUPABASE_DEFAULT_ANON_KEY = 'sb_publishable_bQuuhfs3-Bequ1Q5KNJgmA_Qqui1-uh';
+    const SUPABASE_SECONDARY_DEFAULT_URL = 'https://csjwucqeubcvhudnrlnd.supabase.co';
+    const SUPABASE_SECONDARY_DEFAULT_ANON_KEY = 'sb_publishable_0BunSQZJkI0paWn3fyqXCw_Cc-7e1tq';
+    const SUPABASE_CFG_KEY = 'ga_gel_supabase_cfg_v2';
     const SUPABASE_TABLE_NAME = 'ga_portal_state';
     const SUPABASE_ROW_ID = 'pt_gel_master_workspace';
 
@@ -9287,19 +9289,47 @@ function initGaAccessGate() {
       });
     }
 
+    function getDualSupabaseConfigs() {
+      let stored = {};
+      try {
+        stored = JSON.parse(safeGetLocal(SUPABASE_CFG_KEY) || '{}') || {};
+      } catch (e) {
+        stored = {};
+      }
+      let pUrl = String(stored.url || SUPABASE_DEFAULT_URL || '').trim();
+      let pKey = String(stored.anonKey || SUPABASE_DEFAULT_ANON_KEY || '').trim();
+      if (pKey.startsWith('http://') || pKey.startsWith('https://')) pKey = '';
+
+      let sUrl = String(stored.secondaryUrl !== undefined ? stored.secondaryUrl : (SUPABASE_SECONDARY_DEFAULT_URL || '')).trim();
+      let sKey = String(stored.secondaryAnonKey !== undefined ? stored.secondaryAnonKey : (SUPABASE_SECONDARY_DEFAULT_ANON_KEY || '')).trim();
+      if (sKey.startsWith('http://') || sKey.startsWith('https://')) sKey = '';
+
+      return {
+        primary: { url: pUrl, anonKey: pKey },
+        secondary: { url: sUrl, anonKey: sKey }
+      };
+    }
+
+    function getActiveSupabaseConfig() {
+      return getDualSupabaseConfigs().primary;
+    }
+
     function downloadGitHubReadyHtml() {
-      const cfg = getActiveSupabaseConfig();
+      const dual = getDualSupabaseConfigs();
       const modalOverlay = getEl('universalModalOverlay');
       const wasModalOpen = modalOverlay && !modalOverlay.classList.contains('hidden');
       if (wasModalOpen) closeUniversalModal();
 
       let htmlSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-      if (cfg.url) {
-        htmlSource = htmlSource.replace(/const SUPABASE_DEFAULT_URL = '[^']*';/, `const SUPABASE_DEFAULT_URL = '${cfg.url.replace(/'/g, "\\'")}';`);
+      if (dual.primary.url) {
+        htmlSource = htmlSource.replace(/const SUPABASE_DEFAULT_URL = '[^']*';/, `const SUPABASE_DEFAULT_URL = '${dual.primary.url.replace(/'/g, "\\'")}';`);
       }
-      if (cfg.anonKey) {
-        htmlSource = htmlSource.replace(/const SUPABASE_DEFAULT_ANON_KEY = '[^']*';/, `const SUPABASE_DEFAULT_ANON_KEY = '${cfg.anonKey.replace(/'/g, "\\'")}';`);
+      if (dual.primary.anonKey) {
+        htmlSource = htmlSource.replace(/const SUPABASE_DEFAULT_ANON_KEY = '[^']*';/, `const SUPABASE_DEFAULT_ANON_KEY = '${dual.primary.anonKey.replace(/'/g, "\\'")}';`);
       }
+      htmlSource = htmlSource.replace(/const SUPABASE_SECONDARY_DEFAULT_URL = '[^']*';/, `const SUPABASE_SECONDARY_DEFAULT_URL = '${(dual.secondary.url || '').replace(/'/g, "\\'")}';`);
+      htmlSource = htmlSource.replace(/const SUPABASE_SECONDARY_DEFAULT_ANON_KEY = '[^']*';/, `const SUPABASE_SECONDARY_DEFAULT_ANON_KEY = '${(dual.secondary.anonKey || '').replace(/'/g, "\\'")}';`);
+
       const gdUrl = getActiveGdriveBridgeUrl();
       if (gdUrl) {
         htmlSource = htmlSource.replace(/const GDRIVE_DEFAULT_BRIDGE_URL = '[^']*';/, `const GDRIVE_DEFAULT_BRIDGE_URL = '${gdUrl.replace(/'/g, "\\'")}';`);
@@ -9314,17 +9344,25 @@ function initGaAccessGate() {
       document.body.appendChild(a);
       a.click();
       a.remove();
-      showToast('File index.html (bersih tanpa pop-up terbuka & siap GitHub) berhasil diunduh!', 'success');
+      showToast('File index.html (Dual-Supabase terhubung & siap GitHub) berhasil diunduh!', 'success');
     }
 
     function openSupabaseConfigModal() {
-      const cfg = getActiveSupabaseConfig();
+      const dual = getDualSupabaseConfigs();
+      const cfg = dual.primary;
+      const sec = dual.secondary;
       const q = getSbThreeWarningsStatus();
       const st = q.st;
       const dbKb = Math.round((st.lastPayloadBytes || 0) / 1024);
       const bwMb = ((st.egressBytes || 0) / (1024 * 1024)).toFixed(2);
       const sqlSnippet = `create table if not exists public.${SUPABASE_TABLE_NAME} (\n  id text primary key,\n  payload jsonb not null default '{}'::jsonb,\n  updated_at timestamptz not null default now()\n);\nalter table public.${SUPABASE_TABLE_NAME} enable row level security;\ncreate policy "Allow all GA GEL" on public.${SUPABASE_TABLE_NAME} for all using (true) with check (true);`;
       const badgeColor = (pct) => pct >= 90 ? 'bg-rose-100 text-rose-800 border-rose-300' : (pct >= 75 ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-emerald-100 text-emerald-800 border-emerald-300');
+      const secStatusText = !sec.url || !sec.anonKey
+        ? '⚪ Belum Diisi'
+        : (window.__sbSecondaryRestricted
+            ? '⏳ Menunggu Reset Kuota Bulanan (Otomatis Gabung Saat Reset)'
+            : '🟢 Terhubung & Auto-Sync Aktif');
+
       openUniversalModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between border-b pb-3">
@@ -9333,9 +9371,9 @@ function initGaAccessGate() {
                 <img src="https://gelgroup.co.id/images/logo-gel.png" onerror="this.onerror=null;this.src=window.__GEL_ICON_PNG_DATA_URL || '';" class="w-full h-full object-contain" />
               </div>
               <div>
-                <div class="inline-block px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10px] font-black mb-0.5">☁️ SUPABASE CLOUD SYNC &amp; USAGE GUARD</div>
-                <h3 class="text-base font-black text-slate-900">Monitor Kuota 3 Peringatan &amp; Sinkronisasi Supabase</h3>
-                <p class="text-xs text-slate-500">Proteksi otomatis agar Database, Storage, dan Bandwidth tidak melewati batas paket</p>
+                <div class="inline-block px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10px] font-black mb-0.5">☁️ DUAL-SUPABASE CROSS-SYNC &amp; AUTO-FAILOVER</div>
+                <h3 class="text-base font-black text-slate-900">Monitor Kuota &amp; Koneksi 2 Akun Supabase</h3>
+                <p class="text-xs text-slate-500">Akun Utama &amp; Akun Cadangan otomatis saling sinkron &amp; saling backup saat kuota reset</p>
               </div>
             </div>
             <button type="button" onclick="closeUniversalModal()" class="text-slate-400 font-bold">✕</button>
@@ -9380,27 +9418,52 @@ function initGaAccessGate() {
           </div>
 
           <form onsubmit="saveSupabaseConfigForm(event)" class="space-y-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL *</label>
-              <input type="url" id="sbUrlInput" required value="${escapeHtml(cfg.url)}" placeholder="https://tucdoqxmjzpeivopmgyv.supabase.co" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl font-mono" />
+            <!-- AKUN 1: PRIMARY -->
+            <div class="p-3 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-black text-emerald-950">🟢 AKUN 1 — SUPABASE UTAMA (PRIMARY AKTIF)</span>
+                <span class="text-[10px] font-bold text-emerald-800">Utama &amp; Login</span>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">Project URL Utama *</label>
+                <input type="url" id="sbUrlInput" required value="${escapeHtml(cfg.url)}" placeholder="https://hikcyxyhjteuuzemhzbu.supabase.co" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">Publishable / Anon Public Key Utama *</label>
+                <input type="text" id="sbKeyInput" required value="${escapeHtml(cfg.anonKey)}" placeholder="sb_publishable_... atau eyJ..." class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono" />
+              </div>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon Public Key / Publishable Key *</label>
-              <input type="text" id="sbKeyInput" required value="${escapeHtml(cfg.anonKey)}" placeholder="sb_publishable_... atau eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl font-mono" />
+
+            <!-- AKUN 2: SECONDARY CROSS-SYNC & AUTO-FAILOVER -->
+            <div class="p-3 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <span class="text-[11px] font-black text-sky-950">🔄 AKUN 2 — SUPABASE CADANGAN (CROSS-SYNC &amp; AUTO-FAILOVER)</span>
+                <span class="text-[10px] font-extrabold text-sky-900">${secStatusText}</span>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">Project URL Cadangan (Opsional)</label>
+                <input type="url" id="sbSecUrlInput" value="${escapeHtml(sec.url)}" placeholder="https://csjwucqeubcvhudnrlnd.supabase.co" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">Publishable / Anon Public Key Cadangan</label>
+                <input type="text" id="sbSecKeyInput" value="${escapeHtml(sec.anonKey)}" placeholder="sb_publishable_... atau eyJ..." class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white font-mono" />
+              </div>
             </div>
+
             <div class="flex flex-wrap justify-between items-center gap-2 pt-1">
               <button type="button" onclick="downloadGitHubReadyHtml()" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-extrabold">
                 📥 Download index.html (Siap GitHub)
               </button>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="pushStateToSupabase(false, true)" class="px-3.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-extrabold">🔄 Sync Sekarang</button>
-                <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow">✓ Simpan &amp; Hubungkan</button>
+                <button type="button" onclick="pushStateToSupabase(false, true)" class="px-3.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-extrabold">🔄 Sync Kedua Akun</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">✓ Simpan &amp; Hubungkan</button>
               </div>
             </div>
           </form>
-          <div class="p-3 rounded-2xl bg-slate-900 text-slate-100 space-y-1.5">
-            <div class="text-[11px] font-extrabold text-amber-300">SQL Editor Supabase (Jalankan 1x di Project Supabase Anda):</div>
-            <pre class="text-[10px] font-mono overflow-x-auto text-emerald-300 leading-relaxed">${escapeHtml(sqlSnippet)}</pre>
+
+          <div class="bg-slate-900 text-slate-100 rounded-2xl p-3 text-[11px] font-mono overflow-x-auto">
+            <div class="text-amber-300 font-bold mb-1">SQL Editor Supabase (Jalankan 1x di masing-masing Project Supabase):</div>
+            <pre>${escapeHtml(sqlSnippet)}</pre>
           </div>
         </div>
       `);
@@ -9410,14 +9473,18 @@ function initGaAccessGate() {
       e.preventDefault();
       const url = getElVal('sbUrlInput', '').trim().replace(/\/rest\/v1\/?$/i, '');
       const anonKey = getElVal('sbKeyInput', '').trim();
-      if (anonKey.startsWith('http://') || anonKey.startsWith('https://')) {
-        showToast('Kolom kedua harus diisi kunci sb_publishable_... atau eyJ..., bukan URL!', 'error');
+      const secondaryUrl = getElVal('sbSecUrlInput', '').trim().replace(/\/rest\/v1\/?$/i, '');
+      const secondaryAnonKey = getElVal('sbSecKeyInput', '').trim();
+      if (anonKey.startsWith('http://') || anonKey.startsWith('https://') || secondaryAnonKey.startsWith('http://') || secondaryAnonKey.startsWith('https://')) {
+        showToast('Kolom Key harus diisi kunci sb_publishable_... atau eyJ..., bukan URL!', 'error');
         return;
       }
-      safeSetLocal(SUPABASE_CFG_KEY, JSON.stringify({ url, anonKey }));
+      safeSetLocal(SUPABASE_CFG_KEY, JSON.stringify({ url, anonKey, secondaryUrl, secondaryAnonKey }));
+      window.__sbSecondaryRestricted = false;
+      resetSbQuotaSafeMode();
       closeUniversalModal();
       initSupabaseCloudSync();
-      showToast('Konfigurasi Supabase disimpan & disinkronkan!', 'success');
+      showToast('Konfigurasi 2 Akun Supabase disimpan & saling disinkronkan!', 'success');
     }
 
     async function triggerInstallPwaApp() {
@@ -9455,20 +9522,6 @@ function initGaAccessGate() {
     // =========================================================================
     // STORAGE & SMART MERGE (ANTI-TIMPA ANTAR SITE & GA HO JAKARTA)
     // =========================================================================
-    function getActiveSupabaseConfig() {
-      try {
-        const s = JSON.parse(safeGetLocal(SUPABASE_CFG_KEY) || '{}');
-        const rawUrl = (s.url || SUPABASE_DEFAULT_URL || '').trim();
-        let rawKey = (s.anonKey || SUPABASE_DEFAULT_ANON_KEY || '').trim();
-        if (rawKey.startsWith('http://') || rawKey.startsWith('https://')) {
-          rawKey = '';
-        }
-        return { url: rawUrl, anonKey: rawKey };
-      } catch (e) {
-        return { url: SUPABASE_DEFAULT_URL, anonKey: '' };
-      }
-    }
-
     let deletedCustomPtCodes = [];
     function recoverOriginal17PtLogos() {
       try {
@@ -12712,6 +12765,10 @@ function initGaAccessGate() {
         if (!error) {
           lastKnownRemoteUpdatedAt = newIsoTs;
           lastCloudPushCompletedAt = Date.now();
+          // Replikasi lintas akun ke Supabase Cadangan agar kedua akun selalu 100% terhubung & identik
+          if (supabaseSecondaryClient) {
+            reconcileWithSecondarySupabase(isManualTrigger).catch(() => {});
+          }
           // Verifikasi pasca-simpan 1.2 detik: jika ada Site/HO lain menyimpan di milidetik bersamaan, otomatis gabungkan ulang!
           clearTimeout(postPushVerifyTimer);
           postPushVerifyTimer = setTimeout(() => {
@@ -12756,6 +12813,59 @@ function initGaAccessGate() {
     let lastKnownRemoteUpdatedAt = '';
     let isPullingFromSupabase = false;
     let activeSupabasePullPromise = null;
+    let supabaseSecondaryClient = null;
+    window.__sbSecondaryRestricted = false;
+    let lastSecondarySyncAt = 0;
+
+    function isQuotaRestrictedError(errObj) {
+      if (!errObj) return false;
+      const msg = String(errObj.message || errObj.details || errObj || '');
+      return /exceed_egress_quota|restricted|quota|billing|402/i.test(msg);
+    }
+
+    async function reconcileWithSecondarySupabase(forceNow = false) {
+      if (!supabaseSecondaryClient || isApplyingRemoteSync) return;
+      const now = Date.now();
+      if (!forceNow && window.__sbSecondaryRestricted && (now - lastSecondarySyncAt) < 300000) {
+        return; // Jika kuota akun cadangan masih habis, cek ulang tiap 5 menit (hemat egress)
+      }
+      if (!forceNow && (now - lastSecondarySyncAt) < 25000) return;
+      lastSecondarySyncAt = now;
+
+      try {
+        const { data: secRow, error: secErr } = await supabaseSecondaryClient
+          .from(SUPABASE_TABLE_NAME)
+          .select('payload, updated_at')
+          .eq('id', SUPABASE_ROW_ID)
+          .maybeSingle();
+
+        if (secErr) {
+          if (isQuotaRestrictedError(secErr)) {
+            window.__sbSecondaryRestricted = true;
+          }
+          return;
+        }
+        window.__sbSecondaryRestricted = false;
+
+        if (secRow && secRow.payload) {
+          isApplyingRemoteSync = true;
+          mergeWorkspaceStates(secRow.payload);
+          flushSaveStorageNow();
+          isApplyingRemoteSync = false;
+          if (!isUserActivelyEditingForm()) renderAllWorkspaceViews();
+        }
+
+        // Replikasi data hasil penggabungan terbaru ke Akun Cadangan agar kedua Supabase selalu 100% sama!
+        let compactPayload = buildCompactCloudPayload(220000);
+        if (JSON.stringify(compactPayload).length > 1400000) {
+          compactPayload = buildCompactCloudPayload(80000);
+        }
+        await supabaseSecondaryClient
+          .from(SUPABASE_TABLE_NAME)
+          .upsert({ id: SUPABASE_ROW_ID, payload: compactPayload, updated_at: new Date().toISOString() });
+      } catch (e) {}
+    }
+
     async function pullStateFromSupabase(forceFull = false) {
       if (!supabaseClient || isApplyingRemoteSync) return;
       if (isPullingFromSupabase) {
@@ -12795,6 +12905,25 @@ function initGaAccessGate() {
           .maybeSingle();
         const dlBytes = data && data.payload ? JSON.stringify(data.payload).length : 0;
         recordSbApiMetric({ reqs: 1, egressBytes: dlBytes, payloadBytes: dlBytes || null, errorObj: error });
+
+        if (error) {
+          // Auto-Failover ke Akun Cadangan jika Akun Utama sedang bermasalah/limit!
+          if (supabaseSecondaryClient && !window.__sbSecondaryRestricted) {
+            const secRes = await supabaseSecondaryClient
+              .from(SUPABASE_TABLE_NAME)
+              .select('payload, updated_at')
+              .eq('id', SUPABASE_ROW_ID)
+              .maybeSingle();
+            if (secRes && secRes.data && secRes.data.payload) {
+              applyRemoteWorkspacePayload(secRes.data.payload);
+              setElText('cloudSyncBadge', '☁️ Failover Sync');
+              return;
+            }
+          }
+          updateCloudQuotaBadgeUi();
+          return;
+        }
+
         if (data && data.payload) {
           if (data.updated_at) lastKnownRemoteUpdatedAt = data.updated_at;
           applyRemoteWorkspacePayload(data.payload);
@@ -12803,6 +12932,14 @@ function initGaAccessGate() {
           } else {
             updateCloudQuotaBadgeUi();
           }
+        } else if (!error && (!data || !data.payload)) {
+          // Proyek Utama masih kosong (baru dibuat): langsung isi otomatis dengan data lokal GA HO!
+          setElText('cloudSyncBadge', '☁️ Online Sync');
+          setTimeout(() => { pushStateToSupabase(true, false).catch(() => {}); }, 250);
+        }
+
+        if (forceFull && supabaseSecondaryClient) {
+          reconcileWithSecondarySupabase(true).catch(() => {});
         }
       } catch (e) {
         console.warn('pullStateFromSupabase error:', e);
@@ -12898,7 +13035,9 @@ function initGaAccessGate() {
 
     let realtimePullDebounceTimer = null;
     async function initSupabaseCloudSync() {
-      const cfg = getActiveSupabaseConfig();
+      const dual = getDualSupabaseConfigs();
+      const cfg = dual.primary;
+      const sec = dual.secondary;
       if (!cfg.url || !cfg.anonKey) {
         setElText('cloudSyncBadge', '☁️ Setup Cloud');
         return;
@@ -12910,6 +13049,17 @@ function initGaAccessGate() {
         } else {
           supabaseClient = createBuiltinSupabaseRestClient(cfg.url, cfg.anonKey);
         }
+
+        if (sec.url && sec.anonKey && sec.url !== cfg.url) {
+          if (typeof window.supabase !== 'undefined' && typeof window.supabase.createClient === 'function') {
+            supabaseSecondaryClient = window.supabase.createClient(sec.url, sec.anonKey);
+          } else {
+            supabaseSecondaryClient = createBuiltinSupabaseRestClient(sec.url, sec.anonKey);
+          }
+        } else {
+          supabaseSecondaryClient = null;
+        }
+
         await pullStateFromSupabase(true);
         if (getSbThreeWarningsStatus().level === 'OK') {
           setElText('cloudSyncBadge', '☁️ Online Sync');
