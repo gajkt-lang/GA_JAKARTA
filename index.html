@@ -4760,8 +4760,11 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                 <button type="button" onclick="syncAllPaidPpcToPettyCash(true)" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-2xs transition">
                   🔄 Sinkronkan PPC PAID
                 </button>
-                <button type="button" onclick="printPettyCashLampiran()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow transition" title="Cetak / Simpan PDF Lampiran Persis Format Gambar 2 & 3 (Dengan Kolom Merah Muda, Peach & Sisa Saldo Kuning)">
-                  🖨️ Print / PDF Lampiran
+                <button type="button" onclick="downloadPettyCashLampiranPdf()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow transition" title="Unduh PDF Lampiran Format Resmi 4 Kolom">
+                  📄 Download PDF Lampiran
+                </button>
+                <button type="button" onclick="printPettyCashLampiran()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow transition" title="Cetak Lampiran Persis Format Excel (Merah Muda, Peach & Sisa Saldo Kuning)">
+                  🖨️ Print Lampiran
                 </button>
                 <button type="button" onclick="exportPettyCashExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow transition">
                   📊 Export Excel (.XLSX)
@@ -4854,7 +4857,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                 </select>
               </div>
               <div class="sm:col-span-3">
-                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Pilih No. PPC PAID (GEL) / PVR</label>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Pilih No. PPC (PAID / UNPAID) / PVR</label>
                 <select id="pcEntryRefNo" onchange="onSelectPaidPpcForPettyCash(this.value)" class="w-full h-9 px-2.5 text-xs border border-blue-300 rounded-xl bg-blue-50/50 font-mono font-extrabold text-slate-900">
                   <option value="">-- Pilih PPC PAID Terbaru / Input Manual --</option>
                 </select>
@@ -4892,6 +4895,30 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                 <tbody id="pcLedgerTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
                 <tfoot id="pcLedgerTableFoot" class="bg-amber-50 font-black text-slate-950 border-t-2 border-slate-400"></tfoot>
               </table>
+            </div>
+
+            <!-- Live Preview Lampiran Cetak / PDF / Excel (Format Baku 4 Kolom Refill 2 Mingguan) -->
+            <div class="rounded-2xl border-2 border-slate-300 bg-slate-100 p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-black text-slate-900 uppercase">👁️ Live Preview Lampiran Pengajuan Refill (Format Baku 4 Kolom)</span>
+                  <p class="text-[11px] text-slate-600">Tampilan cetak identik dengan lampiran pengajuan refill 2 mingguan (Pink Kas Masuk, Peach Realisasi &amp; Kuning Sisa Saldo).</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="downloadPettyCashLampiranPdf()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-2xs">
+                    📄 Download PDF
+                  </button>
+                  <button type="button" onclick="printPettyCashLampiran()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-2xs">
+                    🖨️ Print Lampiran
+                  </button>
+                  <button type="button" onclick="exportPettyCashExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-2xs">
+                    📊 Export Excel
+                  </button>
+                </div>
+              </div>
+              <div class="overflow-x-auto bg-white p-3 sm:p-4 rounded-xl border border-slate-300 shadow-2xs">
+                <div id="pcLampiranLivePreview"></div>
+              </div>
             </div>
           </div>
 
@@ -10028,7 +10055,7 @@ function initGaAccessGate() {
       },
       MATERAI_GA: {
         code: 'MATERAI_GA',
-        title: 'ANGGARAN VS REALISASI MATERAI DEPT GENERAL AFFAIR',
+        title: 'ANGGARAN VS REALISASI MATERAI',
         label: 'Petty Cash Materai GA',
         plafon: 15000000,
         sheetName: 'Materai - GA',
@@ -10050,16 +10077,18 @@ function initGaAccessGate() {
           .filter(x => x && x.ppcId)
           .map(x => String(x.ppcId))
       );
-      return (Array.isArray(ppcRecords) ? ppcRecords : []).filter(r => {
+      const list = (Array.isArray(ppcRecords) ? ppcRecords : []).filter(r => {
         if (!r || !r.id) return false;
-        const pt = String(r.pt || 'GEL').toUpperCase();
-        const isPaid = String(r.statusBayar || '').toUpperCase() === 'PAID';
-        if (pt !== 'GEL' || !isPaid) return false;
-        if (r.pettyCashSettled) return false;
         if (usedPpcIds.has(String(r.id))) return false;
         const rAcc = String(r.pettyCashAccount || 'NONE').toUpperCase();
         if (rAcc !== 'NONE' && accKey && rAcc !== accKey) return false;
         return true;
+      });
+      return list.sort((a, b) => {
+        const aPaid = String(a.statusBayar || '').toUpperCase() === 'PAID' ? 0 : 1;
+        const bPaid = String(b.statusBayar || '').toUpperCase() === 'PAID' ? 0 : 1;
+        if (aPaid !== bPaid) return aPaid - bPaid;
+        return String(b.date || '').localeCompare(String(a.date || ''));
       });
     }
 
@@ -10069,14 +10098,18 @@ function initGaAccessGate() {
       const acc = getElVal('pcAccountSelect', 'OPERASIONAL_GA');
       const prevVal = sel.value;
       const candidates = getAvailablePaidPpcForPettyCash(acc);
+      const paidCnt = candidates.filter(r => String(r.statusBayar || '').toUpperCase() === 'PAID').length;
+      const unpaidCnt = candidates.length - paidCnt;
       const opts = [
-        `<option value="">-- Pilih No. PPC PAID Terbaru (${candidates.length} tersedia) --</option>`,
+        `<option value="">-- Pilih No. PPC (${paidCnt} PAID, ${unpaidCnt} UNPAID tersedia) --</option>`,
         ...candidates.map(r => {
+          const isPaid = String(r.statusBayar || '').toUpperCase() === 'PAID';
+          const statusTag = isPaid ? '✅ [PAID]' : '⏳ [UNPAID]';
           const itemTitle = (Array.isArray(r.items) && r.items.length)
             ? r.items.map(it => it.desc).filter(Boolean).join('; ')
             : (r.catatan || 'Realisasi PPC');
-          const shortDesc = itemTitle.length > 48 ? itemTitle.slice(0, 48) + '...' : itemTitle;
-          return `<option value="${escapeHtml(r.id)}">${escapeHtml(r.noDoc || r.id)} • ${formatRupiah(r.total)} — ${escapeHtml(shortDesc)}</option>`;
+          const shortDesc = itemTitle.length > 44 ? itemTitle.slice(0, 44) + '...' : itemTitle;
+          return `<option value="${escapeHtml(r.id)}">${statusTag} ${escapeHtml(r.noDoc || r.id)} • ${formatRupiah(r.total)} — ${escapeHtml(shortDesc)}</option>`;
         }),
         `<option value="__MANUAL__">✍️ Input Nomor PVR / Referensi Manual...</option>`
       ];
@@ -10097,6 +10130,7 @@ function initGaAccessGate() {
       if (!ppcId || ppcId === '__MANUAL__') return;
       const r = (Array.isArray(ppcRecords) ? ppcRecords : []).find(x => x && String(x.id) === String(ppcId));
       if (!r) return;
+      const isPaid = String(r.statusBayar || '').toUpperCase() === 'PAID';
       const payDate = String(r.paidDate || r.date || getTodayIso()).slice(0, 10);
       const itemSummary = (Array.isArray(r.items) && r.items.length)
         ? r.items.map(it => it.desc).filter(Boolean).join('; ')
@@ -10105,7 +10139,7 @@ function initGaAccessGate() {
       setElVal('pcEntryType', 'REALISASI');
       setElVal('pcEntryDesc', itemSummary);
       setElVal('pcEntryAmount', Number(r.total) || 0);
-      showToast(`✓ Data PPC ${r.noDoc || ''} (${formatRupiah(r.total)}) dimuat otomatis. Klik "+ Catat" untuk memasukkan ke Realisasi.`, 'info');
+      showToast(`✓ Data PPC ${r.noDoc || ''} [${isPaid ? 'PAID' : 'UNPAID'}] (${formatRupiah(r.total)}) dimuat otomatis. Klik "+ Catat" untuk memasukkan ke Realisasi.`, 'info');
     }
 
     function syncPpcRecordToPettyCashLedger(ppcRec) {
@@ -10256,6 +10290,11 @@ function initGaAccessGate() {
         if (linkedPpc) {
           refNo = String(linkedPpc.noDoc || '').toUpperCase();
           linkedPpc.pettyCashAccount = acc;
+          linkedPpc.pettyCashSettled = false;
+          if (String(linkedPpc.statusBayar || '').toUpperCase() !== 'PAID') {
+            linkedPpc.statusBayar = 'PAID';
+            linkedPpc.paidDate = dt;
+          }
           linkedPpc._updatedAt = Date.now();
         }
       }
@@ -10288,6 +10327,90 @@ function initGaAccessGate() {
       showToast('✓ Mutasi Anggaran vs Realisasi berhasil dicatat & saldo ter-update otomatis.', 'success');
     }
 
+    function formatDateLampiranShort(iso) {
+      if (!iso) return '-';
+      const mShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const p = String(iso).slice(0, 10).split('-');
+      if (p.length !== 3) return iso;
+      const day = parseInt(p[2], 10);
+      const mon = mShort[parseInt(p[1], 10) - 1] || p[1];
+      const yr2 = String(p[0]).slice(-2);
+      return `${day}-${mon}-${yr2}`;
+    }
+
+    function editPettyCashEntryModal(entryId) {
+      const item = (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : []).find(x => x && x.id === entryId);
+      if (!item) return;
+      const isMasuk = (Number(item.kasMasuk) || 0) > 0;
+      const curAmt = isMasuk ? (Number(item.kasMasuk) || 0) : (Number(item.realisasi) || 0);
+      const curType = item.source === 'SALDO_AWAL' ? 'SALDO_AWAL' : (isMasuk ? 'KAS_MASUK' : 'REALISASI');
+      openUniversalModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b pb-3">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10px] font-black">✏️ EDIT BARIS LAMPIRAN ANGGARAN VS REALISASI</span>
+              <h3 class="text-base font-black text-slate-900 mt-1">Ubah Tanggal, Keterangan, atau Nominal</h3>
+            </div>
+            <button type="button" onclick="closeUniversalModal()" class="text-slate-400 font-bold">✕</button>
+          </div>
+          <form onsubmit="saveEditedPettyCashEntry(event, '${escapeHtml(entryId)}')" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal *</label>
+                <input type="date" id="editPcDate" required value="${escapeHtml(String(item.date || getTodayIso()).slice(0, 10))}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Kolom Mutasi *</label>
+                <select id="editPcType" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl font-extrabold">
+                  <option value="REALISASI" ${curType === 'REALISASI' ? 'selected' : ''}>➖ Realisasi (Kolom Peach Kanan)</option>
+                  <option value="KAS_MASUK" ${curType === 'KAS_MASUK' ? 'selected' : ''}>➕ Kas Masuk / Refill (Kolom Pink Tengah)</option>
+                  <option value="SALDO_AWAL" ${curType === 'SALDO_AWAL' ? 'selected' : ''}>💼 Sisa Saldo Periode Sebelumnya (Kolom Pink Tengah)</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan Transaksi *</label>
+              <textarea id="editPcDesc" rows="3" required class="w-full p-2.5 text-xs border border-slate-300 rounded-xl font-medium">${escapeHtml(item.desc || '')}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nominal (Rp) *</label>
+              <input type="number" id="editPcAmount" required min="1" value="${curAmt}" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl font-black text-right" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Batal</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">✓ Simpan Perubahan</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function saveEditedPettyCashEntry(e, entryId) {
+      e.preventDefault();
+      const item = (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : []).find(x => x && x.id === entryId);
+      if (!item) return;
+      const dt = getElVal('editPcDate', item.date);
+      const tp = getElVal('editPcType', 'REALISASI');
+      const desc = getElVal('editPcDesc', '').trim();
+      const amt = Number(getElVal('editPcAmount', 0)) || 0;
+      if (!desc || amt <= 0) {
+        showToast('Keterangan dan nominal harus diisi.', 'warning');
+        return;
+      }
+      item.date = dt;
+      item.desc = desc;
+      item.kasMasuk = (tp === 'KAS_MASUK' || tp === 'SALDO_AWAL') ? amt : 0;
+      item.realisasi = tp === 'REALISASI' ? amt : 0;
+      if (tp === 'SALDO_AWAL') item.source = 'SALDO_AWAL';
+      item._updatedAt = Date.now();
+      closeUniversalModal();
+      saveStorage(true);
+      if (typeof pushStateToSupabase === 'function') pushStateToSupabase(false, true);
+      renderPettyCashLedger();
+      renderRabViews(); renderExecutiveDashboard();
+      showToast('✓ Baris lampiran berhasil diperbarui.', 'success');
+    }
+
     function deletePettyCashEntry(entryId) {
       const idx = pettyCashLedgerRecords.findIndex(x => x && x.id === entryId);
       if (idx < 0) return;
@@ -10314,8 +10437,13 @@ function initGaAccessGate() {
         showToast(`Saldo ${cfg.label} (${formatRupiah(sisa)}) sudah memenuhi plafon ${formatRupiah(cfg.plafon)}.`, 'info');
         return;
       }
-      const nextGr = computeNextDocSequenceInfo('PVR', 'GEL', getTodayIso()).nextDoc;
-      setElVal('pcEntryDate', getTodayIso());
+      const todayIso = getTodayIso();
+      const nextGr = computeNextDocSequenceInfo('PVR', 'GEL', todayIso).nextDoc;
+      const tglIndo = formatDateIndo(todayIso);
+      const descPrefix = acc === 'MATERAI_GA'
+        ? 'PENGAJUAN REIMBURSEMENT BIAYA PETTY CASH MATERAI - GA PT GEL'
+        : 'PENGAJUAN REIMBURSEMENT BIAYA PETTY CASH - GA PT GEL';
+      setElVal('pcEntryDate', todayIso);
       setElVal('pcEntryType', 'KAS_MASUK');
       setElVal('pcEntryRefNo', '__MANUAL__');
       const manInp = getEl('pcEntryRefNoManual');
@@ -10323,7 +10451,7 @@ function initGaAccessGate() {
         manInp.classList.remove('hidden');
         manInp.value = nextGr;
       }
-      setElVal('pcEntryDesc', `PENGAJUAN REIMBURSEMENT BIAYA ${cfg.label.toUpperCase()} PT GEL NO : ${nextGr}`);
+      setElVal('pcEntryDesc', `${descPrefix} NO : ${nextGr} TGL: ${tglIndo}`);
       setElVal('pcEntryAmount', topupNeeded);
       getEl('pcEntryDesc')?.focus();
       showToast(`Form Refill / Top-Up diisi sebesar ${formatRupiah(topupNeeded)} (Plafon ${formatRupiah(cfg.plafon)} - Sisa ${formatRupiah(sisa)}). Klik "+ Catat" saat refill masuk untuk mereset periode baru otomatis.`, 'success');
@@ -10345,7 +10473,85 @@ function initGaAccessGate() {
           }
           return true;
         })
-        .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+        .sort((a, b) => {
+          const aIsSaldo = a.source === 'SALDO_AWAL' || /SISA SALDO PERIODE SEBELUMNYA/i.test(String(a.desc || ''));
+          const bIsSaldo = b.source === 'SALDO_AWAL' || /SISA SALDO PERIODE SEBELUMNYA/i.test(String(b.desc || ''));
+          if (aIsSaldo && !bIsSaldo) return -1;
+          if (!aIsSaldo && bIsSaldo) return 1;
+          const aIsRefill = (Number(a.kasMasuk) || 0) > 0 && !aIsSaldo;
+          const bIsRefill = (Number(b.kasMasuk) || 0) > 0 && !bIsSaldo;
+          if (aIsRefill && !bIsRefill) return 1;
+          if (!aIsRefill && bIsRefill) return -1;
+          return String(a.date || '').localeCompare(String(b.date || ''));
+        });
+    }
+
+    function buildPettyCashLampiranSheetHtml(accKey) {
+      const acc = accKey || getElVal('pcAccountSelect', 'OPERASIONAL_GA');
+      const cfg = PETTY_CASH_ACCOUNT_CONFIG[acc] || PETTY_CASH_ACCOUNT_CONFIG.OPERASIONAL_GA;
+      const yrVal = getElVal('pcFilterYear', 'ALL');
+      const periodYear = (yrVal && yrVal !== 'ALL') ? yrVal : String(new Date().getFullYear());
+      const rows = getFilteredPettyCashRows();
+      let sumIn = 0;
+      let sumOut = 0;
+      rows.forEach(r => {
+        sumIn += (Number(r.kasMasuk) || 0);
+        sumOut += (Number(r.realisasi) || 0);
+      });
+      const sisaSaldo = sumIn - sumOut;
+      const formatRpCell = (n) => {
+        const val = Number(n) || 0;
+        if (val === 0) return '';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;width:100%;"><span>Rp</span><span>${val.toLocaleString('id-ID')}</span></div>`;
+      };
+      const bodyRowsHtml = rows.length
+        ? rows.map(r => {
+            const m = Number(r.kasMasuk) || 0;
+            const k = Number(r.realisasi) || 0;
+            const bgIn = m > 0 ? 'background:#f4cccc;' : 'background:#ffffff;';
+            const bgOut = 'background:#fce4d6;';
+            return `
+              <tr>
+                <td style="border:1px solid #000;padding:3px 6px;text-align:center;white-space:nowrap;width:96px;">${escapeHtml(formatDateLampiranShort(r.date))}</td>
+                <td style="border:1px solid #000;padding:3px 8px;text-align:left;">${escapeHtml(r.desc || '-')}</td>
+                <td style="border:1px solid #000;padding:3px 8px;width:148px;${bgIn}">${formatRpCell(m)}</td>
+                <td style="border:1px solid #000;padding:3px 8px;width:148px;${bgOut}">${formatRpCell(k)}</td>
+              </tr>
+            `;
+          }).join('')
+        : `
+            <tr>
+              <td colspan="4" style="border:1px solid #000;padding:10px;text-align:center;color:#64748b;font-style:italic;">Belum ada data mutasi pada periode ini.</td>
+            </tr>
+          `;
+
+      return `
+        <table style="width:100%;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;font-size:9.5pt;color:#000;background:#fff;">
+          <tr>
+            <td colspan="4" style="text-align:center;font-weight:700;font-size:11pt;padding:2px 4px;border:none;text-transform:uppercase;">${escapeHtml(cfg.title)}</td>
+          </tr>
+          <tr>
+            <td colspan="4" style="text-align:center;font-weight:700;font-size:11pt;padding:2px 4px 6px 4px;border:none;text-transform:uppercase;">DEPT GENERAL AFFAIR PERIODE ${escapeHtml(periodYear)}</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #000;height:16px;width:96px;"></td>
+            <td style="border:1px solid #000;height:16px;"></td>
+            <td style="border:1px solid #000;height:16px;width:148px;"></td>
+            <td style="border:1px solid #000;height:16px;width:148px;"></td>
+          </tr>
+          ${bodyRowsHtml}
+          <tr>
+            <td colspan="2" style="border:1px solid #000;padding:4px 8px;text-align:center;font-weight:700;">TOTAL REALISASI</td>
+            <td style="border:1px solid #000;padding:4px 8px;font-weight:700;width:148px;">${formatRpCell(sumIn)}</td>
+            <td style="border:1px solid #000;padding:4px 8px;font-weight:700;width:148px;">${formatRpCell(sumOut)}</td>
+          </tr>
+          <tr style="background:#ffff00;">
+            <td colspan="2" style="border:1px solid #000;padding:4px 8px;text-align:center;font-weight:700;background:#ffff00;">SISA SALDO</td>
+            <td style="border:1px solid #000;padding:4px 8px;background:#ffff00;width:148px;"></td>
+            <td style="border:1px solid #000;padding:4px 8px;font-weight:700;background:#ffff00;width:148px;"><div style="display:flex;justify-content:space-between;align-items:center;width:100%;"><span>Rp</span><span>${sisaSaldo.toLocaleString('id-ID')}</span></div></td>
+          </tr>
+        </table>
+      `;
     }
 
     function renderPettyCashLedger() {
@@ -10388,14 +10594,15 @@ function initGaAccessGate() {
           return `
             <tr class="hover:bg-amber-50/40 ${masuk > 0 ? 'bg-emerald-50/30' : ''}">
               <td class="py-2 px-3 text-center font-semibold text-slate-600">${idx + 1}</td>
-              <td class="py-2 px-3 whitespace-nowrap font-bold text-slate-800">${formatDateShort(r.date)}</td>
+              <td class="py-2 px-3 whitespace-nowrap font-bold text-slate-800">${formatDateLampiranShort(r.date)}</td>
               <td class="py-2 px-3 text-slate-900">
                 <div class="font-semibold leading-snug">${escapeHtml(r.desc || '-')}${sourceBadge}</div>
               </td>
               <td class="py-2 px-3 text-right font-black text-emerald-800 whitespace-nowrap">${masuk > 0 ? formatRupiah(masuk) : '-'}</td>
               <td class="py-2 px-3 text-right font-black text-rose-800 whitespace-nowrap">${keluar > 0 ? formatRupiah(keluar) : '-'}</td>
               <td class="py-2 px-3 text-right font-black ${runningSaldo < 0 ? 'text-rose-700' : 'text-slate-900'} whitespace-nowrap">${formatRupiah(runningSaldo)}</td>
-              <td class="py-2 px-3 text-center whitespace-nowrap">
+              <td class="py-2 px-3 text-center whitespace-nowrap space-x-1">
+                <button type="button" onclick="editPettyCashEntryModal('${escapeHtml(r.id)}')" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold" title="Edit baris ini">✏️</button>
                 <button type="button" onclick="deletePettyCashEntry('${escapeHtml(r.id)}')" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-bold" title="Hapus mutasi ini">🗑️</button>
               </td>
             </tr>
@@ -10408,16 +10615,16 @@ function initGaAccessGate() {
       setElText('pcCardRealisasi', formatRupiah(totalRealisasi));
       setElText('pcCardRealisasiCount', `${rows.filter(x => (Number(x.realisasi) || 0) > 0).length} item realisasi dibayarkan`);
       setElText('pcCardSisaSaldo', formatRupiah(runningSaldo));
-      setElText('pcCardTopup', `Top-Up ke Plafon: ${formatRupiah(topupNeeded)}`);
+      setElText('pcCardTopupNeed', `Top-Up: ${formatRupiah(topupNeeded)}`);
 
-      const badge = getEl('pcCardStatusBadge');
-      if (badge) {
+      const pill = getEl('pcSaldoAlertPill');
+      if (pill) {
         if (runningSaldo <= cfg.plafon * 0.25) {
-          badge.textContent = '⚠️ TOP-UP SEGERA';
-          badge.className = 'px-2 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-black';
+          pill.textContent = 'TOP-UP';
+          pill.className = 'px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 text-[9px] font-black';
         } else {
-          badge.textContent = '✓ SALDO AMAN';
-          badge.className = 'px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-black';
+          pill.textContent = 'AMAN';
+          pill.className = 'px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[9px] font-black';
         }
       }
 
@@ -10430,54 +10637,31 @@ function initGaAccessGate() {
       if (tfoot) {
         tfoot.innerHTML = `
           <tr class="bg-amber-100/80 border-t-2 border-amber-400">
-            <td colspan="3" class="py-2.5 px-3 text-right font-black text-slate-900">TOTAL ANGGARAN VS REALISASI (${escapeHtml(cfg.label.toUpperCase())})</td>
+            <td colspan="3" class="py-2.5 px-3 text-right font-black text-slate-900">TOTAL REALISASI (${escapeHtml(cfg.label.toUpperCase())})</td>
             <td class="py-2.5 px-3 text-right font-black text-emerald-900 whitespace-nowrap">${formatRupiah(totalKasMasuk)}</td>
             <td class="py-2.5 px-3 text-right font-black text-rose-900 whitespace-nowrap">${formatRupiah(totalRealisasi)}</td>
             <td class="py-2.5 px-3 text-right font-black text-slate-950 whitespace-nowrap">${formatRupiah(runningSaldo)}</td>
             <td class="py-2.5 px-3 text-center text-[10px] font-extrabold text-amber-900">Plafon: ${formatRupiah(cfg.plafon)}</td>
           </tr>
           <tr class="bg-amber-50">
-            <td colspan="5" class="py-2 px-3 text-right font-extrabold text-amber-950">SISA SALDO AKHIR &amp; REKOMENDASI PENGAJUAN TOP-UP KE PLAFON (${formatRupiah(cfg.plafon)}):</td>
+            <td colspan="5" class="py-2 px-3 text-right font-extrabold text-amber-950">SISA SALDO &amp; REKOMENDASI PENGAJUAN REFILL KE PLAFON (${formatRupiah(cfg.plafon)}):</td>
             <td class="py-2 px-3 text-right font-black text-emerald-900 whitespace-nowrap">Sisa: ${formatRupiah(runningSaldo)}</td>
-            <td class="py-2 px-3 text-center font-black text-blue-900 whitespace-nowrap">Top-Up: ${formatRupiah(topupNeeded)}</td>
+            <td class="py-2 px-3 text-center font-black text-blue-900 whitespace-nowrap">Refill: ${formatRupiah(topupNeeded)}</td>
           </tr>
         `;
+      }
+
+      const livePreview = getEl('pcLampiranLivePreview');
+      if (livePreview) {
+        livePreview.innerHTML = buildPettyCashLampiranSheetHtml(acc);
       }
     }
 
     function printPettyCashLampiran() {
       const acc = getElVal('pcAccountSelect', 'OPERASIONAL_GA');
       const cfg = PETTY_CASH_ACCOUNT_CONFIG[acc] || PETTY_CASH_ACCOUNT_CONFIG.OPERASIONAL_GA;
-      const rows = getFilteredPettyCashRows();
-      let sumIn = 0;
-      let sumOut = 0;
-      rows.forEach(r => {
-        sumIn += (Number(r.kasMasuk) || 0);
-        sumOut += (Number(r.realisasi) || 0);
-      });
-      const sisaSaldo = sumIn - sumOut;
-      const topupNeed = Math.max(0, cfg.plafon - sisaSaldo);
-      const formatRpCol = (n) => {
-        const val = Number(n) || 0;
-        if (val === 0) return '';
-        return `<div style="display:flex;justify-content:space-between;width:100%;"><span>Rp</span><span>${val.toLocaleString('id-ID')}</span></div>`;
-      };
-      const rowsHtml = rows.map(r => {
-        const m = Number(r.kasMasuk) || 0;
-        const k = Number(r.realisasi) || 0;
-        const bgIn = m > 0 ? 'background:#f4cccc;' : '';
-        const bgOut = (k > 0 || m > 0) ? 'background:#fce4d6;' : '';
-        return `
-          <tr>
-            <td style="border:1px solid #000;padding:4px 6px;text-align:center;white-space:nowrap;">${escapeHtml(formatDateShort(r.date))}</td>
-            <td style="border:1px solid #000;padding:4px 8px;">${escapeHtml(r.desc || '-')}</td>
-            <td style="border:1px solid #000;padding:4px 8px;${bgIn}font-weight:${m > 0 ? '700' : '400'};">${formatRpCol(m)}</td>
-            <td style="border:1px solid #000;padding:4px 8px;${bgOut}">${formatRpCol(k)}</td>
-          </tr>
-        `;
-      }).join('');
-
-      const win = window.open('', '_blank', 'width=980,height=780');
+      const sheetHtml = buildPettyCashLampiranSheetHtml(acc);
+      const win = window.open('', '_blank', 'width=980,height=760');
       if (!win) {
         showToast('Popup diblokir browser. Izinkan popup untuk mencetak Lampiran Anggaran vs Realisasi.', 'warning');
         return;
@@ -10486,48 +10670,52 @@ function initGaAccessGate() {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>${escapeHtml(cfg.title)} PERIODE 2026</title>
+  <title>${escapeHtml(cfg.title)}</title>
   <style>
-    @page { size: A4 landscape; margin: 12mm; }
-    body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: 0; padding: 12px; font-size: 10pt; }
-    table { width: 100%; border-collapse: collapse; }
-    .title { text-align: center; font-weight: 800; font-size: 12pt; line-height: 1.4; margin-bottom: 12px; text-transform: uppercase; }
+    @page { size: A4 landscape; margin: 10mm; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: 0; padding: 8px; }
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
   </style>
 </head>
 <body>
-  <div class="title">${escapeHtml(cfg.title)}<br/>PERIODE 2026</div>
-  <table>
-    <thead>
-      <tr style="background:#f1f5f9;font-weight:700;">
-        <th style="border:1px solid #000;padding:5px 6px;width:110px;">TANGGAL</th>
-        <th style="border:1px solid #000;padding:5px 8px;">KETERANGAN</th>
-        <th style="border:1px solid #000;padding:5px 8px;width:155px;">ANGGARAN / KAS MASUK</th>
-        <th style="border:1px solid #000;padding:5px 8px;width:155px;">REALISASI</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${rowsHtml}
-      <tr>
-        <td colspan="2" style="border:1px solid #000;padding:5px 8px;text-align:center;font-weight:800;">TOTAL REALISASI</td>
-        <td style="border:1px solid #000;padding:5px 8px;font-weight:800;">${formatRpCol(sumIn)}</td>
-        <td style="border:1px solid #000;padding:5px 8px;font-weight:800;">${formatRpCol(sumOut)}</td>
-      </tr>
-      <tr style="background:#ffff00;">
-        <td colspan="2" style="border:1px solid #000;padding:5px 8px;text-align:center;font-weight:800;">SISA SALDO</td>
-        <td style="border:1px solid #000;padding:5px 8px;"></td>
-        <td style="border:1px solid #000;padding:5px 8px;font-weight:800;"><div style="display:flex;justify-content:space-between;width:100%;"><span>Rp</span><span>${sisaSaldo.toLocaleString('id-ID')}</span></div></td>
-      </tr>
-      <tr>
-        <td colspan="2" style="border:1px solid #000;padding:5px 8px;text-align:left;font-weight:700;">Plafon Tetap ${escapeHtml(cfg.label)}: ${formatRupiah(cfg.plafon)} | Pengajuan Pengisian Kembali (Refill / Top-Up):</td>
-        <td style="border:1px solid #000;padding:5px 8px;font-weight:800;color:#1e3a8a;"><div style="display:flex;justify-content:space-between;width:100%;"><span>Rp</span><span>${topupNeed.toLocaleString('id-ID')}</span></div></td>
-        <td style="border:1px solid #000;padding:5px 8px;"></td>
-      </tr>
-    </tbody>
-  </table>
+  ${sheetHtml}
   <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };<\/script>
 </body>
 </html>`);
       win.document.close();
+    }
+
+    async function downloadPettyCashLampiranPdf() {
+      const acc = getElVal('pcAccountSelect', 'OPERASIONAL_GA');
+      const cfg = PETTY_CASH_ACCOUNT_CONFIG[acc] || PETTY_CASH_ACCOUNT_CONFIG.OPERASIONAL_GA;
+      if (typeof html2pdf === 'undefined') {
+        printPettyCashLampiran();
+        return;
+      }
+      const holder = document.createElement('div');
+      holder.style.width = '277mm';
+      holder.style.padding = '6mm';
+      holder.style.background = '#ffffff';
+      holder.innerHTML = buildPettyCashLampiranSheetHtml(acc);
+      document.body.appendChild(holder);
+      try {
+        const fname = `${cfg.title.replace(/\s+/g, '_')}_${getTodayIso()}.pdf`;
+        await html2pdf()
+          .set({
+            margin: 8,
+            filename: fname,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+          })
+          .from(holder)
+          .save();
+        showToast(`✓ PDF Lampiran berhasil diunduh (${fname}).`, 'success');
+      } finally {
+        holder.remove();
+      }
     }
 
     async function importPettyCashExcelFile(fileList) {
@@ -10629,37 +10817,42 @@ function initGaAccessGate() {
 
       const yr = getElVal('pcFilterYear', 'ALL');
       const mo = getElVal('pcFilterMonth', 'ALL');
+      const periodYear = (yr && yr !== 'ALL') ? yr : String(new Date().getFullYear());
 
       targetAccounts.forEach(accKey => {
         const cfg = PETTY_CASH_ACCOUNT_CONFIG[accKey];
         if (!cfg) return;
         const ws = wb.addWorksheet(cfg.sheetName);
+        ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 1 };
         ws.columns = [
-          { width: 15 },
-          { width: 68 },
-          { width: 22 },
-          { width: 22 },
-          { width: 22 }
+          { width: 14 },
+          { width: 88 },
+          { width: 20 },
+          { width: 20 }
         ];
 
-        ws.mergeCells('A1:E1');
-        ws.getCell('A1').value = `${cfg.title} (PLAFON: ${formatRupiah(cfg.plafon)})`;
-        ws.getCell('A1').font = { name: 'Arial', size: 12, bold: true };
+        ws.mergeCells('A1:D1');
+        ws.getCell('A1').value = cfg.title;
+        ws.getCell('A1').font = { name: 'Arial', size: 11, bold: true };
         ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
-        ws.getRow(1).height = 28;
+        ws.getRow(1).height = 20;
 
-        const hdrRow = ws.getRow(3);
-        hdrRow.values = ['TANGGAL', 'KETERANGAN', 'ANGGARAN / KAS MASUK', 'REALISASI', 'SISA SALDO'];
-        hdrRow.eachCell(cell => {
-          cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
-          cell.alignment = { horizontal: 'center', vertical: 'middle' };
-          cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
-        });
+        ws.mergeCells('A2:D2');
+        ws.getCell('A2').value = `DEPT GENERAL AFFAIR PERIODE ${periodYear}`;
+        ws.getCell('A2').font = { name: 'Arial', size: 11, bold: true };
+        ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(2).height = 20;
+
+        const sepRow = ws.getRow(3);
+        sepRow.values = ['', '', '', ''];
+        sepRow.height = 16;
+        for (let c = 1; c <= 4; c++) {
+          sepRow.getCell(c).border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+        }
 
         const accRows = (Array.isArray(pettyCashLedgerRecords) ? pettyCashLedgerRecords : [])
           .filter(r => {
-            if (!r || r.account !== accKey) return false;
+            if (!r || (r.account || 'OPERASIONAL_GA') !== accKey) return false;
             const d = String(r.date || '').slice(0, 10);
             if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
               if (yr !== 'ALL' && !d.startsWith(yr)) return false;
@@ -10667,78 +10860,83 @@ function initGaAccessGate() {
             }
             return true;
           })
-          .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+          .sort((a, b) => {
+            const aIsSaldo = a.source === 'SALDO_AWAL' || /SISA SALDO PERIODE SEBELUMNYA/i.test(String(a.desc || ''));
+            const bIsSaldo = b.source === 'SALDO_AWAL' || /SISA SALDO PERIODE SEBELUMNYA/i.test(String(b.desc || ''));
+            if (aIsSaldo && !bIsSaldo) return -1;
+            if (!aIsSaldo && bIsSaldo) return 1;
+            const aIsRefill = (Number(a.kasMasuk) || 0) > 0 && !aIsSaldo;
+            const bIsRefill = (Number(b.kasMasuk) || 0) > 0 && !bIsSaldo;
+            if (aIsRefill && !bIsRefill) return 1;
+            if (!aIsRefill && bIsRefill) return -1;
+            return String(a.date || '').localeCompare(String(b.date || ''));
+          });
 
         let rCursor = 4;
         let sumIn = 0;
         let sumOut = 0;
-        let bal = 0;
 
         accRows.forEach(item => {
           const m = Number(item.kasMasuk) || 0;
           const k = Number(item.realisasi) || 0;
           sumIn += m;
           sumOut += k;
-          bal += (m - k);
           const row = ws.getRow(rCursor++);
-          row.values = [formatDateShort(item.date), item.desc || '-', m || null, k || null, bal];
-          row.getCell(1).alignment = { horizontal: 'center', vertical: 'top' };
-          row.getCell(2).alignment = { horizontal: 'left', vertical: 'top', wrapText: true };
-          [3, 4, 5].forEach(ci => {
-            row.getCell(ci).numFmt = '#,##0';
-            row.getCell(ci).alignment = { horizontal: 'right', vertical: 'top' };
+          row.values = [formatDateLampiranShort(item.date), item.desc || '-', m || null, k || null];
+          row.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+          row.getCell(2).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+          [3, 4].forEach(ci => {
+            row.getCell(ci).numFmt = '_("Rp"* #,##0_);_("Rp"* (#,##0);_("Rp"* "-"_);_(@_)';
+            row.getCell(ci).alignment = { horizontal: 'right', vertical: 'middle' };
           });
+          if (m > 0) {
+            row.getCell(3).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF4CCCC' } };
+          }
+          row.getCell(4).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFCE4D6' } };
           row.eachCell(cell => {
             cell.font = { name: 'Arial', size: 10 };
             cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
           });
         });
 
-        const totRow = ws.getRow(rCursor++);
-        totRow.values = ['', 'TOTAL REALISASI', sumIn, sumOut, bal];
-        totRow.eachCell((cell, ci) => {
-          cell.font = { name: 'Arial', size: 10, bold: true };
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
-          cell.border = { top: { style: 'medium' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
-          if (ci >= 3) {
-            cell.numFmt = '#,##0';
-            cell.alignment = { horizontal: 'right', vertical: 'middle' };
-          }
+        const totIdx = rCursor++;
+        ws.mergeCells(`A${totIdx}:B${totIdx}`);
+        const totRow = ws.getRow(totIdx);
+        totRow.getCell(1).value = 'TOTAL REALISASI';
+        totRow.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+        totRow.getCell(3).value = sumIn;
+        totRow.getCell(4).value = sumOut;
+        [3, 4].forEach(ci => {
+          totRow.getCell(ci).numFmt = '_("Rp"* #,##0_);_("Rp"* (#,##0);_("Rp"* "-"_);_(@_)';
+          totRow.getCell(ci).alignment = { horizontal: 'right', vertical: 'middle' };
         });
+        for (let c = 1; c <= 4; c++) {
+          totRow.getCell(c).font = { name: 'Arial', size: 10, bold: true };
+          totRow.getCell(c).border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+        }
 
-        const sisaRow = ws.getRow(rCursor++);
-        sisaRow.values = ['', `SISA SALDO (PLAFON ${formatRupiah(cfg.plafon)})`, '', '', bal];
-        sisaRow.eachCell((cell, ci) => {
-          cell.font = { name: 'Arial', size: 10, bold: true };
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
-          cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'medium' }, right: { style: 'thin' } };
-          if (ci >= 3) {
-            cell.numFmt = '#,##0';
-            cell.alignment = { horizontal: 'right', vertical: 'middle' };
-          }
-        });
-
-        const topupRow = ws.getRow(rCursor++);
-        topupRow.values = ['', `PENGAJUAN PENGISIAN KEMBALI (TOP-UP KE PLAFON ${formatRupiah(cfg.plafon)})`, '', '', Math.max(0, cfg.plafon - bal)];
-        topupRow.eachCell((cell, ci) => {
-          cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF1E3A8A' } };
-          cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'medium' }, right: { style: 'thin' } };
-          if (ci >= 3) {
-            cell.numFmt = '#,##0';
-            cell.alignment = { horizontal: 'right', vertical: 'middle' };
-          }
-        });
-
-
+        const sisaIdx = rCursor++;
+        ws.mergeCells(`A${sisaIdx}:B${sisaIdx}`);
+        const sisaRow = ws.getRow(sisaIdx);
+        sisaRow.getCell(1).value = 'SISA SALDO';
+        sisaRow.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+        sisaRow.getCell(4).value = sumIn - sumOut;
+        sisaRow.getCell(4).numFmt = '_("Rp"* #,##0_);_("Rp"* (#,##0);_("Rp"* "-"_);_(@_)';
+        sisaRow.getCell(4).alignment = { horizontal: 'right', vertical: 'middle' };
+        for (let c = 1; c <= 4; c++) {
+          sisaRow.getCell(c).font = { name: 'Arial', size: 10, bold: true };
+          sisaRow.getCell(c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+          sisaRow.getCell(c).border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+        }
       });
 
       const outBuf = await wb.xlsx.writeBuffer();
       const blob = new Blob([outBuf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `Anggaran_vs_Realisasi_PettyCash_GA_${getTodayIso()}.xlsx`;
+      a.download = `ANGGARAN_VS_REALISASI_GA_GEL_${getTodayIso()}.xlsx`;
       a.click();
-      showToast('✓ File Excel Anggaran vs Realisasi Petty Cash berhasil diunduh.', 'success');
+      showToast('✓ File Excel Anggaran vs Realisasi (Format 4 Kolom Resmi) berhasil diunduh.', 'success');
     }
 
     // ==================== MODUL 8: RAB BULANAN MULTI-TAHUN & INTEGRASI MATA BUDGET PVR ====================
