@@ -10119,9 +10119,11 @@ function initGaAccessGate() {
         ...candidates.map(r => {
           const isPaid = String(r.statusBayar || '').toUpperCase() === 'PAID';
           const statusTag = isPaid ? '✅ [PAID]' : '⏳ [UNPAID]';
-          const itemTitle = (Array.isArray(r.items) && r.items.length)
-            ? r.items.map(it => it.desc).filter(Boolean).join('; ')
-            : (r.catatan || 'Realisasi PPC');
+          const itemTitle = (r.catatan && String(r.catatan).trim())
+            ? String(r.catatan).trim()
+            : ((Array.isArray(r.items) && r.items.length)
+                ? r.items.map(it => it.desc).filter(Boolean).join('; ')
+                : 'Realisasi PPC');
           const shortDesc = itemTitle.length > 44 ? itemTitle.slice(0, 44) + '...' : itemTitle;
           return `<option value="${escapeHtml(r.id)}">${statusTag} ${escapeHtml(r.noDoc || r.id)} • ${formatRupiah(r.total)} — ${escapeHtml(shortDesc)}</option>`;
         }),
@@ -10146,9 +10148,11 @@ function initGaAccessGate() {
       if (!r) return;
       const isPaid = String(r.statusBayar || '').toUpperCase() === 'PAID';
       const payDate = String(r.paidDate || r.date || getTodayIso()).slice(0, 10);
-      const itemSummary = (Array.isArray(r.items) && r.items.length)
-        ? r.items.map(it => it.desc).filter(Boolean).join('; ')
-        : (r.catatan || `Realisasi PPC ${r.noDoc || ''}`);
+      const itemSummary = (r.catatan && String(r.catatan).trim())
+        ? String(r.catatan).trim()
+        : ((Array.isArray(r.items) && r.items.length)
+            ? r.items.map(it => it.desc).filter(Boolean).join('; ')
+            : `Realisasi PPC ${r.noDoc || ''}`);
       setElVal('pcEntryDate', payDate);
       setElVal('pcEntryType', 'REALISASI');
       setElVal('pcEntryDesc', itemSummary);
@@ -10169,9 +10173,11 @@ function initGaAccessGate() {
         return;
       }
       const payDate = String(ppcRec.paidDate || ppcRec.date || getTodayIso()).slice(0, 10);
-      const itemSummary = (Array.isArray(ppcRec.items) && ppcRec.items.length)
-        ? ppcRec.items.map(it => it.desc).filter(Boolean).join('; ')
-        : (ppcRec.catatan || `Realisasi PPC ${ppcRec.noDoc || ''}`);
+      const itemSummary = (ppcRec.catatan && String(ppcRec.catatan).trim())
+        ? String(ppcRec.catatan).trim()
+        : ((Array.isArray(ppcRec.items) && ppcRec.items.length)
+            ? ppcRec.items.map(it => it.desc).filter(Boolean).join('; ')
+            : `Realisasi PPC ${ppcRec.noDoc || ''}`);
       const descFull = `${itemSummary}${ppcRec.noDoc ? ` [No. PPC: ${ppcRec.noDoc}]` : ''}`;
       const existingIdx = pettyCashLedgerRecords.findIndex(x => x && x.ppcId === ppcRec.id);
       const entryObj = {
@@ -15130,15 +15136,91 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
 
     let ppcCatatanManuallyEdited = false;
 
+    function summarizePpcDescriptionsConcise(descs, ptCodeOverride = '') {
+      const clean = (Array.isArray(descs) ? descs : [])
+        .map(d => String(d || '').replace(/\s+/g, ' ').replace(/[;,\s]+$/g, '').trim())
+        .filter(Boolean);
+      if (!clean.length) return '';
+
+      // Ambil kode entitas PT (mis. GEL, MIP, GSM, EPM, dll)
+      const ptCode = String(ptCodeOverride || getElVal('ppcPtSelect', '') || 'GEL').trim().toUpperCase();
+      const ptLabel = ptCode ? `PT ${ptCode}` : 'PT GEL';
+
+      // Ekstrak tanggal Indonesia (mis. "12 Desember 2026")
+      const bulanMap = {
+        januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
+        juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12
+      };
+      const dateRegex = /(\d{1,2})\s+(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\s+(\d{4})/gi;
+      const foundDates = [];
+      clean.forEach(text => {
+        let m;
+        while ((m = dateRegex.exec(text)) !== null) {
+          const day = parseInt(m[1], 10);
+          const monthName = m[2].charAt(0).toUpperCase() + m[2].slice(1).toLowerCase();
+          const monthNum = bulanMap[monthName.toLowerCase()] || 0;
+          const year = parseInt(m[3], 10);
+          foundDates.push({ day, monthName, monthNum, year, raw: `${day} ${monthName} ${year}` });
+        }
+      });
+
+      let periodeText = '';
+      if (foundDates.length > 0) {
+        foundDates.sort((a, b) => (a.year - b.year) || (a.monthNum - b.monthNum) || (a.day - b.day));
+        const first = foundDates[0];
+        const last = foundDates[foundDates.length - 1];
+        if (first.year === last.year && first.monthNum === last.monthNum) {
+          periodeText = (first.day === last.day)
+            ? `${first.day} ${first.monthName} ${first.year}`
+            : `${first.day} - ${last.day} ${first.monthName} ${first.year}`;
+        } else {
+          periodeText = `${first.raw} - ${last.raw}`;
+        }
+      }
+
+      // Deteksi pola Pengiriman Dokumen / TIKI
+      const isPengirimanDokumen = clean.some(d => /pengiriman\s+dokumen/i.test(d));
+      const isTiki = clean.some(d => /\btiki\b/i.test(d));
+      const isReimburse = clean.some(d => /reimbursement/i.test(d));
+      if (isPengirimanDokumen && clean.length >= 2) {
+        const prefix = isReimburse
+          ? `Reimbursement Biaya${isTiki ? ' TIKI' : ''} Pengiriman Dokumen`
+          : `Biaya${isTiki ? ' TIKI' : ''} Pengiriman Dokumen`;
+        return `${prefix} ${ptLabel}${periodeText ? ` Periode ${periodeText}` : ''}`;
+      }
+
+      if (clean.length === 1) return clean[0];
+
+      // Cari awalan yang sama untuk kategori lainnya
+      const wordsList = clean.map(s => s.split(' '));
+      let commonLen = 0;
+      const maxCommon = Math.min(...wordsList.map(w => w.length));
+      while (commonLen < maxCommon) {
+        const w0 = wordsList[0][commonLen].toLowerCase();
+        if (wordsList.every(w => w[commonLen].toLowerCase() === w0)) {
+          commonLen++;
+        } else {
+          break;
+        }
+      }
+      if (commonLen >= 3) {
+        const prefix = wordsList[0].slice(0, commonLen).join(' ');
+        const tails = clean.map((s, i) => {
+          const tail = wordsList[i].slice(commonLen).join(' ').replace(/^[,;:\-\s]+/, '').trim();
+          return tail || s;
+        }).filter(Boolean);
+        return `${prefix} (${tails.join('; ')})`;
+      }
+      return clean.map((d, idx) => `${idx + 1}. ${d}`).join('; ');
+    }
+
     function buildAutoPpcCatatanSummary() {
       const tbody = getEl('ppcInputItemsBody');
       if (!tbody) return '';
       const descs = Array.from(tbody.children)
         .map(tr => String(tr.querySelector('.ppc-item-desc')?.value || '').trim())
         .filter(Boolean);
-      if (!descs.length) return '';
-      if (descs.length === 1) return descs[0];
-      return descs.map((d, idx) => `${idx + 1}. ${d}`).join('; ');
+      return summarizePpcDescriptionsConcise(descs, getElVal('ppcPtSelect', 'GEL'));
     }
 
     function syncPpcCatatanFromItems(force = false) {
@@ -15219,8 +15301,11 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
       setElVal('ppcPph15', String(Number(r.pph15 || 0)));
       setElVal('ppcPph23', String(Number(r.pph23 || 0)));
       setElVal('ppcPph22', String(Number(r.pph22 || 0)));
-      setElVal('ppcCatatan', r.catatan || '');
-      ppcCatatanManuallyEdited = Boolean(r.catatan);
+      const initCat = (r.catatan && String(r.catatan).trim() && String(r.catatan).trim() !== '-')
+        ? String(r.catatan).trim()
+        : summarizePpcDescriptionsConcise((r.items || []).map(it => it.desc), r.pt || 'GEL');
+      setElVal('ppcCatatan', initCat || '');
+      ppcCatatanManuallyEdited = Boolean(r.catatan && String(r.catatan).trim() && String(r.catatan).trim() !== '-');
       setElVal('ppcMaker', r.maker || r.applicant || '');
       setElVal('ppcReviewer', r.reviewer || 'Eunike');
       setElVal('ppcApprover', r.approver || 'Tony');
@@ -16101,7 +16186,7 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
             <div>
               <div class="flex items-center justify-between mb-1">
                 <label class="block text-xs font-bold text-slate-700">Catatan PPC (Bagian Bawah Lembar PPC)</label>
-                <button type="button" onclick="const r=ppcRecords[${idx}];if(r){const s=(r.items||[]).map((it,k)=>(r.items||[]).length>1?(k+1)+'. '+it.desc:it.desc).join('; ');setElVal('editPpcCatatan',s);}" class="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10px] font-extrabold border border-amber-300">↻ Rangkum dari Keterangan</button>
+                <button type="button" onclick="const r=ppcRecords[${idx}];if(r){const s=summarizePpcDescriptionsConcise((r.items||[]).map(it=>it.desc), r.pt||'GEL');setElVal('editPpcCatatan',s);}" class="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10px] font-extrabold border border-amber-300">↻ Rangkum dari Keterangan</button>
               </div>
               <textarea id="editPpcCatatan" rows="2" class="w-full p-2.5 text-xs border border-slate-300 rounded-xl bg-white font-medium">${escapeHtml(r.catatan || '')}</textarea>
             </div>
@@ -16366,7 +16451,10 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
       setElText('ppcDocMakerName', rec.maker || rec.applicant || 'Charles Billy Sirait');
       setElText('ppcDocReviewerName', rec.reviewer || 'Eunike');
       setElText('ppcDocApproverName', rec.approver || 'Tony');
-      setElText('ppcDocCatatanBody', rec.catatan || '-');
+      const autoCat = (rec.catatan && String(rec.catatan).trim() && String(rec.catatan).trim() !== '-')
+        ? String(rec.catatan).trim()
+        : (summarizePpcDescriptionsConcise((rec.items || []).map(it => it.desc), rec.pt || 'GEL') || '-');
+      setElText('ppcDocCatatanBody', autoCat);
 
       requestAnimationFrame(fitPvrSheetsToViewport);
     }
