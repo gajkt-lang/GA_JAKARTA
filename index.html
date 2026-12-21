@@ -21088,7 +21088,10 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
     function formatFlightLegClause(maskapai, flightNo, pnr, rute, dateIso) {
       const airlineUpper = String(maskapai || '').trim().toUpperCase();
       const flightCodePart = flightNo ? ` ${String(flightNo).trim().toUpperCase()}` : '';
-      const pnrPart = pnr ? ` (${String(pnr).trim().toUpperCase()})` : '';
+      const cleanPnr = String(pnr || '').trim().toUpperCase();
+      // Cegah kata non-PNR seperti "SULTAN" terbaca sebagai kode booking
+      const isValidPnr = cleanPnr && /^[A-Z0-9]{5,7}$/.test(cleanPnr) && !/^(SULTAN|JUANDA|SOEKAR|HATTA|SYAMSU|NOOR|BANDAR|AIRPOR|FLIGHT|TRAVEL|TIKET|BOOKIN|DEWASA|ADULT|EKONOM)$/.test(cleanPnr);
+      const pnrPart = isValidPnr ? ` (${cleanPnr})` : '';
       const cleanRute = String(rute || '').replace(/\s+/g, '').toUpperCase();
       const parts = cleanRute.split(/[-–→]/).filter(Boolean);
       let routeSegment = '';
@@ -21192,7 +21195,24 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
         }
 
         if (jenis === 'FLIGHT') {
-          const legsCombined = leg2Text ? `${leg1Text}, ${leg2Text}` : leg1Text;
+          // Jika ada 3+ segmen penerbangan (multi-transit / pergi-pulang) di rute2 / flightNo2, pecah dan format masing-masing secara baku
+          const multiRutes = String(rute2 || '').split('/').map(s => s.trim()).filter(Boolean);
+          const multiFlights = String(flightNo2 || '').split('/').map(s => s.trim()).filter(Boolean);
+          const multiPnrs = String(pnr2 || '').split('/').map(s => s.trim()).filter(Boolean);
+          const multiDates = String(date2 || '').split('/').map(s => s.trim()).filter(Boolean);
+          const airlineByCode = { GA: 'GARUDA INDONESIA', ID: 'BATIK AIR', IU: 'SUPER AIR JET', JT: 'LION AIR', QG: 'CITILINK', SJ: 'SRIWIJAYA AIR', IP: 'PELITA AIR', IN: 'NAM AIR', IW: 'WINGS AIR' };
+          let legsCombined = leg2Text ? `${leg1Text}, ${leg2Text}` : leg1Text;
+          if (multiRutes.length >= 2) {
+            const extraClauses = multiRutes.map((rt, idx) => {
+              const fn = multiFlights[idx] || '';
+              const code = fn.split('-')[0].toUpperCase();
+              const mk = airlineByCode[code] || maskapai2 || maskapaiHotel;
+              const pnrUse = multiPnrs[idx] || multiPnrs[0] || pnr2 || pnrNights;
+              const dtUse = multiDates[idx] || multiDates[0] || returnIso || departIso;
+              return formatFlightLegClause(mk, fn, pnrUse, rt, dtUse);
+            }).filter(Boolean);
+            legsCombined = [leg1Text, ...extraClauses].filter(Boolean).join(', ');
+          }
           return `${prefixHead}Biaya tiket pesawat a/n ${paxStr} ${legsCombined}\nKeperluan: ${keperluanLabel}`;
         }
       }
@@ -22096,7 +22116,7 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
         if (uniqueFns.length > 1) parsed.flightNo2 = uniqueFns[1];
       }
 
-      const pnrBlacklist = /^(?:CODE|NUMBER|NOMOR|ID|BOOKING|FLIGHT|TICKET|STATUS|REFUND|ADULT|DEWASA|TRAVEL|CLASS|CABIN|ECONOMY|BUSINESS|PASSENGER|ISSUED|DATE|TIME|ONLINE|CHECK|DIRECT|NONSTOP|MALAM|NIGHT|ROOMS?|RECEIPT|PERDIN|FORM|RETURN|DEPART|AMOUNT|METHOD|CANCEL|CHANGE|PEOPLE|PERSON|FEMALE|SINGLE|DOUBLE|DELUXE|STREET|AVENUE|CENTER|OFFICE|SUNDAY|MONDAY|FRIDAY|AUGUST|ORDERS|HARGA|BIAYA|TOTAL|PAJAK|LUNAS|SUDAH|BELUM|UNTUK|HOTEL|KAMAR|ORIGIN|DESTIN|AIRPORT|BANDARA|TRANSIT|GARUDA|CITILINK|LIONAIR|BATIK|PELITA|WINGS|SUPER|AIRASIA|SCOOT|QANTAS|EMIRATES|QATAR|ETIHAD|SAUDIA|TURKISH)$/i;
+      const pnrBlacklist = /^(?:CODE|NUMBER|NOMOR|ID|BOOKING|FLIGHT|TICKET|STATUS|REFUND|ADULT|DEWASA|TRAVEL|CLASS|CABIN|ECONOMY|BUSINESS|PASSENGER|ISSUED|DATE|TIME|ONLINE|CHECK|DIRECT|NONSTOP|MALAM|NIGHT|ROOMS?|RECEIPT|PERDIN|FORM|RETURN|DEPART|AMOUNT|METHOD|CANCEL|CHANGE|PEOPLE|PERSON|FEMALE|SINGLE|DOUBLE|DELUXE|STREET|AVENUE|CENTER|OFFICE|SUNDAY|MONDAY|FRIDAY|AUGUST|ORDERS|HARGA|BIAYA|TOTAL|PAJAK|LUNAS|SUDAH|BELUM|UNTUK|HOTEL|KAMAR|ORIGIN|DESTIN|AIRPORT|BANDARA|TRANSIT|GARUDA|CITILINK|LIONAIR|BATIK|PELITA|WINGS|SUPER|AIRASIA|SCOOT|QANTAS|EMIRATES|QATAR|ETIHAD|SAUDIA|TURKISH|SULTAN|JUANDA|SOEKAR|HATTA|SYAMSU|NOOR|BANDAR|THAHA|HALIM|NGURAH|HASAN|KUALA|NAMU|ADI|SOEMAN|AHMAD|YANI|ADISUT|JIPTO|HUSEIN|SASTRA|NEGARA|SUPADIO|SAMSUD|SYAMSUD|SEPING|GAN|SAM|RATULA|NGI|PATTIM|URA|ELTARI|MINANG|KABAU|DEWASA|EKONOM|SYARAT|CHECKI|TERMIN|BANDAR|JADWAL|WAKTU|BAGASI|KABIN|DIMENS|KEBIJA|MASKAP|KUPON|DISKON|RESCHE|PESANA|KODEBK|KETER)$/i;
       const uniquePnrs = [];
       const addUniquePnr = (rawCode) => {
         const cand = String(rawCode || '').trim().toUpperCase();
@@ -22105,20 +22125,44 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
         }
       };
 
+      // 0. Prioritas Utama: Ambil PNR murni tepat setelah label Airline Booking Code / Kode Booking Maskapai (PNR),
+      //    dan abaikan "Kode Check-in Penerbangan" (misal GVBTUO / YQCYYV) agar tidak tertukar.
+      const checkinCodesSet = new Set();
+      for (let i = 0; i < lines.length; i++) {
+        if (/KODE\s*CHECK[\s-]*IN(?:\s*PENERBANGAN)?|CHECK[\s-]*IN\s*CODE/i.test(lines[i])) {
+          const cWin = `${lines[i]} ${lines[i + 1] || ''} ${lines[i + 2] || ''}`.toUpperCase();
+          const cMatches = [...cWin.matchAll(/\b([A-Z0-9]{6})\b/g)].map(m => m[1]);
+          cMatches.forEach(code => {
+            if (!pnrBlacklist.test(code) && !/AIRLINE|BOOKING|CHECKI/i.test(code)) {
+              checkinCodesSet.add(code);
+            }
+          });
+        }
+      }
+      const addUniquePnrStrict = (rawCode) => {
+        const cand = String(rawCode || '').trim().toUpperCase();
+        if (cand && /^[A-Z0-9]{6}$/.test(cand) && /[A-Z]/.test(cand) && !pnrBlacklist.test(cand) && !checkinCodesSet.has(cand) && !uniquePnrs.includes(cand)) {
+          uniquePnrs.push(cand);
+        }
+      };
+
       // 1. Cari di sekitar label eksplisit PNR / Airline Booking Code / Kode Booking / Record Locator
       for (let i = 0; i < lines.length; i++) {
         if (/AIRLINE\s*BOOKING\s*CODE|KODE\s*BOOKING\s*MASKAPAI|\(PNR\)|\bPNR\b|BOOKING\s*CODE|KODE\s*BOOKING|KODE\s*RESERVASI|RESERVATION\s*CODE|RECORD\s*LOCATOR|CONFIRMATION\s*CODE/i.test(lines[i])) {
-          const win = `${lines[i]} ${lines[i + 1] || ''} ${lines[i + 2] || ''} ${lines[i + 3] || ''}`.toUpperCase();
-          const cands = [...win.matchAll(/\b([A-Z0-9]{6})\b/g)].map(m => m[1]);
-          cands.forEach(addUniquePnr);
+          const winLines = [lines[i], lines[i + 1] || '', lines[i + 2] || '', lines[i + 3] || ''];
+          const safeWin = winLines.filter(l => !/KODE\s*CHECK[\s-]*IN|CHECK[\s-]*IN\s*CODE/i.test(l)).join(' ').toUpperCase();
+          const cands = [...safeWin.matchAll(/\b([A-Z0-9]{6})\b/g)].map(m => m[1]);
+          cands.forEach(addUniquePnrStrict);
         }
       }
 
-      // 2. Cari pola rute-PNR pada nama file maupun isi tiket (misal: CGK-DMJWRB-PLM, CGK-5C76KX, DMJWRB-PLM)
-      const routePnrMatches = [...upper.matchAll(/(?:^|[^A-Z0-9])(?:[A-Z]{3}[-_\s]+([A-Z0-9]{6})(?:[-_\s]+[A-Z]{3})?|([A-Z0-9]{6})[-_\s]+[A-Z]{3})(?:[^A-Z0-9]|$)/g)];
-      routePnrMatches.forEach(m => {
-        addUniquePnr(m[1] || m[2]);
-      });
+      // 2. Fallback pola rute-PNR hanya jika PNR eksplisit belum ditemukan (hindari mengambil kode check-in dari nama file)
+      if (!uniquePnrs.length) {
+        const routePnrMatches = [...upper.matchAll(/(?:^|[^A-Z0-9])(?:[A-Z]{3}[-_\s]+([A-Z0-9]{6})(?:[-_\s]+[A-Z]{3})?|([A-Z0-9]{6})[-_\s]+[A-Z]{3})(?:[^A-Z0-9]|$)/g)];
+        routePnrMatches.forEach(m => {
+          addUniquePnrStrict(m[1] || m[2]);
+        });
+      }
 
       // 3. Fallback: cari kode PNR 6 karakter alfanumerik (mengandung huruf & angka, misal 5C76KX) di sekitar nomor penerbangan
       if (!uniquePnrs.length && parsed.jenis === 'FLIGHT') {
@@ -22160,7 +22204,30 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
         if (!uniqueRoutes.length) collectRoutesFrom(rawUpper, false);
         if (uniqueRoutes.length) {
           parsed.rute = uniqueRoutes[0];
-          if (uniqueRoutes.length > 1) parsed.rute2 = uniqueRoutes[1];
+          if (uniqueRoutes.length > 1) {
+            // Jika ada lebih dari 2 segmen rute (multi-transit), gabungkan segmen lanjutan dengan rapi
+            // tanpa merusak field rute2 yang sudah ada
+            parsed.transitLegs = uniqueRoutes.slice();
+            if (uniqueRoutes.length === 2) {
+              parsed.rute2 = uniqueRoutes[1];
+            } else {
+              parsed.rute2 = uniqueRoutes.slice(1).join(' / ');
+            }
+          }
+          // Deteksi otomatis nomor penerbangan & kode maskapai tambahan untuk multi-transit
+          const allFlightNos = [...rawUpper.matchAll(/\b(GA|ID|IU|QG|JT|SJ|IP|IN|IW|8B|SQ|TR|AK|QZ|MH|CX|EK|QR)[-\s]?(\d{2,4})\b/g)]
+            .map(m => `${m[1]}-${m[2]}`);
+          const uniqueFlightNos = [];
+          allFlightNos.forEach(fn => { if (!uniqueFlightNos.includes(fn)) uniqueFlightNos.push(fn); });
+          if (uniqueFlightNos.length) {
+            parsed.flightNosAll = uniqueFlightNos;
+            if (!parsed.flightNo) parsed.flightNo = uniqueFlightNos[0];
+            if (!parsed.flightNo2 && uniqueFlightNos.length > 1) {
+              parsed.flightNo2 = uniqueFlightNos.length === 2
+                ? uniqueFlightNos[1]
+                : uniqueFlightNos.slice(1).join(' / ');
+            }
+          }
         } else {
           const splitCities = [];
           const cityTokenMatches = [...rawUpper.matchAll(/\b([A-Z]{3})-[A-Z0-9]{6}\b|\b[A-Z0-9]{6}-([A-Z]{3})\b/g)];
@@ -22191,8 +22258,9 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
           const fallbackInv = combined.match(/\b(1\d{9})\b/) || combined.match(/\b(1\d{8,11})\b/);
           if (fallbackInv && fallbackInv[1].length <= 14) parsed.invoice = fallbackInv[1];
         }
-        const rec19LabelMatch = combined.match(/(?:NUMBER|NOMOR|RECEIPT(?:\s*NO|\s*NUMBER)?)\s*[:#\-]?\s*#?\s*(\d{19})\b/i)
-          || combined.match(/#?\b(\d{19})\b/);
+        const rec19LabelMatch = combined.match(/(?:NUMBER|NOMOR|RECEIPT(?:\s*NO|\s*NUMBER)?)\s*[:#\-]?\s*#?\s*(\d{16,22})/i)
+          || combined.match(/#(\d{16,22})/)
+          || combined.match(/\b(\d{19})\b/);
         if (rec19LabelMatch) parsed.receiptCode = rec19LabelMatch[1];
       }
       normalizeVendorInvoiceAndReceipt(parsed);
@@ -23082,21 +23150,68 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
           if (d.returnDate && !merged.returnDate) merged.returnDate = d.returnDate;
           if (!merged.jenis) merged.jenis = 'FLIGHT';
         } else if (
+          !(/BUKTI\s*PEMBELIAN|PAYMENT\s*DETAILS|DETAIL\s*PEMBAYARAN/i.test(String(d.rawText || ''))) &&
           d.jenis === 'FLIGHT' &&
           merged.jenis === 'FLIGHT' &&
           merged.rute &&
           d.rute &&
-          d.rute !== merged.rute &&
-          !merged.rute2 &&
-          (d.isReturnLegDoc || (d.flightNo && d.flightNo !== merged.flightNo) || (d.pnr && d.pnr !== merged.pnr))
+          (d.rute !== merged.rute || (d.flightNo && d.flightNo !== merged.flightNo)) &&
+          (d.isReturnLegDoc || (d.flightNo && d.flightNo !== merged.flightNo) || (d.pnr && d.pnr !== merged.pnr) || !merged.rute2)
         ) {
-          merged.maskapai2 = d.maskapai || merged.maskapai;
-          merged.flightNo2 = d.flightNo || '';
-          merged.pnr2 = d.pnr || merged.pnr || '';
-          merged.rute2 = d.rute;
-          merged.date2 = d.departDate || d.returnDate || merged.departDate || '';
-          if (d.departDate && merged.departDate && d.departDate !== merged.departDate) {
-            merged.returnDate = d.departDate;
+          const addLegsFromDoc = [];
+          if (d.rute && (d.rute !== merged.rute || (d.flightNo && d.flightNo !== merged.flightNo))) {
+            addLegsFromDoc.push({
+              mk: d.maskapai || merged.maskapai || '',
+              fn: d.flightNo || '',
+              pnr: d.pnr || merged.pnr || '',
+              rt: d.rute,
+              dt: d.departDate || d.returnDate || merged.departDate || ''
+            });
+          }
+          if (d.rute2) {
+            const subRts = String(d.rute2).split('/').map(s => s.trim()).filter(Boolean);
+            const subFns = String(d.flightNo2 || '').split('/').map(s => s.trim());
+            const subPnrs = String(d.pnr2 || '').split('/').map(s => s.trim());
+            const subDts = String(d.date2 || '').split('/').map(s => s.trim());
+            subRts.forEach((rt, idx) => {
+              const fn = subFns[idx] || '';
+              if (rt !== merged.rute || (fn && fn !== merged.flightNo)) {
+                addLegsFromDoc.push({
+                  mk: d.maskapai2 || d.maskapai || merged.maskapai || '',
+                  fn,
+                  pnr: subPnrs[idx] || subPnrs[0] || d.pnr2 || d.pnr || merged.pnr || '',
+                  rt,
+                  dt: subDts[idx] || subDts[0] || d.date2 || d.departDate || d.returnDate || merged.departDate || ''
+                });
+              }
+            });
+          }
+
+          if (addLegsFromDoc.length > 0) {
+            const curRts = String(merged.rute2 || '').split('/').map(s => s.trim()).filter(Boolean);
+            const curFns = String(merged.flightNo2 || '').split('/').map(s => s.trim());
+            const curPnrs = String(merged.pnr2 || '').split('/').map(s => s.trim());
+            const curDts = String(merged.date2 || '').split('/').map(s => s.trim());
+
+            addLegsFromDoc.forEach(leg => {
+              const exists = curRts.some((r, i) => r === leg.rt && (!leg.fn || !curFns[i] || curFns[i] === leg.fn));
+              if (!exists) {
+                curRts.push(leg.rt);
+                curFns.push(leg.fn || '');
+                curPnrs.push(leg.pnr || merged.pnr || '');
+                curDts.push(leg.dt || merged.departDate || '');
+              }
+            });
+
+            if (!merged.maskapai2) merged.maskapai2 = addLegsFromDoc[0].mk || merged.maskapai;
+            merged.rute2 = curRts.join(' / ');
+            merged.flightNo2 = curFns.join(' / ');
+            merged.pnr2 = curPnrs.join(' / ');
+            merged.date2 = curDts.join(' / ');
+
+            if (d.departDate && merged.departDate && d.departDate !== merged.departDate) {
+              merged.returnDate = d.departDate;
+            }
           }
         } else {
           ['pt', 'jenis', 'maskapai', 'flightNo', 'pnr', 'rute', 'maskapai2', 'flightNo2', 'pnr2', 'rute2', 'date2', 'tanggalOrder', 'issueTime', 'payment', 'departDate', 'returnDate', 'invoice', 'receiptCode', 'divisi', 'vendor', 'keperluan'].forEach(k => {
@@ -23111,7 +23226,27 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
               merged[k] = d[k];
             }
           });
-          normalizeVendorInvoiceAndReceipt(merged);
+                  // Always preserve/merge 19-digit receiptCode, 10-digit invoice, payment, tanggalOrder, issueTime, vendor
+        // even when a Receipt PDF also contains flight info and took the flight-leg merge branch.
+        ['invoice', 'receiptCode', 'tanggalOrder', 'issueTime', 'payment', 'vendor'].forEach(k => {
+          if (d[k]) {
+            if (k === 'receiptCode') {
+              const dRecDig = String(d[k]).replace(/\D/g, '');
+              const mRecDig = String(merged[k] || '').replace(/\D/g, '');
+              if (dRecDig.length >= 16 || !mRecDig) merged[k] = d[k];
+            } else if (k === 'invoice') {
+              const dInvDig = String(d[k]).replace(/\D/g, '');
+              if (dInvDig.length >= 16 && !/tiket\.com/i.test(d.vendor || merged.vendor || '')) {
+                if (!merged.receiptCode) merged.receiptCode = dInvDig;
+              } else if (!merged[k]) {
+                merged[k] = d[k];
+              }
+            } else if (!merged[k]) {
+              merged[k] = d[k];
+            }
+          }
+        });
+        normalizeVendorInvoiceAndReceipt(merged);
         }
         if (Number(d.nominal) > (Number(merged.nominal) || 0)) merged.nominal = Number(d.nominal);
         if (Number(d.roomsCount) > 1) merged.roomsCount = Number(d.roomsCount);
