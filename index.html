@@ -4268,7 +4268,36 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                     📊 Rekap PVR Bulanan (.XLSX)
                   </button>
                 </div>
-                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                <div class="flex flex-wrap items-center gap-2 mb-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                  <input type="text" id="opsFilterSearch" oninput="opsCurrentPage=1; renderOpsGelTable()" placeholder="🔍 Cari nama pengaju, deskripsi, kategori, atau No. GR..." class="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-sky-400" />
+                  <select id="opsFilterYear" onchange="opsCurrentPage=1; renderOpsGelTable()" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
+                    <option value="">Semua Tahun</option>
+                    <option value="2025">2025</option>
+                    <option value="2026" selected>2026</option>
+                    <option value="2027">2027</option>
+                  </select>
+                  <select id="opsFilterMonth" onchange="opsCurrentPage=1; renderOpsGelTable()" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
+                    <option value="">Semua Bulan</option>
+                    <option value="01">Januari</option>
+                    <option value="02">Februari</option>
+                    <option value="03">Maret</option>
+                    <option value="04">April</option>
+                    <option value="05">Mei</option>
+                    <option value="06">Juni</option>
+                    <option value="07">Juli</option>
+                    <option value="08">Agustus</option>
+                    <option value="09">September</option>
+                    <option value="10">Oktober</option>
+                    <option value="11">November</option>
+                    <option value="12">Desember</option>
+                  </select>
+                  <select id="opsSortOrder" onchange="opsCurrentPage=1; renderOpsGelTable()" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
+                    <option value="GR_ASC">Urut No. GR (Terkecil → Terbesar)</option>
+                    <option value="GR_DESC">Urut No. GR (Terbesar → Terkecil)</option>
+                  </select>
+                  <span id="opsFilterCountBadge" class="px-2 py-1 rounded-lg bg-sky-100 text-sky-900 text-[10.5px] font-extrabold">0 data</span>
+                </div>
+                <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
                   <table class="w-full text-left border-collapse whitespace-nowrap text-xs">
                     <thead>
                       <tr class="bg-sky-500 text-white text-[10px] font-extrabold uppercase">
@@ -4282,6 +4311,14 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                     </thead>
                     <tbody id="opsGelTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
                   </table>
+                  <div class="px-3.5 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span id="opsPageInfoText" class="font-bold text-slate-600">Menampilkan 0–0 dari 0 data</span>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" id="opsPrevBtn" onclick="changeOpsPage(-1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-slate-300 font-extrabold text-slate-800 disabled:opacity-50">‹ Prev</button>
+                      <span id="opsPageBadge" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-black">Hal 1 / 1</span>
+                      <button type="button" id="opsNextBtn" onclick="changeOpsPage(1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-slate-300 font-extrabold text-slate-800 disabled:opacity-50">Next ›</button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -13520,17 +13557,77 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
       }
     }
 
+    let opsCurrentPage = 1;
+    const OPS_PAGE_SIZE = 8;
+    function changeOpsPage(delta) {
+      opsCurrentPage = Math.max(1, opsCurrentPage + delta);
+      renderOpsGelTable();
+    }
+
     function renderOpsGelTable() {
       const tbody = getEl('opsGelTableBody');
       if (!tbody) return;
-      tbody.innerHTML = opsGelRecords.map((r, i) => {
+      const searchQ = (getElVal('opsFilterSearch', '') || '').toLowerCase().trim();
+      const filterYr = getElVal('opsFilterYear', '') || '';
+      const filterMo = getElVal('opsFilterMonth', '') || '';
+      const sortOrder = getElVal('opsSortOrder', 'GR_ASC') || 'GR_ASC';
+
+      const extractGrSeq = (rec) => {
+        const str = String(rec.noGr || rec.pvrDocNo || '');
+        const m = str.match(/(?:GR|PPC)[\s\-\/]*(\d+)/i);
+        return m ? parseInt(m[1], 10) : 9999999;
+      };
+
+      const filteredWithIdx = opsGelRecords.map((r, origIdx) => ({ r, origIdx })).filter(({ r }) => {
+        const dt = String(r.date || '');
+        if (filterYr && !dt.startsWith(filterYr)) return false;
+        if (filterMo && dt.length >= 7 && dt.slice(5, 7) !== filterMo) return false;
+        if (searchQ) {
+          const itemsTxt = Array.isArray(r.items) ? r.items.map(it => it.name || '').join(' ') : '';
+          const hay = [r.applicant, r.kategori, r.title, r.noGr, r.pvrDocNo, r.pt, r.invoice, itemsTxt].join(' ').toLowerCase();
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      filteredWithIdx.sort((a, b) => {
+        const na = extractGrSeq(a.r);
+        const nb = extractGrSeq(b.r);
+        return sortOrder === 'GR_DESC' ? (nb - na) : (na - nb);
+      });
+
+      const totalItems = filteredWithIdx.length;
+      const badge = getEl('opsFilterCountBadge');
+      if (badge) badge.textContent = `${totalItems} data`;
+
+      const totalPages = Math.max(1, Math.ceil(totalItems / OPS_PAGE_SIZE));
+      if (opsCurrentPage > totalPages) opsCurrentPage = totalPages;
+      if (opsCurrentPage < 1) opsCurrentPage = 1;
+      const startIdx = (opsCurrentPage - 1) * OPS_PAGE_SIZE;
+      const endIdx = Math.min(startIdx + OPS_PAGE_SIZE, totalItems);
+      const pageItems = filteredWithIdx.slice(startIdx, endIdx);
+
+      setElText('opsPageInfoText', totalItems > 0 ? `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} data` : 'Menampilkan 0–0 dari 0 data');
+      setElText('opsPageBadge', `Hal ${opsCurrentPage} / ${totalPages}`);
+      const prevBtn = getEl('opsPrevBtn');
+      const nextBtn = getEl('opsNextBtn');
+      if (prevBtn) prevBtn.disabled = opsCurrentPage <= 1;
+      if (nextBtn) nextBtn.disabled = opsCurrentPage >= totalPages;
+
+      if (pageItems.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400 italic">Tidak ada data yang cocok dengan filter / pencarian.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = pageItems.map(({ r, origIdx: i }, pageRowIdx) => {
+        const displayIdx = startIdx + pageRowIdx;
         const isPaid = r.statusBayar === 'PAID';
         const ketPengajuan = r.statusPengajuan || 'Sudah Diajukan';
         const isSudah = ketPengajuan === 'Sudah Diajukan';
         const paidDateLabel = r.paidDate ? formatDateShort(r.paidDate) : '';
         return `
         <tr class="hover:bg-slate-50">
-          <td class="py-2 px-2.5 align-middle">${i + 1}</td>
+          <td class="py-2 px-2.5 align-middle">${displayIdx + 1}</td>
           <td class="py-2 px-2.5 align-middle">${formatDateShort(r.date)}</td>
           <td class="py-2 px-2.5 align-middle">
             <div class="flex items-center gap-1.5">
