@@ -4128,7 +4128,7 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                           <option value="ROUND">⚖️ ROUND (488,5 → 489)</option>
                         </select>
                         <button type="button" onclick="autoCalculateOpsTaxesFromRows(false)" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold shadow-2xs" title="Baca ulang PPN & PPH dari seluruh uraian di atas">⚡ Hitung Ulang Uraian</button>
-                        <button type="button" id="btnToggleOpsAllTaxRows" onclick="toggleOpsShowAllTaxRows()" class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[10px] font-extrabold" title="Tampilkan atau sembunyikan baris pajak Rp 0 di lembar PVR">✨ Hanya Yang Terisi</button>
+                        <button type="button" id="btnToggleOpsAllTaxRows" onclick="toggleOpsShowAllTaxRows()" class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[10px] font-extrabold" title="Tampilkan atau sembunyikan baris pajak Rp 0 di lembar PVR">👁️ Semua 6 Slot Tampil</button>
                       </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -14066,7 +14066,7 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
       }
     }
 
-    let opsShowAllTaxRows = false;
+    let opsShowAllTaxRows = true;
     let opsManualTaxOverrides = {};
 
     function toggleOpsShowAllTaxRows() {
@@ -18162,10 +18162,10 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
 
       const headerBlockHtml = `
         <div style="margin-bottom:1px;">Jakarta, ${escapeHtml(formatDateIndo(tglIso))}</div>
-        <div style="margin-bottom:1px;">Nomor : ${escapeHtml(noSurat)}</div>
-        <div style="margin-bottom:6px;">Perihal : ${escapeHtml(perihal)}</div>
+        <div contenteditable="true" style="outline:none;margin-bottom:1px;">Nomor : ${escapeHtml(noSurat)}</div>
+        <div contenteditable="true" style="outline:none;margin-bottom:6px;">Perihal : ${escapeHtml(perihal)}</div>
 
-        <div style="margin-bottom:6px;line-height:1.22;">
+        <div contenteditable="true" style="outline:none;margin-bottom:6px;line-height:1.22;">
           <div>Kepada</div>
           <div style="font-weight:700;">Building Management</div>
           <div style="font-weight:700;">PT Buanagraha Arthaprima</div>
@@ -18173,9 +18173,9 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
           <div>Jakarta – Indonesia</div>
         </div>
 
-        <div style="margin-bottom:3px;">Dengan hormat,</div>
-        <div style="margin-bottom:2px;">Yang bertanda tangan dibawah ini:</div>
-        <table style="border:none;margin-bottom:5px;font-size:9.2pt;">
+        <div contenteditable="true" style="outline:none;margin-bottom:3px;">Dengan hormat,</div>
+        <div contenteditable="true" style="outline:none;margin-bottom:2px;">Yang bertanda tangan dibawah ini:</div>
+        <table contenteditable="true" style="border:none;margin-bottom:5px;font-size:9.2pt;outline:none;">
           <tr>
             <td style="width:95px;padding:0.5px 0;">NAMA</td>
             <td style="padding:0.5px 0;">: ${escapeHtml(signerName.toUpperCase())}</td>
@@ -18186,7 +18186,7 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
           </tr>
         </table>
 
-        <p style="margin:2px 0 4px 0;text-align:justify;">${escapeHtml(cfg.introText)}</p>
+        <p contenteditable="true" style="outline:none;margin:2px 0 4px 0;text-align:justify;">${escapeHtml(cfg.introText)}</p>
       `;
 
       // Paginasi otomatis 20 karyawan per halaman A4 agar kop surat (logo atas & footer bawah) tidak pernah tertabrak tabel
