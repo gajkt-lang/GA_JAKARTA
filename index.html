@@ -7320,8 +7320,8 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
     };
     const formatNumber = n => new Intl.NumberFormat('id-ID').format(Number(n) || 0);
     const formatRupiah = n => 'Rp ' + formatNumber(n);
-    const formatRupiahPvr = n => (Number(n) || 0) === 0 ? 'Rp -' : 'Rp ' + formatNumber(n);
-    const formatRupiahPvrDeduct = n => (Number(n) || 0) === 0 ? 'Rp -' : 'Rp (' + formatNumber(Math.abs(Number(n) || 0)) + ')';
+    const formatRupiahPvr = n => { const v = Math.round(Number(n) || 0); return v === 0 ? 'Rp -' : 'Rp ' + v.toLocaleString('id-ID'); };
+    const formatRupiahPvrDeduct = n => { const v = Math.round(Math.abs(Number(n) || 0)); return v === 0 ? 'Rp -' : 'Rp (' + v.toLocaleString('id-ID') + ')'; };
     const formatDateShort = iso => {
       if (!iso) return '-';
       const p = String(iso).slice(0, 10).split('-');
@@ -12733,6 +12733,10 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
       isApplyingRemoteSync = false;
       if (!isUserActivelyEditingForm()) {
         renderAllWorkspaceViews();
+      } else {
+        // Tetap perbarui tampilan tabel & ringkasan Petty Cash / Anggaran vs Realisasi secara otomatis di background
+        try { if (typeof renderPettyCashView === 'function') renderPettyCashView(); } catch (e) {}
+        try { if (typeof renderPettyCash === 'function') renderPettyCash(); } catch (e) {}
       }
     }
 
@@ -13336,7 +13340,7 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
           if (document.visibilityState === 'visible' && !getSbUsageTracker().safeModePaused) {
             pullStateFromSupabase(false);
           }
-        }, 10000);
+        }, 4000);
       } catch (e) {
         setElText('cloudSyncBadge', '☁️ Cloud Error');
       }
