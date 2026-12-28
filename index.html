@@ -18148,20 +18148,20 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
 
       const displayItems = items.length ? items : [{ nama: '', nik: '', alamat: '', nomorKartu: '', aksesSebelumnya: '', aksesLantai: 'LT 6, 26, 29, 30', ktpPhoto: '' }];
 
-      const closingHtml = cfg.closingText.split('\n').map(line => `<p style="margin:6px 0;text-align:justify;">${escapeHtml(line)}</p>`).join('');
+      const closingHtml = cfg.closingText.split('\n').map(line => `<p contenteditable="true" style="outline:none;margin:6px 0;text-align:justify;">${escapeHtml(line)}</p>`).join('');
       const signerTitleLine = typeKey === 'NEW_JOIN' ? signerTitle.toUpperCase() : signerTitle;
       const signatureBlockHtml = `
         ${closingHtml}
         <div style="margin-top:8px;width:230px;page-break-inside:avoid;">
-          <div>Hormat kami,</div>
+          <div contenteditable="true" style="outline:none;">Hormat kami,</div>
           <div style="height:42px;"></div>
-          <div style="font-weight:700;text-decoration:underline;">${escapeHtml(signerName.toUpperCase())}</div>
-          <div>${escapeHtml(signerTitle)}</div>
+          <div contenteditable="true" style="outline:none;font-weight:700;text-decoration:underline;">${escapeHtml(signerName.toUpperCase())}</div>
+          <div contenteditable="true" style="outline:none;">${escapeHtml(signerTitle)}</div>
         </div>
       `;
 
       const headerBlockHtml = `
-        <div style="margin-bottom:1px;">Jakarta, ${escapeHtml(formatDateIndo(tglIso))}</div>
+        <div contenteditable="true" style="outline:none;margin-bottom:1px;">Jakarta, ${escapeHtml(formatDateIndo(tglIso))}</div>
         <div contenteditable="true" style="outline:none;margin-bottom:1px;">Nomor : ${escapeHtml(noSurat)}</div>
         <div contenteditable="true" style="outline:none;margin-bottom:6px;">Perihal : ${escapeHtml(perihal)}</div>
 
