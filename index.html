@@ -10114,9 +10114,9 @@ function initGaAccessGate() {
       if (!r) return false;
       const pt = String(r.pt || '').trim().toUpperCase();
       const noDoc = String(r.noDoc || '').trim().toUpperCase();
-      if (pt === 'GEL' || pt === 'PT. GLOBAL ENERGI LESTARI' || pt === 'PT GLOBAL ENERGI LESTARI') return true;
-      if (!pt && noDoc.startsWith('GEL/')) return true;
-      return noDoc.startsWith('GEL/');
+      if (pt.includes('GEL') || pt.includes('GLOBAL ENERGI LESTARI')) return true;
+      if (noDoc.includes('GEL/')) return true;
+      return !pt && !noDoc.includes('/');
     }
 
     function getAvailablePaidPpcForPettyCash(accKey) {
@@ -10130,8 +10130,6 @@ function initGaAccessGate() {
         if (!isGelPpcRecord(r)) return false;
         if (r.pettyCashSettled) return false;
         if (usedPpcIds.has(String(r.id))) return false;
-        const rAcc = String(r.pettyCashAccount || 'NONE').toUpperCase();
-        if (rAcc !== 'NONE' && accKey && rAcc !== accKey) return false;
         return true;
       });
       return list.sort((a, b) => {
