@@ -9469,7 +9469,7 @@ function initGaAccessGate() {
               <div class="p-2.5 rounded-xl border ${badgeColor(q.bwPct)}">
                 <div class="font-bold opacity-80">2. Bandwidth / Egress</div>
                 <div class="text-sm font-black mt-0.5">${bwMb} MB <span class="text-[10px] font-bold">(${q.bwPct}%)</span></div>
-                <div class="text-[10px] opacity-80 mt-0.5">Batas aman: 120 MB/hari</div>
+                <div class="text-[10px] opacity-80 mt-0.5">Batas aman: 500 MB/hari</div>
               </div>
               <div class="p-2.5 rounded-xl border ${badgeColor(q.reqPct)}">
                 <div class="font-bold opacity-80">3. API Request (Anti-Loop)</div>
@@ -12912,7 +12912,7 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
     const SB_LIMITS = {
       dbMaxBytes: 380 * 1024 * 1024,          // Target aman < 380 MB (dari batas 500 MB Free Tier)
       payloadSoftBytes: 1800 * 1024,          // Maks 1.8 MB per row JSONB agar DB tidak membengkak
-      dailyEgressMaxBytes: 120 * 1024 * 1024, // Target aman 120 MB/hari (~3.6 GB/bulan < 5 GB Free Tier)
+      dailyEgressMaxBytes: 500 * 1024 * 1024, // Target aman 500 MB/hari (~3.6 GB/bulan < 5 GB Free Tier)
       dailyReqMax: 4500                       // Target aman 4.500 req/hari (~135rb/bulan)
     };
 
@@ -12997,11 +12997,13 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
     function resetSbQuotaSafeMode() {
       const st = getSbUsageTracker();
       st.safeModePaused = false;
+      st.egressBytes = 0;
+      st.reqCount = 0;
       st.quotaErrorCount = 0;
       st.lastErrorMsg = '';
       saveSbUsageTracker(st);
       setElText('cloudSyncBadge', '☁️ Online Sync');
-      showToast('Mode Hemat Kuota di-reset. Sinkronisasi cloud kembali aktif.', 'success');
+      showToast('Mode Hemat Kuota & counter egress di-reset ke 0%. Sinkronisasi cloud kembali aktif.', 'success');
     }
 
     function cleanupOldPortalJunkAndLogs(silent = false) {
