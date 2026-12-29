@@ -12037,8 +12037,13 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
           flushSaveStorageNow();
           if (typeof pushStateToSupabase === 'function' && supabaseClient) {
             pushStateToSupabase(true, true)
-              .then(() => {
-                showToast('☁️ Data RAB baru berhasil disimpan & dikirim ke Cloud!', 'success');
+              .then((res) => {
+                if (res && res.ok) {
+                  showToast('☁️ Data RAB baru berhasil disimpan & dikirim ke Cloud!', 'success');
+                } else {
+                  const msg = res?.error?.message || res?.error?.details || 'Periksa koneksi/kuota Supabase';
+                  showToast('⚠️ Data RAB tersimpan di browser ini, tapi GAGAL kirim ke Cloud: ' + msg, 'error');
+                }
               })
               .catch((err) => {
                 showToast('⚠️ Data RAB tersimpan di browser ini, tapi GAGAL kirim ke Cloud: ' + (err?.message || err), 'error');
@@ -13190,21 +13195,31 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
           if (supabaseSecondaryClient) {
             reconcileWithSecondarySupabase(isManualTrigger).catch(() => {});
           }
-          // Verifikasi pasca-simpan 1.2 detik: jika ada Site/HO lain menyimpan di milidetik bersamaan, otomatis gabungkan ulang!
+          // Verifikasi pasca-simpan hanya jika bukan manual trigger import agar tidak menimpa data baru
           clearTimeout(postPushVerifyTimer);
-          postPushVerifyTimer = setTimeout(() => {
-            if (document.visibilityState === 'visible') pullStateFromSupabase(false);
-          }, 1200);
+          if (!isManualTrigger) {
+            postPushVerifyTimer = setTimeout(() => {
+              if (document.visibilityState === 'visible') pullStateFromSupabase(false);
+            }, 3500);
+          }
         }
         const latestStatus = getSbThreeWarningsStatus();
         if (error) {
           setElText('cloudSyncBadge', latestStatus.st.safeModePaused ? '🛡️ Mode Hemat Kuota' : '☁️ Sync Error');
+          if (isManualTrigger) {
+            throw new Error(error.message || error.details || JSON.stringify(error));
+          }
+          return { ok: false, error };
         } else {
           setElText('cloudSyncBadge', latestStatus.level === 'WARN' ? `⚠️ Kuota ${latestStatus.maxPct}%` : '☁️ Online Sync');
           if (!skipPreMerge && !isUserActivelyEditingForm()) renderAllWorkspaceViews();
+          return { ok: true };
         }
       } catch (err) {
-        setElText('cloudSyncBadge', '☁️ Offline');
+        const latestStatus = getSbThreeWarningsStatus();
+        setElText('cloudSyncBadge', latestStatus.st.safeModePaused ? '🛡️ Mode Hemat Kuota' : '☁️ Sync Error');
+        if (isManualTrigger) throw err;
+        return { ok: false, error: err };
       } finally {
         isPushingToSupabase = false;
         if (hasQueuedCloudPush) {
