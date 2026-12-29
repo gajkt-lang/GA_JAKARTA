@@ -10569,13 +10569,11 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
           const bIsSaldo = b.source === 'SALDO_AWAL' || /SISA SALDO PERIODE SEBELUMNYA/i.test(String(b.desc || ''));
           if (aIsSaldo && !bIsSaldo) return -1;
           if (!aIsSaldo && bIsSaldo) return 1;
-          const dateCmp = String(a.date || '').localeCompare(String(b.date || ''));
-          if (dateCmp !== 0) return dateCmp;
-          const aIsIn = (Number(a.kasMasuk) || 0) > 0;
-          const bIsIn = (Number(b.kasMasuk) || 0) > 0;
-          if (aIsIn && !bIsIn) return -1;
-          if (!aIsIn && bIsIn) return 1;
-          return 0;
+          const aIsRefill = (Number(a.kasMasuk) || 0) > 0 && !aIsSaldo;
+          const bIsRefill = (Number(b.kasMasuk) || 0) > 0 && !bIsSaldo;
+          if (aIsRefill && !bIsRefill) return 1;
+          if (!aIsRefill && bIsRefill) return -1;
+          return String(a.date || '').localeCompare(String(b.date || ''));
         });
     }
 
@@ -30246,12 +30244,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
         if (lastDeptIdx >= 0) {
           sheet.rows.splice(lastDeptIdx + 1, 0, newRowObj);
         } else {
-          const lastSameIdx = sheet.rows.map(x => String(x.dept || '').trim().toLowerCase()).lastIndexOf(dept.toLowerCase());
-        if (lastSameIdx >= 0) {
-          sheet.rows.splice(lastSameIdx + 1, 0, newRowObj);
-        } else {
           sheet.rows.push(newRowObj);
-        }
         }
       }
       sheet._updatedAt = nowMs;
@@ -30452,18 +30445,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
     }
 
     function buildMateraiKopGelSheetHtml(sheet) {
-      const rawRows = Array.isArray(sheet.rows) ? sheet.rows : [];
-      const deptOrder = [];
-      const deptGroups = {};
-      rawRows.forEach(r => {
-        const dKey = String(r.dept || '').trim().toLowerCase();
-        if (!deptGroups[dKey]) {
-          deptGroups[dKey] = [];
-          deptOrder.push(dKey);
-        }
-        deptGroups[dKey].push(r);
-      });
-      const rows = deptOrder.flatMap(k => deptGroups[k]);
+      const rows = Array.isArray(sheet.rows) ? sheet.rows : [];
       const rowCount = rows.length;
       const isCompact = rowCount >= 10 && rowCount <= 15;
       const isUltraCompact = rowCount > 15;
@@ -30620,18 +30602,7 @@ Keperluan: ${it.keperluan === 'Perdin' ? 'Perjalanan Dinas' + (it.perdinDetail ?
 
       const tbody = getEl('matEditableTableBody');
       const tfoot = getEl('matEditableTableFoot');
-      const rawRows = Array.isArray(sheet.rows) ? sheet.rows : [];
-      const deptOrder = [];
-      const deptGroups = {};
-      rawRows.forEach(r => {
-        const dKey = String(r.dept || '').trim().toLowerCase();
-        if (!deptGroups[dKey]) {
-          deptGroups[dKey] = [];
-          deptOrder.push(dKey);
-        }
-        deptGroups[dKey].push(r);
-      });
-      const rows = deptOrder.flatMap(k => deptGroups[k]);
+      const rows = Array.isArray(sheet.rows) ? sheet.rows : [];
       let deptNo = 0;
       let lastDept = '';
       let sumQty = 0;
