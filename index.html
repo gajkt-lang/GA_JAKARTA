@@ -6438,6 +6438,9 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                 <button type="button" onclick="exportRabExactExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs">
                   📤 Export Excel RAB (100% Template)
                 </button>
+                <button type="button" onclick="deleteAllRabForSelectedPt()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs">
+                  🗑️ Hapus Semua RAB PT Ini
+                </button>
               </div>
             </div>
 
@@ -11298,7 +11301,7 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
                 <td class="py-1.5 px-1.5 border border-black text-center font-mono">${escapeHtml(r.segSub || '')}</td>
                 <td class="py-1.5 px-1.5 border border-black text-center font-mono">${escapeHtml(r.segItem || '')}</td>
                 <td class="py-1.5 px-1.5 border border-black text-center font-mono">${escapeHtml(r.segSeq || '')}</td>
-                <td class="py-1.5 px-2.5 border border-black whitespace-pre-line">${escapeHtml(r.description || '')}${selMonth === 'ALL' ? ` <span class="text-[10px] font-bold text-amber-800">[${escapeHtml(r.bulan)}]</span>` : ''}</td>
+                <td class="py-1.5 px-2.5 border border-black text-left align-middle whitespace-pre-line">${escapeHtml(r.description || '')}${selMonth === 'ALL' ? ` <span class="text-[10px] font-bold text-amber-800">[${escapeHtml(r.bulan)}]</span>` : ''}</td>
                 <td class="py-1.5 px-2 border border-black text-right font-mono">${formatRupiah(r.unitCost || 0)}</td>
                 <td class="py-1.5 px-2 border border-black text-center">${escapeHtml(r.unit || 'Bulan')}</td>
                 <td class="py-1.5 px-2 border border-black text-center">${Number(r.qty || 0)}</td>
@@ -11391,6 +11394,37 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
       populatePvrRabDropdown();
       populateOpsRabDropdown();
       showToast('Pos anggaran RAB dihapus.', 'info');
+    }
+
+    function deleteAllRabForSelectedPt() {
+      const yr = String(getElVal('rabFilterYear', '2026')).trim();
+      const bln = String(getElVal('rabFilterMonth', 'DESEMBER')).trim().toUpperCase();
+      const pt = String(getElVal('rabFilterPt', '')).trim().toUpperCase();
+      if (!pt) {
+        showToast('Pilih entitas PT terlebih dahulu untuk menghapus semua RAB PT tersebut.', 'warning');
+        return;
+      }
+      const targets = (Array.isArray(rabRecords) ? rabRecords : []).filter(r => {
+        if (!r) return false;
+        if (String(r.tahun || '').trim() !== yr) return false;
+        if (bln !== 'ALL' && String(r.bulan || '').trim().toUpperCase() !== bln) return false;
+        return String(r.ptCode || '').trim().toUpperCase() === pt;
+      });
+      if (!targets.length) {
+        showToast(`Tidak ada pos RAB untuk PT ${pt} pada periode ${bln === 'ALL' ? 'Semua Bulan' : bln} ${yr}.`, 'info');
+        return;
+      }
+      const periodLabel = bln === 'ALL' ? `Semua Bulan ${yr}` : `${bln} ${yr}`;
+      if (!confirm(`Hapus SEMUA (${targets.length} pos) anggaran RAB untuk PT ${pt} periode ${periodLabel}? Tindakan ini akan menghapus seluruh pos pada PT & periode tersebut sekaligus.`)) return;
+      const delIds = new Set(targets.map(r => String(r.id)));
+      targets.forEach(r => markEntityDeleted(r.id));
+      rabRecords = rabRecords.filter(r => !delIds.has(String(r.id)));
+      saveStorage();
+      renderRabViews();
+      populateTicketingRabDropdown();
+      populatePvrRabDropdown();
+      populateOpsRabDropdown();
+      showToast(`✅ Berhasil menghapus ${targets.length} pos RAB PT ${pt} (${periodLabel}).`, 'info');
     }
 
     function handleSaveRabItem(e) {
@@ -11786,9 +11820,14 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
             }
             if (!ptCode) ptCode = normalizeRabPtCode(sheetPrefix || 'GEL');
 
+            // Prioritaskan pilihan dropdown Tahun & Bulan yang sedang dipilih user di layar
+            const selYrEl = getElVal('rabFilterYear', '');
+            const selMEl = getElVal('rabFilterMonth', '');
             const yrMatch = sName.match(/20\d\d/) || subTitleStr.match(/20\d\d/);
-            const yr = yrMatch ? yrMatch[0] : (fileYearHint || fallbackYear);
-            const sheetMonthHint = detectRabMonthFromText(sName) || detectRabMonthFromText(subTitleStr) || fileMonthHint || fallbackMonth;
+            const yr = selYrEl || (yrMatch ? yrMatch[0] : (fileYearHint || fallbackYear));
+            const sheetMonthHint = (selMEl && selMEl !== 'ALL')
+              ? selMEl
+              : (detectRabMonthFromText(sName) || detectRabMonthFromText(subTitleStr) || fileMonthHint || fallbackMonth);
 
             // Cari baris header tabel (biasanya baris index 4 / R5)
             let hdrRowIdx = 4;
@@ -11802,58 +11841,77 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
             const hdrMain = aoa[hdrRowIdx] || [];
             const hdrSub = aoa[hdrRowIdx + 1] || [];
 
-            // Deteksi Layout A (`DRAFT RAB DES 2026.xlsx`: Col K=Unit, Col L=Quantity, Col M=<Bulan/UnitCost>, Col N=Cost/Total)
-            // vs Layout B (`Export Excel RAB`: Col K=Cost/UnitCost, Col L=Unit, Col M=Quantity, Col N..=<Bulan Total>)
-            const col10Main = String(hdrMain[10] || '').trim().toUpperCase();
-            const col11Main = String(hdrMain[11] || '').trim().toUpperCase();
-            const col13Main = String(hdrMain[13] || '').trim().toUpperCase();
-            const col10Sub = String(hdrSub[10] || '').trim().toUpperCase();
-            const isDraftSingleMonthLayout = (col10Main === 'UNIT' && (col11Main === 'QUANTITY' || col11Main === 'QTY') && col13Main === 'COST');
-            const isAltExportLayout = (col10Sub === 'UNIT');
-
-            const monthCols = [];
-            if (isDraftSingleMonthLayout) {
-              const mFromCol12 = detectRabMonthFromText(hdrMain[12]) || sheetMonthHint;
-              monthCols.push({ month: mFromCol12, unitCostCol: 12, totalCol: 13 });
-            } else {
-              hdrMain.forEach((h, colIdx) => {
-                if (colIdx >= 10) {
-                  const mFound = detectRabMonthFromText(h);
-                  if (mFound) monthCols.push({ month: mFound, unitCostCol: isAltExportLayout ? 12 : 10, totalCol: colIdx });
-                }
-              });
-              if (!monthCols.length) {
-                monthCols.push({ month: sheetMonthHint, unitCostCol: isAltExportLayout ? 12 : 10, totalCol: 13 });
+            // Deteksi otomatis index kolom header (kebal terhadap pergeseran kolom A kosong / tidak kosong)
+            const findColIdx = (arr, preds) => {
+              for (let i = 0; i < arr.length; i++) {
+                const v = String(arr[i] || '').trim().toUpperCase();
+                if (preds.some(p => p(v))) return i;
               }
+              return -1;
+            };
+            const descColIdx = findColIdx(hdrMain, [v => v === 'BUDGET DESCRIPTION' || v.includes('DESCRIPTION')]);
+            const unitColIdx = findColIdx(hdrMain, [v => v === 'UNIT']) !== -1
+              ? findColIdx(hdrMain, [v => v === 'UNIT'])
+              : findColIdx(hdrSub, [v => v === 'UNIT']);
+            const qtyColIdx = findColIdx(hdrMain, [v => v === 'QUANTITY' || v === 'QTY']) !== -1
+              ? findColIdx(hdrMain, [v => v === 'QUANTITY' || v === 'QTY'])
+              : findColIdx(hdrSub, [v => v === 'QUANTITY' || v === 'QTY']);
+            const costColIdx = findColIdx(hdrMain, [v => v === 'COST']) !== -1
+              ? findColIdx(hdrMain, [v => v === 'COST'])
+              : findColIdx(hdrSub, [v => v === 'COST']);
+
+            // Tentukan offset awal Budget ID (col 0 atau col 1) berdasarkan posisi kolom Budget Description
+            const effectiveDescCol = descColIdx !== -1 ? descColIdx : 9;
+            const segStartCol = Math.max(0, effectiveDescCol - 8);
+            const effUnitCol = unitColIdx !== -1 ? unitColIdx : effectiveDescCol + 1;
+            const effQtyCol = qtyColIdx !== -1 ? qtyColIdx : effectiveDescCol + 2;
+
+            // Cari kolom harga satuan (unitCost) dan kolom total
+            let effUnitCostCol = effectiveDescCol + 3;
+            let effTotalCol = effectiveDescCol + 4;
+            if (effUnitCol === effectiveDescCol + 1 && effQtyCol === effectiveDescCol + 2) {
+              // Layout Draft (Unit, Qty, <Bulan/UnitCost>, Cost/Total)
+              effUnitCostCol = effectiveDescCol + 3;
+              effTotalCol = costColIdx > effUnitCostCol ? costColIdx : effectiveDescCol + 4;
+            } else if (costColIdx !== -1 && costColIdx < effUnitCol) {
+              // Layout Export (Cost, Unit, Qty, <Bulan Total>)
+              effUnitCostCol = costColIdx;
+              effTotalCol = effQtyCol + 1;
             }
 
-            const dataStartRow = (hdrSub[10] || hdrSub[11] || hdrSub[12]) ? hdrRowIdx + 2 : hdrRowIdx + 1;
+            const monthCols = [];
+            hdrMain.forEach((h, colIdx) => {
+              if (colIdx > effectiveDescCol) {
+                const mFound = detectRabMonthFromText(h);
+                if (mFound && colIdx !== effUnitCol && colIdx !== effQtyCol && colIdx !== effUnitCostCol) {
+                  monthCols.push({ month: mFound, unitCostCol: effUnitCostCol, totalCol: colIdx });
+                }
+              }
+            });
+            if (!monthCols.length) {
+              monthCols.push({ month: sheetMonthHint, unitCostCol: effUnitCostCol, totalCol: effTotalCol });
+            }
+
+            const dataStartRow = (hdrSub[segStartCol] || hdrSub[effUnitCol] || hdrSub[effQtyCol]) ? hdrRowIdx + 2 : hdrRowIdx + 1;
             const sheetRows = [];
 
             for (let r = dataStartRow; r < aoa.length; r++) {
               const row = aoa[r];
               if (!row) continue;
-              const colB = String(row[1] || '').trim().toUpperCase();
-              if (colB === 'TOTAL' || colB.startsWith('PREPARED BY')) break;
-              if (!colB) continue;
+              const firstSeg = String(row[segStartCol] || '').trim().toUpperCase();
+              if (firstSeg === 'TOTAL' || firstSeg.startsWith('PREPARED BY')) break;
+              if (!firstSeg) continue;
 
-              const segs = [1, 2, 3, 4, 5, 6, 7, 8].map(ci => String(row[ci] || '').trim().toUpperCase());
+              const segs = [];
+              for (let ci = segStartCol; ci < segStartCol + 8; ci++) {
+                segs.push(String(row[ci] || '').trim().toUpperCase());
+              }
               const budgetId = segs.join('-');
-              const desc = String(row[9] || '').trim();
+              const desc = String(row[effectiveDescCol] || '').trim();
               if (!desc) continue;
 
-              let unit = 'Bulan';
-              let rawQty = null;
-              if (isDraftSingleMonthLayout) {
-                unit = String(row[10] || 'Bulan').trim();
-                rawQty = row[11];
-              } else if (isAltExportLayout) {
-                unit = String(row[10] || 'Bulan').trim();
-                rawQty = row[11];
-              } else {
-                unit = String(row[11] || 'Bulan').trim();
-                rawQty = row[12];
-              }
+              const unit = String(row[effUnitCol] || 'Bulan').trim();
+              const rawQty = row[effQtyCol];
 
               monthCols.forEach(mc => {
                 const rawUnitCost = row[mc.unitCostCol];
