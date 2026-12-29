@@ -12036,7 +12036,13 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
           const firstItem = importedBuckets[0];
           flushSaveStorageNow();
           if (typeof pushStateToSupabase === 'function' && supabaseClient) {
-            pushStateToSupabase(true, true).catch(() => {});
+            pushStateToSupabase(true, true)
+              .then(() => {
+                showToast('☁️ Data RAB baru berhasil disimpan & dikirim ke Cloud!', 'success');
+              })
+              .catch((err) => {
+                showToast('⚠️ Data RAB tersimpan di browser ini, tapi GAGAL kirim ke Cloud: ' + (err?.message || err), 'error');
+              });
           }
           initRabYearSelector();
           if (firstItem.tahun) setElVal('rabFilterYear', String(firstItem.tahun));
@@ -13214,12 +13220,13 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
       }
       setElText('cloudSyncBadge', '🔄 Syncing...');
       try {
-        await pullStateFromSupabase(true);
+        // Prioritaskan PUSH lokal terlebih dahulu agar data RAB yang baru di-upload tidak tertimpa data lama di Cloud
         await pushStateToSupabase(true, true);
+        await pullStateFromSupabase(true);
         renderAllWorkspaceViews();
         showToast('✅ Data portal berhasil disinkronkan dua arah dengan Cloud!', 'success');
       } catch (e) {
-        showToast('⚠️ Gagal sinkronisasi: ' + (e?.message || e), 'warning');
+        showToast('⚠️ Gagal sinkronisasi Cloud: ' + (e?.message || e), 'error');
       }
     }
 
