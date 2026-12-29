@@ -10128,7 +10128,6 @@ function initGaAccessGate() {
       const list = (Array.isArray(ppcRecords) ? ppcRecords : []).filter(r => {
         if (!r || !r.id) return false;
         if (!isGelPpcRecord(r)) return false;
-        if (r.pettyCashSettled) return false;
         if (usedPpcIds.has(String(r.id))) return false;
         return true;
       });
