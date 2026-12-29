@@ -6438,6 +6438,9 @@ img,svg,video,canvas{display:block;vertical-align:middle;max-width:100%;height:a
                 <button type="button" onclick="exportRabExactExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs">
                   📤 Export Excel RAB (100% Template)
                 </button>
+                <button type="button" onclick="printRabLandscape()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold shadow-xs">
+                  🖨️ Print RAB (Landscape)
+                </button>
                 <button type="button" onclick="deleteAllRabForSelectedPt()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs">
                   🗑️ Hapus Semua RAB PT Ini
                 </button>
@@ -11782,6 +11785,66 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
       return '';
     }
 
+        function printRabLandscape() {
+      const sheetEl = document.querySelector('#rabTemplateSubPanel .overflow-x-auto') || document.getElementById('rabTemplateSubPanel');
+      if (!sheetEl) {
+        window.print();
+        return;
+      }
+      const yr = getElVal('rabFilterYear', '2027');
+      const mo = getElVal('rabFilterMonth', 'JANUARI');
+      const pt = getElVal('rabFilterPt', 'GEL');
+      const headerBox = document.querySelector('#rabTemplateSubPanel > div:nth-child(2)');
+      const titleHtml = headerBox ? headerBox.outerHTML : `<h2 style="text-align:center;margin-bottom:12px;">RAB ${pt} — ${mo} ${yr}</h2>`;
+      const tbl = sheetEl.querySelector('table');
+      if (!tbl) {
+        window.print();
+        return;
+      }
+      const tblClone = tbl.cloneNode(true);
+      // Sembunyikan kolom terakhir (Aksi: Edit / Hapus) saat print
+      tblClone.querySelectorAll('tr').forEach(tr => {
+        const lastCell = tr.lastElementChild;
+        if (lastCell && (lastCell.textContent.includes('Aksi') || lastCell.querySelector('button'))) {
+          lastCell.remove();
+        }
+      });
+      const win = window.open('', '_blank', 'width=1200,height=800');
+      if (!win) {
+        showToast('Popup print diblokir browser. Izinkan popup lalu coba lagi.', 'warning');
+        return;
+      }
+      win.document.write(`<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Print RAB ${pt} - ${mo} ${yr}</title>
+  <style>
+    @page { size: A4 landscape; margin: 10mm; }
+    body { font-family: Calibri, Arial, sans-serif; color: #000; margin: 0; padding: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+    th, td { border: 1px solid #000; padding: 4px 6px; vertical-align: middle; }
+    th { background-color: #FAC090 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; text-align: center; font-weight: bold; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .text-left { text-align: left; }
+    .font-bold, .font-black, .font-extrabold { font-weight: bold; }
+    .font-mono { font-family: monospace; }
+    .no-print { display: none !important; }
+    .bg-emerald-100, .bg-emerald-50\/60 { background-color: #d1fae5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .bg-amber-100, .bg-amber-50\/60 { background-color: #fef3c7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  </style>
+</head>
+<body>
+  ${titleHtml}
+  ${tblClone.outerHTML}
+</body>
+</html>`);
+      win.document.close();
+      win.focus();
+      setTimeout(() => { win.print(); }, 300);
+    }
+
     function handleImportRabExcel(e) {
       const files = e.target?.files;
       if (!files || !files.length || typeof XLSX === 'undefined') return;
@@ -11971,7 +12034,10 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
 
           // Arahkan filter tampilan langsung ke Tahun, Bulan, dan PT pertama yang baru di-upload
           const firstItem = importedBuckets[0];
-          saveStorage();
+          flushSaveStorageNow();
+          if (typeof pushStateToSupabase === 'function' && supabaseClient) {
+            pushStateToSupabase(true, true).catch(() => {});
+          }
           initRabYearSelector();
           if (firstItem.tahun) setElVal('rabFilterYear', String(firstItem.tahun));
           if (firstItem.bulan) setElVal('rabFilterMonth', String(firstItem.bulan));
@@ -13004,9 +13070,7 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
           dataUrl: keepOnlyGdriveLink(d.dataUrl || d.gdriveViewUrl)
         }))
       }));
-      const modifiedRabRecords = (Array.isArray(rabRecords) ? rabRecords : []).filter(r =>
-        (Number(r?._updatedAt) || 0) > 1796600000000 || !['SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'].includes(String(r?.bulan || ''))
-      );
+      const modifiedRabRecords = (Array.isArray(rabRecords) ? rabRecords : []).map(r => ({ ...r, _updatedAt: Number(r?._updatedAt) || Date.now() }));
       return {
         records,
         ptCustomLogos,
