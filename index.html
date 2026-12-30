@@ -9707,7 +9707,9 @@ function initGaAccessGate() {
     function mergeWorkspaceStates(remote) {
       if (!remote || typeof remote !== 'object') return;
       if (Array.isArray(remote.deletedEntityIds)) {
-        deletedEntityIds = Array.from(new Set([...deletedEntityIds, ...remote.deletedEntityIds]));
+        const activeRabIds = new Set((Array.isArray(rabRecords) ? rabRecords : []).map(r => r && r.id).filter(Boolean));
+        const filteredRemoteDel = remote.deletedEntityIds.filter(id => !activeRabIds.has(id));
+        deletedEntityIds = Array.from(new Set([...deletedEntityIds, ...filteredRemoteDel]));
       }
       if (Array.isArray(remote.deletedPvrNumbers)) {
         deletedPvrNumbers = Array.from(new Set([...deletedPvrNumbers, ...remote.deletedPvrNumbers]));
@@ -12026,6 +12028,12 @@ Semua item realisasi & PPC periode lama akan otomatis diarsipkan/hilang dari lam
           if (!importedBuckets.length) {
             showToast('Tidak ditemukan baris pos RAB yang valid di dalam file Excel.', 'warning');
             return;
+          }
+
+          // Pastikan seluruh ID RAB yang baru di-upload DIHAPUS dari daftar deletedEntityIds agar TIDAK pernah terhapus otomatis oleh Cloud Sync!
+          if (Array.isArray(deletedEntityIds)) {
+            const importedIdSet = new Set(importedBuckets.map(r => r && r.id).filter(Boolean));
+            deletedEntityIds = deletedEntityIds.filter(delId => !importedIdSet.has(delId) && !String(delId).startsWith('RAB-2027-JAN-'));
           }
 
           // Ganti bersih seluruh pos pada (tahun, bulan, ptCode) yang ada di file Excel agar langsung sinkron 100%
